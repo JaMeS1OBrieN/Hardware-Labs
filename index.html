@@ -7,7 +7,7 @@ dialog{width:min(540px,97vw);max-height:94dvh;background:#171e26;color:white;bor
 @media(max-width:900px){#courses{gap:5px;flex-wrap:wrap}#courses small{display:none}#courses button{font-size:12px;padding:9px 7px;flex:1;white-space:nowrap}nav button{font-size:12px;padding:7px}nav{padding:8px 3%}header{padding:12px 3%}footer{display:none}aside{padding-top:12px}.disk{font-size:10px}#lesson{padding:14px}#ticket p{font-size:14px}#ticket h2{font-size:20px}.caption{background:#101419ab;border-radius:4px}#parts{margin:6px 0}}
 .reading{color:#8fefd6;background:#0c2826;padding:10px 12px;border-radius:6px;font-weight:600}.teach b{color:#f7bc85}#ticket strong{display:block;margin:10px 0}#parts{font-size:16px}@media(max-width:385px){#courses{display:grid;grid-template-columns:1fr 1fr}.controls button{font-size:14px;padding:7px 9px}}@media(max-width:900px){#ticket .row{gap:5px}#ticket button{padding:7px 9px}#ticket h2{margin:0}#ticket p{line-height:1.4}}
 </style>
-<header><div class=logo></div><strong>Hardware <i>Labs</i></strong><b> / &nbsp; RACKSENTRY</b><small class=right id=status></small></header>
+<header><button id=roomLink>← Aisle</button><div class=logo></div><strong>Hardware <i>Labs</i></strong><b> / &nbsp; RACKSENTRY</b><small class=right id=status></small></header>
 <div id=courses class=row><small>LEARN BY DOING</small><button class=primary id=tour>Start tour</button><button id=power>Power lab</button><button id=raid>RAID lab</button><button id=web>Web request</button></div><main><article><nav><button id=inside class=on>Internals</button><button id=front>Front</button><button id=rear>Rear</button><button id=lid>Fit lid</button><button id=flow>Airflow</button><button id=circuits>Transistors</button><button id=lab class=right>Fault labs</button></nav>
 <div id=ticket></div><div id=stage><canvas aria-label="Interactive server. Select components using the menu below or beside the diagram."></canvas><div class=caption><small>RACK 04 &nbsp;/&nbsp; U18–19 &nbsp; · &nbsp; SIMULATION</small><h1>WEB-01 <i> / </i> 2U cloud server</h1></div>
 <div class="controls row"><button id=minus aria-label="Zoom out">−</button><button id=fit>Fit</button><button id=plus aria-label="Zoom in">+</button><button id=focusPart>Focus part</button><small id=zoom></small></div><div hidden id=tip></div></div>
@@ -376,4 +376,116 @@ let p=hit(e);if(hover!==p){hover=p;draw()}cv.style.cursor=p?'pointer':'grab';$('
 cv.onpointerup=e=>{touch.delete(e.pointerId);let p=hit(e);if(!moved&&p){select(p,false,view==='inside'?probe(p,(e.offsetX-X)/s,(e.offsetY-Y)/s):null);if(cv.clientWidth<700){$('tip').hidden=false;$('tip').textContent=micro?.name||p.name;$('tip').style.left='12px';$('tip').style.top='62px'}}}
 cv.onpointercancel=e=>touch.delete(e.pointerId);cv.onpointerleave=()=>{hover=null;$('tip').hidden=true;draw()}
 new ResizeObserver(draw).observe(cv);render()
+</script><style>
+#hall{position:fixed;inset:0;z-index:9;background:#080f1c;display:flex;flex-direction:column;overflow:auto;color:white}
+#hall[hidden],#rackPanel[hidden],#taskbar[hidden]{display:none}
+#hall header{background:#0b1524;padding:14px 3%}#scene{position:relative;min-height:290px;flex:1;overflow:hidden}#aisle{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:pan-y}
+#hallbar{padding:14px 3%;background:#101b2c;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#hallbar p,#taskbar p{margin:0;color:#d2dfed}#taskbar{padding:13px 3%;background:#14263a;border-top:2px solid #ffab58}#taskbar b{color:#ffb366}#hallbar .row{margin-left:auto}#hall button{min-height:42px}
+#rackPanel{position:absolute;inset:0;background:#08121fe8;overflow:auto;padding:16px;display:flex;justify-content:center;align-items:flex-start;gap:18px}
+#rackBody{width:min(410px,55%);padding:8px 12px;background:linear-gradient(90deg,#8597a8,#273b4d 3%,#08101a 4% 96%,#32495a 97%,#a7bac8);border:2px solid #91a1ac;border-radius:4px}
+#rackBody button{width:100%;border-radius:1px;display:flex;align-items:center;justify-content:space-between;background:#111b26;min-height:46px;padding:4px 8px;gap:5px;font:12px monospace}
+#rackBody button.chosen{border:2px solid #ffa04d;background:#34291f}#rackBody button span{flex:1;max-width:180px;height:25px;background:repeating-linear-gradient(90deg,#617488 0 2px,#243644 2px 6px,#080e15 6px 12px,#5efba4 12px 14px,#111f2e 14px 19px);border-block:4px solid #344554}
+#rackBody.wired button span{background:repeating-linear-gradient(120deg,#0f1822 0 6px,#32a8fc 7px 9px,#233042 10px 18px,#e6a658 18px 20px)}
+#rackInfo{max-width:350px;position:sticky;top:0;background:#142236;padding:16px;border:1px solid #415870;border-radius:10px}
+#rackInfo h2{margin:6px 0}#rackInfo p{margin:8px 0}#rackInfo select{margin:5px 0}#location{position:absolute;top:14px;left:3%;background:#071220db;padding:9px 13px;border-radius:6px;color:#dcf7ff;pointer-events:none}
+#roomLink{color:#90e2ff}#hall button:disabled{opacity:.45}
+@media(max-width:700px){#hall header,#hallbar{padding:9px;gap:6px}#hall header strong{font-size:16px}#hall header button{font-size:12px;padding:7px}#hallbar .row{margin:auto;gap:5px}#hallbar p{font-size:13px}#rackPanel{display:block;padding:7px}#rackInfo{max-width:none;padding:9px;z-index:1;position:relative}#rackInfo h2{font-size:17px}#rackInfo p{font-size:13px}#rackBody{width:100%;margin-top:7px}#rackBody button{min-height:43px}#courses{flex-wrap:wrap}#taskbar{font-size:13px}}
+</style>
+<section id=hall>
+<header><div class=logo></div><strong>Hardware <i>Labs</i></strong><button class=right id=mission>Start shift</button><button id=bench>Server lab</button></header>
+<div id=taskbar hidden></div>
+<div id=scene><canvas id=aisle aria-label="Server aisle. Use the movement and rack buttons below."></canvas><small id=location></small>
+<div id=rackPanel hidden><div id=rackInfo></div><div id=rackBody></div></div></div>
+<div id=hallbar><p id=guide></p><div class=row><button id=backward>Back</button><button id=forward>Forward</button><button id=sideView>Rear aisle</button><button id=enterRack class=primary>Rack B01</button></div></div>
+</section>
+<script>
+(()=>{
+const canvas=$('aisle'),g=canvas.getContext('2d'),rackCount=12
+let at=1,rear=false,ticket=false,selected=9,opened=false,bank='B',hits=[],textures=[],walkAt=1,raf
+const id=(n,b=bank)=>b+String(n).padStart(2,'0'),unit=n=>'U'+String(n*2-1).padStart(2,'0')+'–'+String(n*2).padStart(2,'0'),server=n=>'WEB-'+String(n).padStart(2,'0')
+function gradient(ctx,x,y,u,v,...cols){let grad=ctx.createLinearGradient(x,y,u,v);cols.forEach((v,i)=>grad.addColorStop(i/(cols.length-1),v));return grad}
+function texture(back){
+let t=document.createElement('canvas');t.width=528;t.height=1470;let a=t.getContext('2d')
+function fill(x,y,w,h,col){a.fillStyle=col;a.fillRect(x,y,w,h)}
+function round(x,y,r,col){a.beginPath();a.arc(x,y,r,0,Math.PI*2);a.fillStyle=col;a.fill()}
+function cable(x,y,end,ey,col,w){for(let [stroke,l] of [['#020713bb',w+4],[col,w],['#ffffff48',1]]){a.beginPath();a.moveTo(x,y);a.bezierCurveTo(x+(end-x)*.35,y+42,end,ey+70,end,ey);a.strokeStyle=stroke;a.lineWidth=l;a.stroke()}}
+fill(0,0,528,1470,'#030912')
+for(let i=0;i<20;i++){let y=53+i*68
+fill(30,y,468,64,gradient(a,0,y,0,y+64,back?'#e1ebf0':'#3c648a','#182b41','#080f19','#182936'))
+for(let j=0;j<8;j++){let x=55+j*52;fill(x,y+6,49,48,'#060c14');fill(x+3,y+10,43,35,gradient(a,x,0,x+40,0,'#0e1821','#263443','#0a1525'))
+for(let k=0;k<4;k++)for(let m=0;m<4;m++)round(x+9+m*8,y+14+k*8,2.7,'#030913')
+if(!back){let col=(j+i)%3?'#5eff80':'#2975ff';a.shadowBlur=11;a.shadowColor=col;fill(x+5,y+47,14,4,col);a.shadowBlur=0;fill(x+37,y+12,6,26,'#2d6c9a')}}
+if(back){fill(90,y+11,250,35,'#9fabb0');for(let j=0;j<7;j++)fill(98+j*32,y+16,27,19,'#101722')
+for(let j=0;j<3;j++)cable(112+j*32,y+24,53+j*6,y-38+j*7,['#19a968','#2099ef','#fadb34'][(i+j)%3],5)
+for(let j=0;j<2;j++)cable(375+j*54,y+24,464+j*9,y-38,['#d94a24','#151820'][j],8)
+fill(284,y+15,48,13,'#fff')}
+fill(34,y+10,11,36,'#657787');fill(479,y+10,11,36,'#657787');round(485,y+15,4,'#77ffb6')}
+for(let x of [0,496]){fill(x,0,32,1470,gradient(a,x,0,x+32,0,'#233c59',back?'#e7f4ff':'#83c2ef','#1a4466'));for(let i=0;i<100;i++)fill(x+13,11+i*14,7,7,'#182534')}
+if(!back){fill(31,1,466,1469,gradient(a,0,0,410,1460,'#439ef02d','#0757ce26','#49c3fe55','#0057be33','#2cadf991'));fill(44,650,23,200,'#020a16');fill(47,659,8,175,'#37557b');round(56,800,7,'#9cabb2')}
+return t}
+function room(){if($('hall').hidden)return
+let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return
+let d=Math.min(2,devicePixelRatio);canvas.width=w*d;canvas.height=h*d;g.scale(d,d)
+let cx=w*(rear?.33:.5),cy=h*.47,rx=Math.min(w*.49,h*.88),ry=h*.64
+function quad(col,...pts){g.fillStyle=col;g.beginPath();pts.forEach(([x,y])=>g.lineTo(x,y));g.closePath();g.fill()}
+function line(x,y,a,b,col,l){g.strokeStyle=col;g.lineWidth=l;g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()}
+g.fillStyle=gradient(g,0,0,0,h,...(rear?['#485360','#cdd9e7','#ffffff','#c3d2e0']:['#031734','#075997','#17dafa','#0872ba']));g.fillRect(0,0,w,h)
+for(let k=-8;k<=8;k++){line(cx,cy,cx+rx*k*.38,h,rear?'#8092a070':'#afeaff40',1);line(cx,cy,cx+rx*k*.35,0,'#102b4499',3)}
+for(let i=18;i>=0;i--){let z=1/(.64+(i-walkAt+Math.floor(walkAt))*.44),x=rx*z,y=ry*z
+line(cx-x,cy+y,cx+x,cy+y,'#355d8055',1);line(cx-x,cy-y,cx+x,cy-y,rear?'#667684':'#154368',Math.max(1,9*z))
+for(let sign of [-1,1]){line(cx,cy-ry*.075,cx+sign*rx*.66,cy-ry*1.7,rear?'#fff':'#72faff',3)
+line(cx+sign*x*.32,cy-y,cx+sign*x*.85,cy-y*.74,'#153e56',4*z)
+line(cx+sign*x*.17,cy-y+2,cx+sign*x*.38,cy-y+2,'#eeffff',5*z)}}
+hits=[];let tex=textures[+rear]??(textures[+rear]=texture(rear))
+for(let side of [-1,1]){
+for(let i=rackCount+6;i>=Math.floor(walkAt);i--){
+let z=1/(.81+(i-walkAt)*.52),f=1/(.81+(i+1-walkAt)*.52),a=cx+side*rx*z,b=cx+side*rx*f
+if(i>rackCount)continue
+let span=Math.abs(b-a);if(span<.2)continue
+let blank=rear&&side<0
+quad('#102339',[a,cy-ry*z],[b,cy-ry*f],[b,cy+ry*f],[a,cy+ry*z]);if(blank)quad('#d5e0e8',[a,cy-ry*z],[b,cy-ry*f],[b,cy+ry*f],[a,cy+ry*z])
+else for(let j=0;j<span*d;j++){let u=j/(span*d),v=z+(f-z)*u,x=a-side*j/d;if(x< -2||x>w+2)continue;let src=(side<0?u:1-u)*524;g.drawImage(tex,src,0,Math.max(1,524/(span*d)),1470,x,cy-ry*v,1.7/d,ry*v*2)}
+line(a,cy-ry*z,a,cy+ry*z,blank?'#8aa0ad':'#173e62',Math.max(1,5*z))
+line(a,cy+ry*z,b,cy+ry*f,'#09162d',11*f)
+if(!blank){let label=id(i,side===1?bank:bank==='A'?'B':'A'),mid=(a+b)/2
+hits.push({a,b,z,f,cy,ry,label})
+if(span>41&&mid>10&&mid<w-10){let y=Math.max(64,cy-ry*f*.73);g.fillStyle=i===at&&side===1?'#ffa457':'#0a1a2e';g.fillRect(mid-20,y-12,40,24);g.font='bold 14px monospace';g.textAlign='center';g.fillStyle=i===at&&side===1?'#111923':'#dbf6ff';g.fillText(label,mid,y+5)}}}}
+if(rear){for(let j=0;j<7;j++){line(cx+rx*.065,cy-ry*.132,cx+rx*(.47+j*.035),cy-ry*1.04,j===1?'#f9a643':j===4?'#327bb2':'#576471',j===1?6:3)}
+for(let i=1;i<14;i++){let f=1/(.4+i*.52);line(cx+rx*.42*f,cy-ry*f,cx+rx*.73*f,cy-ry*f,'#d7e5ef',5*f)}}
+let end=1/(.81+(rackCount+1-walkAt)*.52)
+g.fillStyle=gradient(g,0,cy-ry*end,0,cy+ry*end,rear?'#c2d0db':'#087fcb',rear?'white':'#5bedff');g.fillRect(cx-rx*end,cy-ry*end,rx*2*end,ry*2*end)
+g.fillStyle='#102e4c';g.textAlign='center';g.font='bold '+Math.min(31,rx*end*.35)+'px system-ui';g.fillText('HALL 01',cx,cy)
+for(let k=0;k<3;k++){let y=h*(.82+.055*k),a=w*.032;line(cx-a,y,cx,y-a*.34,'#ffb54b',4);line(cx,y-a*.34,cx+a,y,'#ffb54b',4)}
+}
+function sync(){ $('location').textContent=(rear?'Rear · warm air out':'Front · cool air in')+'  /  '+id(at)
+$('backward').disabled=at===1;$('forward').disabled=at===rackCount;$('sideView').textContent=rear?'Front aisle':'Rear aisle';$('enterRack').textContent='Rack '+id(at)
+$('guide').textContent=rear?'Trace the cables. Colours are examples only.':'Walk along the aisle or tap a rack to inspect it.'
+$('mission').textContent=ticket?'End shift':'Start shift';$('taskbar').hidden=!ticket
+$('taskbar').innerHTML='<b>POWER ALERT · B04 / U19–20 / WEB-10</b><p>Find rack B04, then the server at slots 19 and 20. Both power supplies have electricity coming in. Which one gives nothing out?</p>'
+room()}
+function closePanel(){opened=false;$('rackPanel').hidden=true;$('hallbar').hidden=false;$('hallbar').style.display='flex'}
+function move(n){closePanel();cancelAnimationFrame(raf);let from=walkAt;at=Math.max(1,Math.min(rackCount,n));let start=performance.now();sync();function frame(t){let p=Math.min(1,(t-start)/420);walkAt=from+(at-from)*p*p*(3-2*p);room();if(p<1)raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)}
+function panel(msg=''){cancelAnimationFrame(raf);walkAt=at;sync();$('rackPanel').hidden=false;$('hallbar').style.display='none'
+$('rackInfo').innerHTML='<div class=row><b>RACK '+id(at)+' · '+(rear?'REAR':'FRONT')+'</b><button id=leave class=right>Aisle</button></div><h2>'+server(selected)+' · '+unit(selected)+'</h2><p>'+(msg||'U means one unit of rack height. Count from the bottom. Each server here takes two units. Choose a server below.')+'</p><div class=row><button id=flip>'+(rear?'See front':'See cables')+'</button><button class=primary id=pull>'+(opened?'Inspect server':rear?'Check cables':'Open door')+'</button></div>'+(opened?'<p>'+(rear?'The two power leads feed separate supplies. Network cables carry requests. Open the rear view to inspect their ports.':'The door is open. The drive bays face you. Inspect the machine to view the board and both ends.')+'</p>':'')
+$('rackBody').className=rear?'wired':'';$('rackBody').innerHTML=Array.from({length:20},(_,i)=>{let n=20-i;return '<button data-u="'+n+'" class="'+(n===selected?'chosen':'')+'">'+unit(n)+'<span></span>'+server(n)+'</button>'}).join('')
+$('rackPanel').scrollTop=0;$('leave').onclick=()=>{closePanel();sync()};$('flip').onclick=()=>{rear=!rear;opened=false;panel()}
+$('rackBody').querySelectorAll('button').forEach(el=>el.onclick=()=>{selected=+el.dataset.u;panel()})
+$('pull').onclick=()=>{if(!opened){opened=true;panel();return}
+if(ticket&&id(at)!=='B04'){panel('Check the rack label. Return to the front aisle and tap B04. If you see A on the right, B is on the left.');return}
+if(ticket&&selected!==10){panel('Right rack. Look for U19–20. Count ten servers up from the bottom.');return}
+enter()}}
+function enter(){closePanel();$('hall').hidden=true;document.body.style.overflow='';window.scrollTo(0,0);let challenge=ticket&&id(at)==='B04'&&selected===10
+document.querySelector('.caption small').textContent='RACK '+id(at)+' / '+unit(selected)+' · SIMULATION'
+document.querySelector('.caption h1').innerHTML=server(selected)+' <i>/</i> 2U cloud server'
+stop();if(challenge){start(2);$('skip').hidden=true;change('rear');$('ticket').insertAdjacentHTML('beforeend','<p>Tap each power supply and compare the watts. Then choose Identify under the part list.</p>')}else change(rear?'rear':'front')
+requestAnimationFrame(reset)}
+$('bench').onclick=()=>{if(ticket){if(id(at)==='B04')panel();else {bank='B';rear=false;move(4)}}else enter()}
+$('mission').onclick=()=>{ticket=!ticket;closePanel();bank='B';rear=false;selected=1;move(1)}
+$('backward').onclick=()=>move(at-1);$('forward').onclick=()=>move(at+1);$('sideView').onclick=()=>{rear=!rear;sync()};$('enterRack').onclick=()=>panel()
+canvas.onclick=e=>{let h=hits.find(({a,b,cy,ry,z,f})=>{let u=(e.offsetX-a)/(b-a);return u>=0&&u<=1&&Math.abs(e.offsetY-cy)<ry*(z+(f-z)*u)});if(h){bank=h.label[0];at=+h.label.slice(1);panel()}}
+$('roomLink').onclick=()=>{if(ticket&&caseNo===2&&solved)ticket=false;$('hall').hidden=false;document.body.style.overflow='hidden';sync()}
+document.addEventListener('keydown',e=>{if($('hall').hidden)return;if(e.key==='Escape'){closePanel();sync()}else if($('rackPanel').hidden&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();move(at+(e.key==='ArrowUp'?1:-1))}})
+new ResizeObserver(room).observe(canvas);document.body.style.overflow='hidden';sync()
+})()
 </script></html>
