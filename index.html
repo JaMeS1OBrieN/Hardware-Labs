@@ -2,14 +2,14 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#e8edf2;background:#101419;font:14px system-ui}header,nav,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:18px 3%;border-bottom:1px solid #34393e;background:#15191e}strong{font-size:19px;letter-spacing:-.7px}b,small,label,footer{font:12px monospace;letter-spacing:.6px;color:#aab6c1}i{font-style:normal;color:#ff994b}.logo{background:repeating-linear-gradient(#ffa052 0 6px,transparent 6px 9px);width:27px;height:24px;transform:skew(-14deg)}.right{margin-left:auto}.ok{color:#69d9af}main{display:grid;grid-template-columns:1fr 340px;min-height:calc(100vh - 63px)}article{display:flex;flex-direction:column;min-width:0}nav,footer{padding:16px 3%;background:#151a20;border-bottom:1px solid #303740}button,select{background:#202730;border:1px solid #38404a;color:#d4dde5;border-radius:7px;padding:10px 13px;font:600 13px system-ui;cursor:pointer;max-width:100%}button:hover,select:hover{border-color:#fca45c}button.on,.primary{background:#ff994b;color:#17120e;border-color:#ff994b}button:disabled{opacity:.5}#stage{background:radial-gradient(#303840 1px,transparent 1px) 0 0/19px 19px,radial-gradient(ellipse,#1c252d,#0e1217);position:relative;flex:1;min-height:460px}canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}.controls{position:absolute;bottom:15px;left:3%;gap:5px}.controls button{font-size:16px;padding:7px 12px}.caption{position:absolute;top:18px;left:3%;pointer-events:none}h1{font-size:23px;margin:6px 0;letter-spacing:-.8px}aside{background:#171c22;border-left:1px solid #323942;padding:23px}select{width:100%;margin:12px 0}h2{font-size:23px;letter-spacing:-.6px;margin:12px 0}p{line-height:1.55;color:#bac5ce;margin:9px 0 18px}.data{padding:11px 0;border-bottom:1px solid #343b44;display:flex;justify-content:space-between;gap:8px;font-size:13px}.data span{color:#a7b3bd}.box{padding:14px;background:#202730;border-radius:9px;margin:15px 0;border-left:3px solid #ffa052}.box p:last-child{margin-bottom:0}#inspect{margin-top:16px}footer{border-top:1px solid #303740;justify-content:space-between}#ticket:empty{display:none}#tip{position:absolute;padding:7px 11px;background:#03070bef;border:1px solid #687887;border-radius:5px;pointer-events:none}#ticket{padding:12px 3%;background:#2c231e}#ticket p{margin:4px 0}#answers button{display:block;width:100%;margin:7px 0;text-align:left}#inspect button{margin:4px 3px 4px 0}
 @media(max-width:900px){main{grid-template-columns:1fr}#stage{min-height:clamp(345px,77vw,550px)}aside{border:0}header b{display:none}nav{gap:6px}button{padding:9px}h1{font-size:19px}footer{font-size:10px}.caption{top:10px}.controls{bottom:9px}aside{padding:16px}}
-</style>
+dialog{width:min(540px,97vw);max-height:94dvh;background:#171e26;color:white;border:1px solid #495766;border-radius:16px;padding:17px}dialog::backdrop{background:#050a10cf}dialog .row{gap:6px}dialog button{padding:9px}dialog p{margin:8px 0}details{margin:12px 0;color:#acbdcd}summary{cursor:pointer;color:#ffc18d}#circuits{border-color:#e38a4a;color:#ffc18d}</style>
 <header><div class=logo></div><strong>Hardware <i>Labs</i></strong><b> / &nbsp; RACKSENTRY</b><small class=right id=status></small></header>
-<main><article><nav><button id=inside class=on>Internals</button><button id=front>Front</button><button id=rear>Rear</button><button id=lid>Fit lid</button><button id=flow>Airflow</button><button id=lab class=right>Fault labs</button></nav>
+<main><article><nav><button id=inside class=on>Internals</button><button id=front>Front</button><button id=rear>Rear</button><button id=lid>Fit lid</button><button id=flow>Airflow</button><button id=circuits>Transistors</button><button id=lab class=right>Fault labs</button></nav>
 <div id=ticket></div><div id=stage><canvas aria-label="Interactive server. Select components using the menu below or beside the diagram."></canvas><div class=caption><small>RACK 04 &nbsp;/&nbsp; U18–19 &nbsp; · &nbsp; SIMULATION</small><h1>WEB-01 <i> / </i> 2U cloud server</h1></div>
 <div class="controls row"><button id=minus aria-label="Zoom out">−</button><button id=fit>Fit</button><button id=plus aria-label="Zoom in">+</button><button id=focusPart>Focus part</button><small id=zoom></small></div><div hidden id=tip></div></div>
-<footer><span>Tap to inspect · Drag to pan · Pinch to zoom</span><span>Illustrative hardware · No AWS connection</span></footer></article>
+<footer><span>Tap a part or tiny detail · Drag to pan · Pinch to zoom</span><span>Illustrative hardware · No AWS connection</span></footer></article>
 <aside><label for=parts>COMPONENT INSPECTOR</label><select id=parts></select><div id=inspect></div><div id=answers></div></aside></main>
-<script>
+<dialog id=scope></dialog><script>
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv.getContext('2d'),P=[]
 let view='inside',scale=1,dx=0,dy=0,s=1,X,Y,pick,hover,air=false,caseNo=-1,solved=false,bare=false
 function part(name,x,y,w,h,type,desc,spec,check,side='inside'){let p={name,x,y,w,h,type,desc,spec,check,side};P.push(p);return p}
@@ -47,37 +47,116 @@ function rect(x,y,w,h,a){c.fillStyle=a;c.fillRect(x,y,w,h)}
 function metal(x,y,w,h,a='#788694',b='#d8dfe4'){let g=c.createLinearGradient(x,y,x+w,y+h);[a,b,a,b,a].forEach((v,i)=>g.addColorStop(i/4,v));rect(x,y,w,h,g)}
 function dot(x,y,r,a){c.fillStyle=a;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
 function txt(t,x,y,size=10,a='#dee7e9'){c.fillStyle=a;c.font='bold '+size+'px monospace';c.textAlign='center';c.fillText(t,x,y)}
-function fan(x,y,r){dot(x,y,r,'#080e13');for(let i=0;i<11;i++){c.save();c.translate(x,y);c.rotate(i*.571);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(r*.45,-r*.55,r*.94,0);c.lineTo(r*.82,r*.32);c.quadraticCurveTo(r*.42,0,0,0);c.fillStyle='#414d59';c.fill();c.restore()}dot(x,y,r*.33,'#161f28');dot(x,y,r*.22,'#647381')}
-function screw(x,y){dot(x,y,5,'#18262c');dot(x,y,3.8,'#b3bfc6');rect(x-2.6,y-.7,5.2,1.4,'#374652')}
-function paint(p){let {x,y,w,h,type:t,name:n}=p;c.save();c.translate(x,y);let dark='#111920',gold='#dfac52',green='#4df4ac'
-rect(-2,-2,w+5,h+6,'#01060988');rect(0,0,w,h,dark)
-if(t==='board'||t==='nic'||t==='ssd'||t==='plane'){
-rect(0,0,w,h,'#13564f');c.save();c.beginPath();c.rect(0,0,w,h);c.clip()
-for(let i=0;i<w*h/170;i++){let a=(i*91.7+i*i*.137)%w,b=(i*41.7+i*i*.055)%h;c.strokeStyle='#67b99c55';c.lineWidth=.85;c.beginPath();c.moveTo(a,b);c.lineTo(a+12,b);c.lineTo(a+24,b+12);c.lineTo(a+58,b+12);c.stroke();dot(a,b,1.25,gold);if(i%4===0){rect(a,b,8,4,'#152828');rect(a,b,2,4,'#bdc9b8');rect(a+6,b,2,4,'#bdc9b8')}}
-c.restore();if(t==='board'){for(let j=0;j<12;j++){let y=27+j*40;for(let i=0;i<5;i++){rect(535+i*3,y,1,27,'#91b49b');dot(535+i*3,y,1,gold)}}for(let i=0;i<19;i++){let a=540+(i%3)*16,b=13+Math.floor(i/3)*75;dot(a,b,6,dark);dot(a,b,5,'#bccacf');rect(a-4,b-3,8,2,'#537996')}txt('RS • X2    REV 1.2',320,243,11)}
-if(t==='ssd'){for(let i=0;i<4;i++)rect(3,10+i*34,26,30,dark);screw(16,151)}
-if(t==='nic'){metal(0,5,39,42);rect(53,5,44,42,dark);txt('NIC',75,30)}
-if(t==='plane')for(let i=0;i<8;i++)rect(5,15+i*64,18,40,dark)
-}
-if(t==='cpu'||t==='sink'){metal(0,0,w,h);if(t==='cpu'&&bare){rect(7,8,w-14,h-16,dark);metal(19,24,w-38,h-48);txt('LGA  '+n,w/2,h/2,11,dark);rect(w-11,6,3,h-10,gold)}else{for(let i=5;i<h-4;i+=4){rect(4,i,w-8,2,'#3c4753');rect(4,i+2,w-8,1,'#fbffff')}for(let a of [10,w-10])for(let b of [10,h-10])screw(a,b);if(t==='cpu'){rect(35,61,65,28,'#222c35');txt(n,w/2,80,14)}}}
-if(t==='ram'){rect(3,0,9,h,'#226456');for(let i=0;i<9;i++){rect(4,9+i*18,7,15,'#0c1820');rect(10,9+i*18,1,15,'#809a99')}for(let b of [0,h-8])rect(0,b,w,8,'#96c0d0');rect(2,70,10,33,'#dbe3da');txt(n.slice(-2),7,89,8,dark)}
-if(t==='vrm')for(let i=0;i<9;i++){metal(i*17,2,14,14,'#56616a','#acb4b5');rect(i*17,17,14,4,'#35454d')}
-if(t==='eps'||t==='port'){metal(0,0,w,h);for(let i=0;i<4;i++)for(let j=0;j<2;j++){rect(3+i*w/4,3+j*h/2,w/4-5,h/2-5,dark);dot(1+w/8+i*w/4,h/4+j*h/2,1.6,gold)}}
-if(t==='slot'){rect(0,3,w,10,'#536675');for(let i=5;i<w-3;i+=3)rect(i,6,1,4,gold)}
-if(t==='chip'){for(let i=3;i<w-2;i+=3){rect(i,0,1,h,'#a8b8b2')}rect(1,4,w-2,h-8,'#212b31');txt(({'BMC':'BMC','UEFI flash':'SPI','BMC memory':'DRAM','Clock generator':'CLK','Standby regulator':'DC'})[n],w/2,h/2+3,h<20?7:10);dot(6,9,2,'#81939a')}
-if(t==='bat'){dot(22,22,22,'#87969f');dot(22,22,19,'#d3dadd');txt('+',22,28,20,dark)}
-if(t==='fan'){rect(1,1,w-2,h-2,'#303b44');fan(w/2,h/2,36);for(let a of [6,75])for(let b of [6,75])screw(a,b);txt(n.slice(-1),40,44,12)}
-if(t==='psu'||t==='lid'||t==='drive'){metal(0,0,w,h,'#667481','#b9c5cf');for(let i=0;i<Math.min(w-8,80);i+=7)for(let j=6;j<h-4;j+=7)dot(5+i+(j%2)*2,j,2.4,'#33414b')
-if(t==='lid'){for(let i=0;i<15;i++)rect(170+i*46,38,10,h-70,'#232f382b');rect(330,206,340,112,dark);txt('RACKSENTRY   /   WEB-01',500,270,21);for(let a of [14,w-14])for(let b of [14,h-14])screw(a,b)}
-else{rect(84,6,w-105,h-12,'#293744');txt(n,(w+65)/2,h/2,12);for(let i=0;i<26;i++)rect(89+i*2,h/2+6,1+i%2,9,'#bbc7cf');rect(w-13,1,11,h-2,'#25323c');dot(w-8,10,3,caseNo===3&&n==='Bay 6'||caseNo===2&&n==='PSU B'?'orange':green);if(t==='psu')fan(42,51,37)}}
-if(t==='micro'){metal(0,0,w,h);rect(2,2,w-4,h-4,dark);for(let i=4;i<w-2;i+=5)for(let j=4;j<h-2;j+=5)dot(i,j,1.3,gold)}
-if(n==='Status LEDs'){for(let i=0;i<3;i++)dot(8+i*10,9,3,i===1?'#253531':'#73edab')}
-if(t==='cap'){dot(w/2,h/2,w/2,'#283842');dot(w/2,h/2,w/2-2,'#d7e1e4');txt('+',w/2,h/2+3,9,dark)}
-if(t==='drive'||t==='psu'){for(let i=0;i<4;i++)screw(i%2?w-22:6,i<2?5:h-5);rect(w-14,h-19,10,14,'#5b839c')}
-if(t==='ram'){for(let i=0;i<35;i++)rect(1,i*4.4+11,1,2,gold)}
-if(t==='fan'){for(let i=0;i<4;i++){c.strokeStyle='#11181daa';c.lineWidth=1;c.beginPath();c.arc(40,40,18+5*i,0,7);c.stroke()}}
-if(t==='cpu'&&bare){for(let i=12;i<w-12;i+=2.5)for(let j=13;j<h-13;j+=2.5)if(i<19||i>w-20||j<24||j>h-24)dot(i,j,.75,gold)}
+function bevel(x,y,w,h,top='#586573',bottom='#151c24',r=1){
+let g=c.createLinearGradient(x,y,x,y+h);g.addColorStop(0,top);g.addColorStop(1,bottom);c.fillStyle=g;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();rect(x+r,y,w-2*r,.55,'#ffffff60');rect(x+r,y+h-.6,w-2*r,.6,'#0009')}
+function wire(points,col,l){c.strokeStyle=col;c.lineWidth=l;c.beginPath();points.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.stroke()}
+function ring(x,y,r,col,l){c.strokeStyle=col;c.lineWidth=l;c.beginPath();c.arc(x,y,r,0,7);c.stroke()}
+function screw(x,y,r=4){dot(x+.5,y+.8,r*1.16,'#050a0d99');let g=c.createRadialGradient(x-r*.4,y-r*.5,.1,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.7,'#8e989e');g.addColorStop(1,'#3e474e');dot(x,y,r,g);c.save();c.translate(x,y);c.rotate(x*.3+y);for(let i=0;i<2;i++){c.rotate(Math.PI/2);rect(-r*.64,-r*.13,1.28*r,r*.26,'#242931')}c.restore()}
+function fan(x,y,r){c.save();c.translate(x,y);c.scale(r/40,r/40);dot(0,0,40,'#080c11');ring(0,0,39,'#79818b',.8)
+for(let i=0;i<9;i++){c.rotate(Math.PI*2/9);let g=c.createLinearGradient(10,-16,24,10);g.addColorStop(0,'#0a1119');g.addColorStop(.55,'#485764');g.addColorStop(1,'#151e28');c.fillStyle=g;c.beginPath();c.moveTo(6,1);c.bezierCurveTo(22,-22,35,-14,37,-9);c.quadraticCurveTo(39,1,35,11);c.quadraticCurveTo(25,-3,10,9);c.fill();c.strokeStyle='#8fa3b060';c.lineWidth=.6;c.stroke()}
+dot(0,0,15,'#070d12');dot(0,0,13,'#27313c');ring(0,0,12,'#61717c',.6);txt('DC 12V',0,-4,3.8);txt('PWM',0,7,3);c.restore()}
+function smd(x,y,w=4,h=2){rect(x,y,w,h,'#bfc4b7');rect(x+w*.16,y,w*.68,h,'#846448');rect(x+w*.16,y,w*.68,h*.25,'#c6a785')}
+function ic(x,y,w,h,id){for(let i=2;i<w-1;i+=1.55){rect(x+i,y,.84,h,'#b4b8a9')}for(let i=2;i<h-1;i+=1.55)rect(x,y+i,w,.84,'#bdc1bb')
+bevel(x+1.6,y+1.6,w-3.2,h-3.2,'#303335','#101318',1.3);dot(x+4,y+4,1,'#11161b');txt(id,x+w/2,y+h*.54,Math.min(w/id.length*1.1,h*.24),'#c4c6bf');if(h>24)txt('RS  2614  A1',x+w/2,y+h*.73,w*.075,'#82898a')}
+function tag(x,y,w,h,id){rect(x,y,w,h,'#e1e3dc');txt(id,x+w/2,y+h*.33,h*.24,'#171c1e');for(let i=2;i<w-2;i+=1.1)rect(x+i,y+h*.46,.25+(i*19.7%1)*.65,h*.4,'#161b20')}
+function paint(p){let {x,y,w,h,name:n,type:t}=p
+if(x+w<-X/s||y+h<-Y/s||x>(cv.clientWidth-X)/s||y>(cv.clientHeight-Y)/s)return
+c.save();c.translate(x,y);let black='#0d151c',gold='#e1b665',blue='#459ed6',j=P.indexOf(p)
+for(let i=5;i>0;i--)rect(-i*.5,-i*.25,w+i*1.5,h+i*1.45,'#01050930')
+bevel(0,0,w,h)
+if(t==='board'){
+rect(0,0,w,h,'#104b3d');c.save();c.beginPath();c.rect(0,0,w,h);c.clip()
+for(let i=0;i<115;i++){let a=(i*137+i*i*.77)%w,b=(i*73+i*i*.33)%h;for(let k=0;k<8;k++){let d=k*1.45;wire([[a,b+d],[a+24+d*.42,b+d],[a+41+d*.42,b+17+d],[a+107,b+17+d]],'#55957688',.55);dot(a,b+d,.54,'#bfac64')}}
+for(let i=0;i<230;i++){let a=(i*173+i*i*.47)%w,b=(i*83+i*i*.19)%h;for(let k=0;k<4;k++)smd(a,b+k*3.1,3.6,1.65);if(s>1.3)txt('R'+(i*4+1),a+1,b-1,2.1)}
+for(let i=0;i<8;i++){let a=536+i%2*13,b=98+Math.floor(i/2)*93;ic(a,b,11,13,'U'+(30+i))}
+for(let a of [9,533,628])for(let b of [10,236,501]){dot(a,b,7,gold);screw(a,b,5)}c.restore()}
+if(t==='cpu'||t==='sink'){
+metal(0,0,w,h);bevel(2,2,w-4,h-4)
+if(t==='cpu'&&bare){rect(5,5,w-10,h-10,'#20272b');rect(10,11,w-20,h-22,'#15543d')
+for(let i=0;i<36;i++){smd(13+i*3,14,2,3);smd(13+i*3,h-17,2,3)}
+metal(17,21,w-34,h-42,'#9b9e9d','#eef1ef');txt('RS  /  32 CORE',w/2,65,8,'#505557');txt('SOCKET  '+n.slice(-1),w/2,78,5,'#505557');tag(52,88,31,11,'LGA');for(let a of [6,w-9])metal(a,10,3,h-20)}
+else{for(let i=4;i<h-4;i+=2.35){rect(3,i,w-6,2.35,'#253038');metal(3,i,w-6,1.42,'#697683','#eef1f1');rect(3,i,w-6,.33,'#fff')}
+for(let a of [9,w-9]){metal(a-4,2,8,h-4);for(let b of [9,h-9]){dot(a,b,6,black);screw(a,b,4.7)}}if(t==='cpu'){bevel(40,62,55,24);txt(n,w/2,78,11)}}
+for(let a of [8,w-8])for(let b of [8,h-8])screw(a,b)}
+if(t==='ram'){bevel(0,0,w,h,'#262d35','#090f14');rect(2,5,11,h-10,'#176044');for(let i=0;i<9;i++){let b=10+i*17.6;bevel(3,b,8.5,14.2,'#303436','#0d1416');txt('D'+i,7,b+8,2.8);smd(4,b+15,2,1.1);smd(8,b+15,2,1.1)}
+for(let i=0;i<129;i++)if(i!==62)rect(1,8+i*1.24,1.4,.74,gold)
+for(let b of [0,h-8])bevel(-1,b,17,8,j%2?'#dce4ef':'#72c1ee',j%2?'#768696':'#2372a6')
+rect(1,78,13,20,'#ebefe3');txt(n.slice(-2),7.5,90,8,black)}
+if(t==='vrm'){for(let i=0;i<9;i++){let a=i*17;bevel(a,1,15,13,'#919699','#424849');txt('R22',a+7,9,4);ic(a,15,14,8,'Q'+i)}}
+if(t==='mos')ic(0,0,w,h,n.split(' ')[2]);if(t==='chip')ic(0,0,w,h,({'UEFI flash':'SPI','BMC memory':'DDR','Clock generator':'CLK','Standby regulator':'DC'})[n]||'BMC')
+if(t==='bat'||t==='cap'){let r=w/2;dot(r,r,r,black);dot(r,r,r-1,'#3063a2');let g=c.createLinearGradient(0,0,w,h);['#74797b','#f2f4f3','#899095','#fff'].forEach((v,i)=>g.addColorStop(i/3,v));dot(r,r,r-2,g);txt(t==='bat'?'CR2032':'470',r,r+1,w*.17,black);txt('+',r,r*.61,w*.2,black);if(t==='bat')metal(13,37,19,6)}
+if(['micro','eps','port','slot'].includes(t)){bevel(0,0,w,h,'#4b5360','#0b0e11');rect(2,2,w-4,h-4,'#090d12')
+let cols=t==='slot'?68:t==='eps'?4:Math.max(3,Math.floor(w/5)),rows=t==='slot'?2:t==='eps'?2:Math.max(2,Math.floor(h/5))
+for(let i=0;i<cols;i++)for(let k=0;k<rows;k++){let a=3+(w-6)*(i+.5)/cols,b=3+(h-6)*(k+.5)/rows;if(t==='eps'){bevel(a-5,b-5,10,10);rect(a-4,b-4,8,8,black)}dot(a,b,t==='eps'?1.9:.82,gold);dot(a-.2,b-.2,.37,'#fffbd7')}
+if(t==='slot'){rect(32,2,3,13,'#485064');bevel(w-9,-1,12,19,blue,'#155c84')}
+if(n==='Status LEDs')for(let i=0;i<3;i++)dot(8+i*10,9,3,i===1?'#253531':'#73edab')}
+if(['nic','plane','ssd'].includes(t)){rect(0,0,w,h,'#165141');for(let k=0;k<h-4;k+=4){smd(1,k,2,2);smd(w-4,k,2,2)}
+if(t==='plane'){for(let i=0;i<8;i++){let b=6+i*64;ic(4,b,18,18,'U'+i);bevel(5,b+23,20,30);for(let k=0;k<16;k++)rect(10,b+25+k*1.55,13,.65,gold)}}
+if(t==='ssd'){for(let i=0;i<4;i++)ic(3,9+i*34,26,30,i?'NAND':'CTRL');screw(16,151);for(let i=1;i<30;i++)rect(i,0,.7,6,gold)}
+if(t==='nic'){for(let i=0;i<2;i++){metal(0,3+i*24,42,21);for(let k=0;k<6;k++)rect(7+k*5,9+i*24,2,9,'#354048')}ic(49,4,43,43,'NIC');for(let k=0;k<8;k++)smd(98,k*6,7,3)}}
+if(t==='fan'){fan(w/2,h/2,37);for(let a of [6,75])for(let b of [6,75])screw(a,b,3.4);txt(n.slice(-1),40,43,7);bevel(69,28,12,25,blue,'#1c5d81')}
+if(t==='psu'||t==='drive'||t==='lid'){metal(0,0,w,h,'#73808a','#c8d0d5');for(let i=1;i<h;i+=1.8)rect(0,i,w,.36,'#ffffff2e')
+if(t==='drive'){bevel(5,4,151,49,'#4e5864','#202933',4);bevel(10,8,140,41,'#292f34','#0f151c',3);tag(19,14,62,28,'RS / U.2 NVMe');txt(n,114,27,12);txt('1.92 TB',114,38,6);for(let a of [10,150])for(let b of [9,47])screw(a,b,3)}
+if(t==='psu'){fan(43,51,39);for(let r=12;r<41;r+=6)ring(43,51,r,'#89969e',1.4);bevel(86,7,64,87);txt(n,118,28,12);txt('1100 W',118,40,7);tag(93,49,49,19,'AC / DC');for(let i=0;i<6;i++)rect(93+8*i,75,4,12,black)}
+if(t==='lid'){for(let i=0;i<12;i++)bevel(120+i*67,51,12,h-102,'#98a5af','#586773',5);bevel(320,210,355,114);txt('RACKSENTRY   /   WEB-01',500,270,21);for(let a of [15,w-15])for(let b of [15,h-15])screw(a,b,7)}
+else{bevel(w-18,0,18,h);bevel(w-15,21,12,h-26,blue,'#154564');let color=caseNo===3&&n==='Bay 6'||caseNo===2&&n==='PSU B'?'orange':'#63efaf';dot(w-9,11,5,black);dot(w-9,11,3,color)}}
 c.restore()}
+const simple={
+cpu:'This is the brain of the server. It runs Linux and the website. The metal fins on top help carry heat away.',
+ram:'This stick holds data the CPU needs right now. It loses that data when power goes off. ECC helps catch and fix common memory errors.',
+board:'The motherboard connects the parts. Thin copper paths called traces carry signals. Wider layers carry power and provide a return path.',
+fan:'This fan pushes cool air past the memory and processors. RPM tells you how many times it spins each minute.',
+psu:'This box changes mains electricity into low-voltage power. Either supply can run this server on its own.',
+cap:'This tiny part stores a little electrical charge. When the CPU suddenly needs more current, it helps keep the voltage steady.',
+vrm:'The CPU needs much less than 12 volts. This group of parts switches power on and off very quickly and smooths it into a lower voltage.',
+drive:'This drive keeps website files even when the power goes off. Another drive holds a matching copy in case one fails.',
+ssd:'This small drive holds Linux. When the server starts, it loads the system from here.',
+nic:'This card sends and receives data through the network cable. It connects the server to a switch.',
+plane:'Drives plug into this board. It connects them to power and carries data between the drives and the server.',
+slot:'An extra card plugs in here. A riser turns the connection sideways so the card fits inside the case.',
+port:'This port lets a technician check the server even when Linux is down.',
+eps:'This connection carries power to the parts that supply the CPU.',
+sink:'Under these fins is a chip that helps the CPU talk to devices such as USB ports.',
+bat:'This battery keeps the clock running when the server is unplugged.',
+lid:'The lid guides air through the server so it reaches the parts that get hot.',
+'BMC':'A small computer that checks the main server. It can report heat, fan speeds and faults even if Linux stops.',
+'UEFI flash':'This chip stores the instructions that check the hardware and start Linux.',
+'Power distribution':'This board splits power from the two supplies between the server parts.',
+'TPM header':'A security chip can plug in here to protect keys and keep a record of what started up.',
+'Debug UART':'This lets a technician read startup messages before the screen works.',
+'USB header':'Connects USB devices to the board.',
+'Fan header bank':'These pins tell fans how fast to spin and read back their speed.',
+'Front panel header':'Connects the buttons and lights on the front of the server.',
+'Clock generator':'Sends regular pulses that help chips time their work.',
+'NVMe connector':'A cable here carries data between the motherboard and the drive bays.',
+'SATA ports':'These are spare sockets for another type of drive.',
+'CMOS jumper':'These pins can reset startup settings.',
+'BMC memory':'The small monitoring computer has its own working memory here.',
+'Standby regulator':'Keeps the monitoring chip powered when the main CPU is off.',
+'Status LEDs':'These small lights give clues about power and board health.'}
+let mode='logic',input=false,which=0,bit=false
+function scope(m){mode=m;input=false;which=0;bit=false;diagram();if(!$('scope').open)$('scope').showModal()}
+function diagram(){
+let mem=mode==='memory',power=mode==='power',hi='#57e3bc',lo='#748697',hot='#ffa959',v=input?hi:lo,u=input?lo:hi
+let line=(d,col)=>'<path d="'+d+'" stroke="'+col+'" stroke-width="4" fill="none" stroke-linejoin="round"/>',label=(x,y,t,col='#dae5ec')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+col+'" font-size="12" font-family="monospace">'+t+'</text>',node=(x,y,col)=>'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+col+'"/>'
+function fet(x,y,id,on,pm=false){let col=on?hi:lo;return '<g transform="translate('+x+' '+y+')"><rect x="-46" y="-35" width="93" height="70" rx="9" stroke="'+(id===which?hot:'#425162')+'" fill="#18232e"/>'+line('M0 -35 V-17 H-12 M0 35 V17 H-12 M-22 -19 V19 M-46 0 H-22',col)+line('M-12 -19 V19',on?hi:'#394756')+(pm?'<circle cx="-28" cy="0" r="5" fill="#172430" stroke="'+col+'" stroke-width="2"/>':'')+label(22,-6,'Q'+(id+1))+label(22,12,on?'ON':'OFF',col)+'</g>'}
+let art='',desc='',buttons='',title='',note=''
+if(!mem&&!power){title='How a chip flips a bit';art=line('M184 29 V62',hi)+line('M184 132 V178 M184 155 H279',u)+line('M184 248 V272',lo)+line('M40 155 H90 V97 H138 M90 155 V213 H138',v)+node(90,155,v)+node(184,155,u)+fet(184,97,0,!input,true)+fet(184,213,1,input)+label(184,19,'+1 V',hi)+label(184,289,'Ground · 0 V')+label(49,142,'IN '+Number(input),v)+label(286,143,'OUT '+Number(!input),u)
+desc=which?'Q2 is an N-type transistor. Its source connects to ground. Its drain joins the output. A high voltage on its gate turns it on.':'Q1 is a P-type transistor. Its source connects to the supply. Its drain joins the output. A low voltage on its gate turns it on.'
+note=input?'Q2 pulls the output down to 0. Q1 blocks the supply.':'Q1 pulls the output up to 1. Q2 blocks the path to ground.'
+}else if(mem){title='How memory holds one bit';art=label(180,20,'Data line · '+Number(input),v)+line('M180 31 V77',v)+fet(180,112,0,true===!!which)+line('M32 112 H134',which?hi:lo)+label(75,99,'Word line')+line('M180 147 V205 M141 205 H219',bit?hi:lo)+line('M141 218 H219 M180 218 V259',lo)+label(180,281,'Ground')+label(256,185,'Bit '+Number(bit),bit?hi:lo)
+desc='The word line controls Q1’s gate. When Q1 turns on, its channel connects the data line to a tiny charge store called a capacitor. Turning it off leaves the charge trapped for a short time.'
+note=which?'The cell copies the data line. Change the data and watch the bit follow.':'Q1 is off. Change the data line and the stored bit stays put. Real memory must refresh the charge regularly.'
+}else{title='How the CPU gets power';art=label(116,17,'12 V',hi)+line('M116 25 V52',hi)+fet(116,87,0,input)+line('M116 122 V164 M116 143 H169',v)+node(116,143,v)+fet(116,199,1,!input)+line('M116 234 V263 H293 M258 263 V211 M238 211 H278 M238 200 H278 M258 200 V143',lo)+line('M169 143 q10 -30 20 0 q10 -30 20 0 q10 -30 20 0 H305',hi)+label(202,109,'Coil')+label(294,130,'CPU')+label(116,285,'Ground')+label(264,229,'Capacitor')
+desc=which?'Q2 connects the left end of the coil to ground while Q1 is off. The coil keeps current flowing to the CPU.':'Q1 connects 12 V to the coil. Current builds up in the coil. Q2 stays off so the supply cannot go straight to ground.'
+note='A controller alternates the switches rapidly with a short pause between them. The coil and capacitor smooth the pulses into a lower voltage. This shows two steady phases only.'}
+$('scope').innerHTML='<div class=row><small>'+pick.name+' / EXAMPLE CIRCUITS</small><button class=right id=closeScope>Close</button></div><h2>'+title+'</h2><div class=row>'+['logic','memory','power'].map((m,i)=>'<button data-mode="'+m+'" class="'+(mode===m?'on':'')+'">'+['CPU logic','RAM cell','Power'][i]+'</button>').join('')+'</div><svg viewBox="0 0 340 300" style="display:block;width:100%;max-height:36vh;background:#10171e;margin:12px auto;border-radius:12px">'+art+'</svg><div class=row><button class=primary id=toggle>'+(power?'Switch phase':'Set input to '+Number(!input))+'</button>'+(mem?'<button id=second>Turn Q1 '+(which?'off':'on')+'</button>':'<button id=first>Inspect Q1</button><button id=second>Inspect Q2</button>')+'</div><p>'+note+'</p><div class=box><b>TRANSISTOR · Q'+(mem?1:which+1)+'</b><p>'+desc+'</p></div><small>Simplified circuit examples · Not a chip blueprint</small>'
+$('closeScope').onclick=()=>$('scope').close()
+$('scope').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>scope(b.dataset.mode))
+$('toggle').onclick=()=>{input=!input;if(mem&&which)bit=input;diagram()}
+if($('first'))$('first').onclick=()=>{which=0;diagram()}
+$('second').onclick=()=>{which=mem?1-which:1;if(mem&&which)bit=input;diagram()}
+$('scope').querySelectorAll('svg g').forEach((el,i)=>{el.style.cursor='pointer';el.onclick=()=>{if(mem)$('second').click();else{which=i;diagram()}}})}
 const extras=[
 ['TPM header',90,156,40,22,'A trusted platform module can protect keys and record boot measurements.','SPI','Check the firmware security inventory before a board change.'],
 ['Debug UART',145,156,33,16,'A serial service header carries diagnostic messages during startup.','Serial','Early boot messages may appear before video initialises.'],
@@ -93,6 +172,39 @@ const extras=[
 ['Status LEDs',42,375,37,18,'Board indicators show standby and management state.','LED bank','Interpret blink patterns using the board manual.']]
 for(let [n,x,y,w,h,d,v,k] of extras)part(n,x,y,w,h,/generator|memory|regulator/.test(n)?'chip':'micro',d,'Interface|'+v,k)
 for(let i=0;i<2;i++)for(let j=0;j<5;j++)part('Capacitor C'+(101+10*i+j),347+24*j,60+i*247,16,16,'cap','A local decoupling capacitor supplies short bursts of current as processor demand changes. It limits brief dips and noise on the rail.','Location|CPU '+(i+1)+' rail|Type|Polymer','Inspect for physical damage. A healthy appearance alone cannot confirm electrical health.')
+
+for(let bank=0;bank<2;bank++)for(let k=0;k<9;k++){
+let id=bank*9+k+1
+part('Power stage Q'+id,325+k*17,261+247*bank,14,8,'mos','This small chip contains a pair of transistor switches. They send pulses through the nearby coil marked R22. The coil and capacitors turn those pulses into steady power for CPU '+(bank+1)+'.','Feeds|CPU '+(bank+1)+'|Group|VRM '+(bank+1),'Tap Transistors and switch phases to see how the two switches share the work.')}
+let micro=null
+function probe(p,ax,ay){
+let x=ax-p.x,y=ay-p.y
+function item(name,desc,a,b,w,h,path){return {name,desc,x:p.x+a,y:p.y+b,w,h,path:path?.map(([u,v])=>[u+p.x,v+p.y])}}
+function within(a,b,w,h){return x>=a&&x<=a+w&&y>=b&&y<=b+h}
+if(p===board){
+for(let a of [9,533,628])for(let b of [10,236,501])if(Math.hypot(x-a,y-b)<7)return item('Mounting screw','Clamps the board to a raised support. The metal ring can also bond the board to the case.',a-7,b-7,14,14)
+for(let i=7;i>=0;i--){let a=536+i%2*13,b=98+Math.floor(i/2)*93;if(within(a,b,11,13))return item('Driver U'+(30+i),'A small chip that controls other parts. A gate driver, for example, charges and discharges a power transistor’s gate.',a,b,11,13)}
+for(let i=229;i>=0;i--){let a=(i*173+i*i*.47)%638,b=(i*83+i*i*.19)%510;for(let k=0;k<4;k++)if(within(a-.4,b+k*3.1-.55,4.4,2.8))return item('Resistor R'+(i*4+k+1),'The two silver ends sit on copper pads. Current passes through the material between them. A resistor can limit current or keep a signal at a known level.',a,b+k*3.1,3.6,1.65)}
+for(let i=114;i>=0;i--){let a=(i*137+i*i*.77)%638,b=(i*73+i*i*.33)%510;if(x<a-1||x>a+108||y<b-1||y>b+29)continue
+for(let k=0;k<8;k++){let d=k*1.45,L=24+d*.42,id=i*8+k+1
+if(Math.hypot(x-a,y-b-d)<.85)return item('Via V'+id,'A tiny plated hole connects a copper trace to a different layer inside the board. The layers are stacked like pages.',a-.65,b+d-.65,1.3,1.3)
+if(x>=a&&x<=a+107&&Math.abs(y-b-d-Math.max(0,Math.min(17,x-a-L)))<.72)return item('Copper trace T'+id,'This thin track carries a signal across the board. Its highlighted path starts at a via. The track is an example, so the far end has no assigned pin.',a,b+d,107,17,[[a,b+d],[a+L,b+d],[a+L+17,b+d+17],[a+107,b+d+17]])}}
+}
+if(p.type==='vrm'&&y<15){let i=Math.floor(x/17);return item('Coil '+(i+1),'A coil stores energy in a magnetic field. The power stage below it switches rapidly. The coil keeps current flowing between pulses.',i*17,1,15,13)}
+if(p.type==='ram'){
+if(y<9||y>168)return item('Memory latch','The latch holds the memory stick in its slot.',0,y<9?0:168,15,9)
+if(x<2.6)return item('Gold contact','Each gold pad touches a spring in the slot. Different pads carry power, timing or data.',1,Math.floor(y/1.24)*1.24,2,1.24)
+let k=Math.max(0,Math.min(8,Math.floor((y-10)/17.6)));return item('Memory chip '+(k+1),'Each chip holds many tiny cells. Open Transistors to see how one cell stores a bit.',3,10+k*17.6,8.5,14.2)}
+if(p.type==='ssd'){let k=Math.floor((y-9)/34);if(k>=0&&k<4)return item(k?'Flash chip '+k:'Drive controller',k?'Flash cells keep data even without power.':'The controller decides where files go and spreads writes across the memory chips.',3,9+k*34,26,30)}
+if(p.type==='cpu'||p.type==='sink'){for(let a of [8,p.w-8])for(let b of [8,p.h-8])if(Math.hypot(x-a,y-b)<6)return item('Retaining screw','Holds the assembly down so heat can move into the cooler.',a-5,b-5,10,10)
+if(bare&&p.type==='cpu')return item('Heat spreader','The metal plate spreads heat from the silicon chip underneath. A thin layer of thermal paste fills tiny gaps between this plate and the cooler.',17,21,p.w-34,p.h-42)
+return item('Cooling fin','Air flows between the fins. More metal surface touches the air, helping carry heat away.',3,Math.floor(y/2.35)*2.35,p.w-6,2.35)}
+if(['eps','slot','micro','port'].includes(p.type)){let cols=p.type==='slot'?68:p.type==='eps'?4:Math.max(3,Math.floor(p.w/5)),rows=['slot','eps'].includes(p.type)?2:Math.max(2,Math.floor(p.h/5));let w=(p.w-6)/cols,h=(p.h-6)/rows,i=Math.floor((x-3)/w),k=Math.floor((y-3)/h)
+if(i>=0&&i<cols&&k>=0&&k<rows)return item(p.name==='Status LEDs'?'Indicator light':'Contact · row '+(k+1)+', column '+(i+1),'This marks a position in the drawing. Exact wiring and pin numbers depend on the real board.',3+i*w,3+k*h,w,h)}
+if(['mos','chip'].includes(p.type))return item('Chip package','The metal legs connect the silicon inside to the copper pads on the board. Tap Transistors for an example circuit.',0,0,p.w,p.h)
+if(p.type==='cap')return item('Capacitor top','The plus sign indicates polarity. Inside, two conducting surfaces separated by an insulator store charge.',0,0,p.w,p.h)
+return null}
+
 let boxes=[]
 function draw(){let W=cv.clientWidth,H=cv.clientHeight,r=Math.min(devicePixelRatio,2);cv.width=W*r;cv.height=H*r;c.scale(r,r)
 let side=['front','rear'].includes(view),height=side?220:580
@@ -112,13 +224,14 @@ if(air&&view==='inside'){for(let y of [106,279,470]){for(let x=970;x>30;x-=116){
 txt('◀  REAR   /   EXHAUST',120,562,12);txt('FRONT   /   INTAKE  ▶',891,562,12)
 }else{
 function panel(n,x,y,w,h,t){let p=get(n);add(p,x,y,w,h);rect(x,y,w,h,'#080e13');rect(x+3,y+3,w-6,h-6,'#26323c')
-if(t==='bay'){for(let a=10;a<w-56;a+=9)for(let b=11;b<h-8;b+=9)dot(x+a,y+b,3,'#060b10');rect(x+w-56,y+8,46,h-16,'#111a22');txt(n,x+w-33,y+47,12);rect(x+10,y+h-14,w-75,6,'#778693')}
-if(t==='supply'){fan(x+72,y+85,62);rect(x+145,y+45,66,54,'#05080b');for(let a of [158,177,196])metal(x+a,y+(a===177?55:70),6,17);txt(n,x+178,y+133,14)}
+if(t==='bay'){bevel(x+3,y+3,w-6,h-6);for(let a=10;a<w-56;a+=9)for(let b=11;b<h-8;b+=9)dot(x+a,y+b,3,'#060b10');rect(x+w-56,y+8,46,h-16,'#111a22');txt(n,x+w-33,y+47,12);metal(x+10,y+h-14,w-75,6);bevel(x+w-48,y+h-28,30,12,'#479ed6','#205584');screw(x+7,y+7,3);screw(x+7,y+h-7,3)}
+if(t==='supply'){fan(x+72,y+85,62);for(let r=15;r<62;r+=7)ring(x+72,y+85,r,'#81939a',1.8);bevel(x+149,y+148,57,12,'#489ecc','#165479');rect(x+145,y+45,66,54,'#05080b');for(let a of [158,177,196])metal(x+a,y+(a===177?55:70),6,17);txt(n,x+178,y+133,14)}
 if(t==='io'){for(let i=0;i<(n==='Network adapter'?2:1);i++){metal(x+12+i*89,y+12,82,45);rect(x+17+i*89,y+17,72,35,'#05090c');for(let j=0;j<8;j++)rect(x+27+i*89+j*7,y+20,3,11,'#ca9b43')}txt(n,x+w/2,y+h-12,13)}
 dot(x+w-17,y+14,5,(caseNo===3&&n==='Bay 6'||caseNo===2&&n==='PSU B'||caseNo===4&&n==='Network adapter')?'orange':'#63efaf')}
 if(view==='front'){for(let i=0;i<8;i++)panel('Bay '+(i+1),31+i%4*233,23+Math.floor(i/4)*89,229,85,'bay');dot(981,60,13,'#83ecce');txt('ID',981,142,13);add(get('Front panel header'),964,22,37,175)}
 else{panel('PSU A',22,22,238,176,'supply');panel('PSU B',760,22,238,176,'supply');panel('Network adapter',270,105,212,92,'io');panel('Management LAN',490,105,157,92,'io');for(let i=0;i<2;i++){metal(271,22+i*39,472,34);for(let j=0;j<50;j++)dot(295+j*8,39+i*39,3,'#283645')}add(get('PCIe riser slot'),270,20,474,80);for(let i=0;i<2;i++){metal(662,108+i*30,42,23);rect(666,112+i*30,34,15,'#14283d');rect(668,114+i*30,30,4,'#478bd8')}add(get('USB header'),659,106,48,62);metal(712,107,34,61);rect(718,113,22,49,'#294c80');for(let i=0;i<15;i++)dot(722+(i%3)*6,119+Math.floor(i/3)*9,1.7,'#c4d2da');txt('USB   VGA',704,188,12);add(get('BMC'),710,106,39,65)}}
-for(let {p,x,y,w,h} of boxes)if(p===pick||p===hover){c.strokeStyle=p===pick?'#ff963f':'#a0e8ff';c.lineWidth=2/s;c.strokeRect(x-1,y-1,w+2,h+2);rect(x,y,w,h,p===pick?'#ff8c3022':'#80daff33')}
+for(let {p,x,y,w,h} of boxes)if((p===pick||p===hover)&&!micro){c.strokeStyle=p===pick?'#ff963f':'#a0e8ff';c.lineWidth=2/s;c.strokeRect(x-1,y-1,w+2,h+2);rect(x,y,w,h,p===pick?'#ff8c3022':'#80daff33')}
+if(micro&&view==='inside'){let m=micro;c.strokeStyle='#ffcb69';c.lineWidth=2/s;if(m.path)wire(m.path,'#ffcb69',Math.max(2/s,.7));else c.strokeRect(m.x,m.y,m.w,m.h)}
 $('zoom').textContent=Math.round(scale*100)+'%'}
 function render(){let q=cases[caseNo],p=pick,a=p.spec.split('|'),data={}
 for(let i=0;i<a.length;i+=2)data[a[i]]=a[i+1]
@@ -127,8 +240,10 @@ if(caseNo===2&&p.name==='PSU A')data.Output='420 W'
 if(caseNo===1&&p.name==='CPU 1')data.Temperature='88 °C'
 if(caseNo===0&&p.type==='ram'&&p.name!==q[2])data['Corrected errors']='0 / hour'
 $('parts').value=P.indexOf(p);$('status').innerHTML=q?'<i>● '+(solved?'DIAGNOSED':'ALERT')+'</i>':'<span class=ok>● ONLINE</span> &nbsp; 420 W'
-$('inspect').innerHTML='<small><i>'+p.type.toUpperCase()+'</i> / '+(view==='inside'?'INTERNAL':view.toUpperCase())+'</small><h2>'+p.name+'</h2><p>'+p.desc+'</p>'+Object.entries(data).map(([k,v])=>'<div class=data><span>'+k+'</span>'+v+'</div>').join('')+'<div class=box><b>TECHNICIAN CHECK</b><p>'+p.check+'</p></div>'+(p.type==='cpu'?'<button id=lift>'+(bare?'Refit heatsinks':'Lift both heatsinks')+'</button>':'')+(p.type==='lid'?'<button id=open>Remove lid</button>':'')+(view!=='inside'&&view!=='lid'?'<button id=locate>Locate inside</button>':'')+'<button id=trace>Trace web request</button>'
-if($('lift'))$('lift').onclick=()=>{bare=!bare;render()}
+$('inspect').innerHTML='<small><i>'+p.type.toUpperCase()+'</i> / '+(view==='inside'?'INTERNAL':view.toUpperCase())+'</small><h2>'+p.name+'</h2><p>'+(simple[p.name]||simple[p.type]||p.desc)+'</p>'+Object.entries(data).map(([k,v])=>'<div class=data><span>'+k+'</span>'+v+'</div>').join('')+'<details><summary>Technical details & checks</summary><p>'+p.desc+'</p><p>'+p.check+'</p></details>'+(p.type==='cpu'?'<button id=lift>'+(bare?'Refit heatsinks':'Lift both heatsinks')+'</button>':'')+(p.type==='lid'?'<button id=open>Remove lid</button>':'')+(view!=='inside'&&view!=='lid'?'<button id=locate>Locate inside</button>':'')+'<button id=trace>Trace web request</button>'
+if(p.type==='mos'||p.type==='ram'||p.type==='cpu'||p.type==='vrm'){$('inspect').insertAdjacentHTML('beforeend','<button id=detail>Explore circuit</button>');$('detail').onclick=()=>$('circuits').click()}
+if(micro){$('inspect').insertAdjacentHTML('afterbegin','<div class=box><b>UP CLOSE · '+p.name+'</b><h2>'+micro.name+'</h2><p>'+micro.desc+'</p><button id=backPart>Back to part</button></div>');$('backPart').onclick=()=>select(p)}
+if($('lift'))$('lift').onclick=()=>{micro=null;bare=!bare;render()}
 if($('open'))$('open').onclick=()=>change('inside')
 if($('locate'))$('locate').onclick=()=>select(p,true)
 $('trace').onclick=()=>{caseNo=-1;step=0;walk()}
@@ -137,21 +252,22 @@ if($('submit'))$('submit').onclick=()=>{if(p.name===q[2]){solved=true;$('ticket'
 for(let n of ['inside','front','rear','lid'])$(n).classList.toggle('on',view===n)
 $('lid').textContent=view==='lid'?'Remove lid':'Fit lid';$('flow').classList.toggle('on',air);draw()}
 function reset(){dx=dy=0;scale=1;hover=null;$('tip').hidden=true;draw()}
-function change(v){view=v;air=false;reset();if(!boxes.some(b=>b.p===pick))pick=view==='inside'?get('CPU 1'):boxes[0].p;render()}
-function focus(){let b=boxes.find(b=>b.p===pick);if(!b)return;scale=1;draw();scale=Math.max(1,Math.min(11,cv.clientWidth*.6/b.w/s,(cv.clientHeight-150)*.8/b.h/s));dx=(510-b.x-b.w/2)*s*scale;dy=((view==='inside'||view==='lid'?290:110)-b.y-b.h/2)*s*scale;draw()}
-function select(p,z=false){pick=p;if(p.type==='lid')change('lid');else if(!boxes.some(b=>b.p===p))change('inside');render();if(z)focus()}
+function change(v){micro=null;view=v;air=false;reset();if(!boxes.some(b=>b.p===pick))pick=view==='inside'?get('CPU 1'):boxes[0].p;render()}
+function focus(){let b=micro||boxes.find(b=>b.p===pick);if(!b)return;scale=1;draw();scale=Math.max(1,Math.min(32,cv.clientWidth*.6/b.w/s,(cv.clientHeight-150)*.8/b.h/s));dx=(510-b.x-b.w/2)*s*scale;dy=((view==='inside'||view==='lid'?290:110)-b.y-b.h/2)*s*scale;draw()}
+function select(p,z=false,m=null){micro=m;pick=p;if(p.type==='lid')change('lid');else if(!boxes.some(b=>b.p===p))change('inside');render();if(z)focus()}
 function start(i){caseNo=i;solved=false;pick=board;change('inside');$('ticket').innerHTML='<div class=row><b>INCIDENT '+(i+1)+' / 5 · '+cases[i][0]+'</b><button id=skip>Skip</button><button id=exit>End lab</button></div><p>'+cases[i][1]+'</p>';$('skip').onclick=()=>start((i+1)%5);$('exit').onclick=stop}
-function stop(){caseNo=-1;solved=false;$('ticket').innerHTML='';reset();render()}
+function stop(){micro=null;caseNo=-1;solved=false;$('ticket').innerHTML='';reset();render()}
 let step=0
 const path=[['Network adapter','A switch forwards an Ethernet frame to the NIC. The NIC checks the frame and uses DMA to place packet data in RAM.'],['DIMM A1','Receive buffers sit in memory. The NIC signals the CPU that data is available. The slot shown is illustrative.'],['CPU 1','Linux processes TCP. The web server handles TLS and parses the HTTP request for an image.'],['DIMM A2','The server looks for the file in the page cache. In this example the first request misses.'],['Bay 1','The storage stack reads the file from an NVMe mirror. Its controller transfers data into memory over PCIe.'],['CPU 2','A worker prepares the response and encrypts the data. Scheduling can use either CPU.'],['Network adapter','The NIC transmits the response towards the switch. A later request may use cached data and skip the disk.']]
 function walk(){let [n,d]=path[step];view='inside';air=false;reset();select(get(n),true);$('ticket').innerHTML='<b>HTTPS · '+(step+1)+' / 7 · '+n+'</b><p>'+d+'</p><button id=next>'+(step===6?'Finish':'Next step →')+'</button> <button id=exit>Close</button>';$('next').onclick=()=>++step===7?stop():walk();$('exit').onclick=stop}
+$('circuits').onclick=()=>scope(pick.type==='ram'?'memory':['psu','eps','vrm','cap','mos'].includes(pick.type)?'power':'logic')
 $('parts').innerHTML=P.map((p,i)=>'<option value='+i+'>'+p.name+'</option>').join('')
 $('parts').onchange=e=>select(P[e.target.value],true)
 for(let n of ['inside','front','rear','lid'])$(n).onclick=()=>change(n==='lid'&&view==='lid'?'inside':n)
 $('flow').onclick=()=>{if(view!=='inside')change('inside');air=!air;render()}
 $('lab').onclick=()=>caseNo<0?start(0):stop()
 $('fit').onclick=reset;$('focusPart').onclick=focus
-function zoom(f,x=0,y=0){let a=scale;scale=Math.min(14,Math.max(1,a*f));dx=x+(dx-x)*scale/a;dy=y+(dy-y)*scale/a;if(scale===1)reset();else draw()}
+function zoom(f,x=0,y=0){let a=scale;scale=Math.min(32,Math.max(1,a*f));dx=x+(dx-x)*scale/a;dy=y+(dy-y)*scale/a;if(scale===1)reset();else draw()}
 $('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5)
 cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.16:.86,e.offsetX-cv.clientWidth/2,e.offsetY-cv.clientHeight/2-6)}
 let touch=new Map(),moved=false,origin
@@ -160,7 +276,7 @@ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);touch.set(e.pointerId,e);
 const dist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
 cv.onpointermove=e=>{let old=touch.get(e.pointerId);if(old){let before=[...touch.values()];touch.set(e.pointerId,e);if(dist(e,origin)>4)moved=true;if(touch.size===2){let [a,b]=touch.values();zoom(dist(a,b)/Math.max(1,dist(...before)),(a.offsetX+b.offsetX-cv.clientWidth)/2,(a.offsetY+b.offsetY-cv.clientHeight)/2)}else if(moved){dx+=e.clientX-old.clientX;dy+=e.clientY-old.clientY;draw()}return}
 let p=hit(e);if(hover!==p){hover=p;draw()}cv.style.cursor=p?'pointer':'grab';$('tip').hidden=!p;if(p){$('tip').textContent=p.name;$('tip').style.left=Math.min(e.offsetX+12,cv.clientWidth-$('tip').offsetWidth-6)+'px';$('tip').style.top=Math.max(0,e.offsetY-40)+'px'}}
-cv.onpointerup=e=>{touch.delete(e.pointerId);let p=hit(e);if(!moved&&p){select(p);if(cv.clientWidth<700){$('tip').hidden=false;$('tip').textContent=p.name;$('tip').style.left='12px';$('tip').style.top='62px'}}}
+cv.onpointerup=e=>{touch.delete(e.pointerId);let p=hit(e);if(!moved&&p){select(p,false,view==='inside'?probe(p,(e.offsetX-X)/s,(e.offsetY-Y)/s):null);if(cv.clientWidth<700){$('tip').hidden=false;$('tip').textContent=micro?.name||p.name;$('tip').style.left='12px';$('tip').style.top='62px'}}}
 cv.onpointercancel=e=>touch.delete(e.pointerId);cv.onpointerleave=()=>{hover=null;$('tip').hidden=true;draw()}
 new ResizeObserver(draw).observe(cv);render()
 </script></html>
