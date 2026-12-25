@@ -23,7 +23,7 @@ const doc=new El('document'),win=new El('window');doc.getElementById=k=>{if(k===
 doc.createElement=k=>new El(k);let frames=0;
 const ctx=vm.createContext({localStorage:{getItem:()=>null,setItem:(key,v)=>JSON.parse(v)},document:doc,window:win,innerWidth:390,innerHeight:844,navigator:{maxTouchPoints:5},console,assert,matchMedia:q=>({matches:q.includes('coarse')}),requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,stubEngine:(cam,state)=>{
   assert(cam.view.every(Number.isFinite)&&cam.proj.every(Number.isFinite)&&state.shift.every(Number.isFinite));
-  assert.equal(state.shift.length,368);frames++;
+  assert.equal(state.shift.length,436);frames++;
 }});
 const text=process.argv[2]?fs.readFileSync(process.argv[2],'utf8'):html;
 const scripts=[...text.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)];
@@ -97,9 +97,19 @@ function resolveCase(s){
  click('tickets');for(let k of ['asset','window','esd'])click('confirm:'+k);
  if(s.physical){
     if(!parts[s.component].hot){click('power');click('powerToggle');click('feeds');assert(isolated)}
-    click('select:'+s.component);step();if(s.component.startsWith('ram'))openEnds();click('remove');step(22);assert(removed.has(s.component));
-    click('hall');click('server');step(33);assert(removed.has(s.component));
-    click('select:'+s.component);if(s.component.startsWith('ram'))click('align:1');click(s.due==='seat'?'reseat':'replace');step(22);if(s.component.startsWith('ram'))lockEnds();assert(!removed.size);
+    const id=s.component,psu=id.startsWith('psu'),handle=handleIds.includes(id);
+    click('select:'+id);step();
+    if(psu||handle){click(psu?'lead':'handle');step(14)}
+    if(id.startsWith('ram'))openEnds();
+    click('remove');step(22);assert(removed.has(id));
+    click('hall');click('server');step(33);assert(removed.has(id));
+    click('select:'+id);
+    if(handle)click(id.startsWith('fan')?'orient:rear':'orient:rails');
+    if(id.startsWith('ram'))click('align:1');
+    click(s.due==='seat'?'reseat':'replace');step(22);
+    if(psu||handle){assert(!repaired);click(psu?'lead':'handle');step(17)}
+    if(id.startsWith('ram'))lockEnds();
+    assert(!removed.size);
     if(isolated){click('power');click('feeds');click('powerToggle')}
     if(s.kind==='media'){click('storage');assert(recoveryPending());click('rebuild');assert(!work.proof);click('rebuild');assert(!recoveryPending())}
  }else{click('response');click('choose:'+s.due)}
@@ -153,5 +163,80 @@ console.log('PASS fan rotation, matching latch pair, camera follows removed DIMM
 click("select:nic");click("remove");assert(!removed.size);click("select:riser");click("remove");step(22);click("select:nic");click("remove");step(22);assert.equal(removed.size,2);click("select:riser");click("reseat");assert(removed.has("riser"));click("select:nic");click("reseat");click("select:riser");click("reseat");step(26);assert(!removed.size);
 click("select:sink0");click("remove");step(25);assert.deepEqual(displacement("pipe"),displacement("sink0"));click("reseat");step(26);
 click("hall");rail={id:"B03 / U19–20",t:.91};step();const moving=getScene("high",900);assert(moving.shift[4]<0);assert(moving.shift[8]>1.5);step(60);assert.equal(active,"B03 / U19–20");assert.equal(rail,null);console.log("PASS riser order, cooler movement, rack hinge and extension");
+// Service regressions. Use delegated actions, including attempts that bypass hidden buttons.
+canvas.clientWidth=1280;canvas.clientHeight=740;
+click('reset');step(50);
+const origin=active;
+for(let id of handleIds){
+ const fan=id.startsWith('fan'),i=handleIds.indexOf(id),j=4*(handleStart+i);
+ const rig=hardware.filter(o=>o.g===handleStart+i);
+ assert(rig.length>=10&&rig.every(o=>o.id===id));
+ click('select:'+id);step(2);
+ if(fan){
+   click('handle');assert(!grip);assert($('gripTarget').hidden);
+   click('powerToggle');click('handle');assert(!grip);
+   click('feeds');step(2);assert(isolated);
+ }
+ assert(!$('gripTarget').hidden,id);
+ assert(content.innerHTML.includes('data-action="handle"'));
+ click('remove');assert(!removed.size);
+ click('handle');step(1);
+ const opening=getScene('high',distance).shift;
+ assert(opening[j]>0&&opening[j]<hingeSpec(id).angle);
+ assert.equal(opening[j+3],groupOf[id]);
+ click('remove');assert(!removed.size);step(18);
+ assert(Math.abs(getScene('high',distance).shift[j]-hingeSpec(id).angle)<1e-5);
+ click('select:'+ (fan?'drive0':'drive'+(Number(id.slice(5))^1)));
+ click('handle');assert.equal(grip.id,id);
+ click('select:'+id);click('lid');assert(coverTarget);
+ click('remove');step(28);assert(removed.has(id));assert($('gripTarget').hidden);
+ assert.deepEqual(displacement(id),catalog[id].dir);
+ click('handle');assert.equal(grip.id,id);
+ click(fan?'orient:front':'orient:tilt');click('replace');assert(removed.has(id));
+ click(fan?'orient:rear':'orient:rails');click('reseat');assert(!removed.size);
+ click('handle');assert(grip);step(26);
+ if(fan){
+   click('feeds');assert(isolated);click('powerToggle');assert(powerOff);
+ }else{
+   assert.equal(health(Number(id.slice(5))),'Unlatched');
+   assert.equal(mirrorState(Number(id.slice(5))&~1),'Degraded');
+ }
+ click('handle');step(25);assert(!grip);
+ assert.equal(getScene('high',distance).shift[j],0);
+ if(fan){click('feeds');click('powerToggle');assert(!powerOff)}
+}
+console.log('PASS all 15 handle rigs, on-model targets, wrong orientation, premature pulls and locks, unlatched reads');
+click('select:psu0');click('remove');assert(!removed.size);
+click('lead');step(18);assert(!hasAC(0)&&hasAC(1));assert(readout('power').includes('420 W'));assert.equal(watts(1),420);assert.equal(watts(0),0);assert(powerBalance().includes('Redundancy lost'));
+assert.equal(getScene('high',distance).shift[4*groupOf.cord0+3],-1);
+click('select:psu1');click('lead');click('remove');assert(!removed.size&&hasAC(1));
+click('select:psu0');click('remove');step(22);click('lead');assert(removed.has('psu0')&&!hasAC(0));
+click('reseat');step(22);assert(!hasAC(0));click('hall');click('server');step(46);
+assert(!hasAC(0)&&lead.action==='reseat');
+click('select:psu0');click('lead');step(20);assert(!lead&&hasAC(0));
+assert.equal(getScene('high',distance).shift[4*groupOf.cord0+3],0);
+assert(!readout('power').includes('420 W'));assert.equal(watts(1),210);assert.equal(watts(0),210);assert(powerBalance().includes('Load shared'));
+click('powerToggle');click('feeds');click('select:sink0');click('remove');step(23);
+click('feeds');assert(isolated);click('reseat');step(23);click('feeds');click('powerToggle');assert(!powerOff);
+console.log('PASS single lead, load transfer, standby and internal reassembly protections');
+const media=cases.find(t=>t.kind==='media');
+enter(media.server);step(55);
+click('select:drive6');click('handle');step(14);assert(grip);
+click('scenario:'+media.index);assert(!grip);step(53);
+click('select:'+media.component);click('handle');assert(!grip);
+for(let k of ['asset','window','esd'])click('confirm:'+k);
+click('select:'+media.component);click('handle');assert(!grip);
+for(let k of media.required)click('probe:'+k);
+click('select:drive2');click('handle');assert(!grip);
+click('select:'+media.component);click('handle');step(16);click('remove');step(22);
+click('orient:rails');click('replace');step(22);assert(!repaired&&!recoveryPending());
+click('rebuild');click('probe:disk');assert(!rebuild&&!work.proof);
+click('hall');click('server');step(55);assert.equal(grip.action,'replace');
+click('select:'+media.component);click('handle');step(17);assert(repaired&&recoveryPending());
+click('rebuild');click('select:drive2');click('handle');assert(!grip);
+click('probe:disk');assert(!work.proof);click('rebuild');click('probe:disk');assert(work.proof);
+click('abandon');assert.equal(grip.id,'drive6');click('select:drive6');click('handle');assert(!grip);
+enter(origin);step(52);assert(!grip&&!lead&&!powerOff&&!removed.size);
+console.log('PASS work-order gates, mirror protection, deferred repair, rack state and same-rack sandbox restore');
 `,ctx);
 console.log(frames,'simulated frames without exceptions');
