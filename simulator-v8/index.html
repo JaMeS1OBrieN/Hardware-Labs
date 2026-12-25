@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8 · 2U server workshop</title>
+<title>Hardware Labs 8.1 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -127,6 +127,10 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 
 .heatkey{border-radius:8px;height:12px;background:linear-gradient(90deg,#197cff,#21e0ae 42%,#ffb726 70%,#ff231b)}
 #content .row+.actions{margin-top:12px}#content>.segments{position:sticky;top:-2px;z-index:1;background:var(--panel);padding:4px 0}
+.dimmBox{padding:10px 12px;border:1px solid #345463;border-radius:10px;background:#102732;margin:12px 0}.dimmBox h3{margin:0;color:var(--active)}.dimmBox button{white-space:normal}
+#clipTargets{position:absolute;inset:0;pointer-events:none}
+#clipTargets button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font:700 13px var(--mono);width:32px;min-height:32px;padding:0;border-radius:50%;border:2px solid #fff;background:#173643;box-shadow:0 0 0 5px #5feace55,0 1px 5px #000b}
+#clipTargets button.released{background:#713e12;color:#ffe1b3;border-color:#ffc075}
 
 </style>
 </head>
@@ -148,13 +152,14 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8</small></div>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.1</small></div>
   <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
 <main id="workspace">
   <div id="stage">
     <canvas id="view" aria-label="3D server. Drag to orbit, pinch to zoom or use Parts."></canvas>
+    <div id="clipTargets" hidden><button id="clip0" data-action="latch:0">R</button><button id="clip1" data-action="latch:1">F</button></div>
     <div id="trace" hidden aria-hidden="true"></div>
     <div id="label"><strong id="location"></strong><span id="status"></span></div>
     <div id="zoom"><button data-action="plus" aria-label="Zoom in">+</button><button data-action="minus" aria-label="Zoom out">−</button></div>
@@ -1830,9 +1835,9 @@ const rackState=new Map();
 let rail=null;
 let incident=null,number=0,repaired=false,events=[],lastResolved='';
 function matches(id){return !!incident&&incident.physical&&active===incident.server&&id===incident.component&&!repaired}
-function saveRack(){rackState.set(active,{powerOff,isolated,removed:[...removed]})}
+function saveRack(){rackState.set(active,{powerOff,isolated,removed:[...removed],clips:{...unlocked},pending:[...pendingSeat]})}
 function loadRack(id){
-  const st=rackState.get(id)||{};active=id;powerOff=!!st.powerOff;isolated=!!st.isolated;
+  const st=rackState.get(id)||{};restoreClips(st);active=id;powerOff=!!st.powerOff;isolated=!!st.isolated;
   removed=new Set(st.removed||[]);offsets=Object.fromEntries([...removed].map(k=>[k,1]));
   selected=only=page='';scene='server';mode='all';entry=cover=0;coverTarget=1;
 }
@@ -1862,6 +1867,7 @@ function readings(id){
   return out;
 }
 function togglePower(){
+  if(powerOff&&clipBlock())return clipBlock();
   if(powerOff&&isolated)return 'Restore both feeds before starting.';
   if(powerOff&&[...removed].some(id=>!parts[id].hot))return 'Reinstall all internal components before starting.';
   if(powerOff&&!livePSU(0)&&!livePSU(1))return 'Fit a working power supply first.';
@@ -1869,6 +1875,7 @@ function togglePower(){
   return note(powerOff?'Server shut down. Standby power is still present.':'Server online.');
 }
 function feeds(){
+  if(isolated&&clipBlock())return clipBlock();
   if(!powerOff)return 'Shut down the server before isolating its feeds.';
   isolated=!isolated;return note(isolated?'Both feeds are isolated.':'Both feeds restored. The server is still off.');
 }
@@ -1878,6 +1885,7 @@ function operate(id,action){
   if(out===(action==='remove'))return 'Check the current component state.';
   if(!part.hot&&(!powerOff||!isolated))return 'Open Power. Shut down the server, then isolate both feeds.';
   if(!part.hot&&!coverTarget)return 'Open the cover first.';
+  const blocked=beforeDimm(id,action);if(blocked)return blocked;
   if(id.startsWith('cpu')&&!removed.has('sink'+id.slice(3)))return 'Remove the matching heatsink first.';
   if(id.startsWith('sink')&&out&&removed.has('cpu'+id.slice(4)))return 'Reinstall the processor before fitting its heatsink.';
   if(id==='nic'&&!removed.has('riser'))return 'Lift the PCIe riser cage first.';
@@ -1894,6 +1902,7 @@ function operate(id,action){
   if(!out){
     removed.add(id);return note(byName(id)+' removed.');
   }
+  if(id.startsWith('ram')){aligned.delete(id);pendingSeat.add(id)}
   removed.delete(id);
   return note(byName(id)+(action==='replace'?' replaced.':' reseated.'));
 }
@@ -1937,6 +1946,7 @@ function displacement(id){
   return delta;
 }
 function animate(dt){
+  stepClips(dt);
   const approach=(v,t,s)=>Math.abs(v-t)<.002?t:v+(t-v)*(1-Math.exp(-s*dt));
   entry=Math.min(1,entry+dt*2.7);
   cover=approach(cover,entry>=.65?coverTarget:0,4.4);
@@ -1958,7 +1968,7 @@ function getScene(quality,dist){
   for(let i=0;i<groupNames.length;i++){
     if(i>=clipStart){
       const f=(i-clipStart)%2?1:-1,k=(i-clipStart)>>1;
-      const opening=only?0:Math.min(1,Math.max(explosion,offsets['ram'+k]||0)*6);
+      const opening=only?0:Math.min(1,Math.max(explosion*6,latchPose[i-clipStart]));
       shift.set([f*.65*opening,40+70*f,only?0:-117*Math.pow(1-entry,2),0],i*4);continue;
     }
     let id=groupNames[i],d=displacement(id);
@@ -2530,6 +2540,89 @@ function advance(){
 </script>
 <script>
 'use strict';
+// Each bit tracks one end of the two-clip training socket. Rack snapshots own a copy.
+let unlocked={},latchPose=new Float32Array(32),aligned=new Set(),pendingSeat=new Set();
+function restoreClips(st){
+ unlocked={...(st.clips||{})};pendingSeat=new Set(st.pending||[]);
+ aligned=new Set();latchPose.fill(0);
+ for(let i=0;i<32;i++)latchPose[i]=Number(!!(unlocked['ram'+(i>>1)]&(1<<(i%2))));
+}
+function movingClips(){
+ for(let i=0;i<32;i++)if(latchPose[i]!==Number(!!(unlocked['ram'+(i>>1)]&(1<<(i%2)))))return true;
+ return false;
+}
+function stepClips(dt){
+ for(let i=0;i<32;i++){
+   const goal=Number(!!(unlocked['ram'+(i>>1)]&(1<<(i%2))));
+   const v=latchPose[i];latchPose[i]=Math.abs(goal-v)<.008?goal:v+(goal-v)*(1-Math.exp(-13*dt));
+ }
+}
+function clipBlock(){
+ const id=Object.keys(unlocked).find(k=>unlocked[k])||[...pendingSeat][0];
+ return id?'Finish seating and check both clips on '+byName(id)+' before restoring power or closing the lid.':'';
+}
+function dimmButtons(id){
+ if(!id.startsWith('ram')||only)return '';
+ if(!isolated||!powerOff)return '<p class="small">To practise with the clips, shut down and isolate both feeds under Power. This lab uses a two-clip socket.</p>';
+ const mask=unlocked[id]||0;
+ let html='<div class="dimmBox"><h3>Socket · '+byName(id)+'</h3>';
+ if(removed.has(id)){
+  html+=aligned.has(id)?'<p class="ok">Notch aligned with the key. Choose the original or replacement module.</p>':'<p>Match the notch on the contact edge to the raised key in the empty socket. Which orientation fits?</p>'+actions(button('align:0','Turned end for end'),button('align:1','Notch over key'));
+ }else{
+  html+='<p class="small">'+(pendingSeat.has(id)?'Check that both ends have latched after insertion.':'Select the two clips on the model or use these controls. Both must open before lifting.')+'</p>';
+  html+=actions(...['Rear','Front'].map((name,i)=>button('latch:'+i,name+' · '+((mask&(1<<i))?'Open':'Locked'),'',mask&(1<<i)?'warn':'')));
+  if(pendingSeat.has(id)&&!mask)html+=button('checkSeat','Confirm both ends are level','','primary wide');
+ }
+ return html+'</div>';
+}
+function dimmAction(a,id){
+ if(!['latch','align','checkSeat'].includes(a))return false;
+ const k=selected;
+ if(!k.startsWith('ram')||only||page!=='part')return true;
+ const reason=guard(true);
+ if(reason||!isolated||!powerOff||!coverTarget){toast(reason||'Shut down, isolate and open the lid first.');return true}
+ if(a==='align'&&removed.has(k)){
+   if(id==='1')aligned.add(k);else{aligned.delete(k);toast(cost('The key blocks this orientation. Never force a DIMM.',8))}
+ }
+ if(a==='latch'&&!removed.has(k)&&['0','1'].includes(id)){
+   const bit=1<<Number(id);
+   if(pendingSeat.has(k)&&!(unlocked[k]&bit)){toast('This end is secure. Check the other end.');return true}
+   unlocked[k]=(unlocked[k]||0)^bit;
+   note(byName(k)+' · '+(id==='0'?'rear':'front')+' clip '+(unlocked[k]&bit?'open':'locked'));
+ }
+ if(a==='checkSeat'&&pendingSeat.has(k)&&!unlocked[k]){
+   pendingSeat.delete(k);note(byName(k)+' seating verified');toast('Both clips secured. Check inventory after startup.');
+ }
+ syncUI(false);return true;
+}
+function beforeDimm(id,action){
+ if(!id.startsWith('ram')||!powerOff||!isolated)return '';
+ if(only)return 'Choose In server to operate the socket.';
+ if(pendingSeat.has(id))return 'Complete the seating check before another removal.';
+ if(action==='remove'&&unlocked[id]!==3)return 'Release both clips before lifting the module.';
+ if(action!=='remove'&&!aligned.has(id))return 'Check notch alignment before insertion.';
+ return '';
+}
+function clipOverlay(cam,w,h){
+ const overlay=$('clipTargets');
+ overlay.hidden=!(page==='part'&&scene==='server'&&selected.startsWith('ram')&&!only&&isolated&&powerOff&&coverTarget&&!removed.has(selected));
+ if(overlay.hidden)return;
+ const x=bounds[selected].p[0],slot=Number(selected.slice(3));
+ for(let j=0;j<2;j++){
+   const f=j?1:-1,theta=latchPose[2*slot+j]*.65;
+   const d=sub([x,23+14*Math.cos(theta),40+f*(70+14*Math.sin(theta))],cam.eye);
+   const z=dot(d,cam.f),px=w*.5*(1+dot(d,cam.r)*cam.s/cam.aspect/z),py=h*.5*(1-dot(d,cam.u)*cam.s/z);
+   const el=$('clip'+j),open=!!(unlocked[selected]&(1<<j));
+   el.hidden=z<=0||px<15||px>w-15||py<15||py>h-15;
+   el.style.left=px+'px';el.style.top=py+'px';el.classList.toggle('released',open);
+   el.textContent=open?'✓':j?'F':'R';
+   el.setAttribute('aria-label',(j?'Front':'Rear')+' latch, '+(open?'open':'locked'));
+ }
+}
+
+</script>
+<script>
+'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),drawer=$('drawer'),content=$('content');
 const touchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let quality=touchDevice||innerWidth<=800?'eco':'high',engine=null;
@@ -2609,7 +2702,8 @@ function describe(top){
   let info=actions(button('solo',only?'In server':'Part only','views','primary'),button('refocus','Focus','focus'),button('parts','List','parts'));
   if(only&&id.startsWith('fan')&&!powerOff&&!out&&!matches(id))info+=button('spin',spinOn?'Pause blades':'Turn blades in slow motion','','wide');
   if(id.startsWith('cpu')&&!only&&!removed.has('sink'+id.slice(3)))info+='<p class="small">The heatsink covers this CPU. Use Part only for an unobstructed view.</p>';
-  if(!fixed.has(id)){
+  info+=dimmButtons(id);
+  if(!fixed.has(id)&&!(id.startsWith('ram')&&(only||pendingSeat.has(id)))){
     info+=out?actions(button('reseat','Reseat original'),button('replace','Fit replacement','','primary')):actions(button('remove','Remove component'));
   }
   let related='';
@@ -2658,10 +2752,11 @@ function panel(top){
       actions(button('feeds',isolated?'Restore both feeds':'Isolate both feeds','','',powerOff?'':'disabled'))+
       (selected?button('resume','Back to '+byName(selected),'','wide'):'')+
       '<p>The open model is a cutaway. For this simulated internal repair, confirm the asset and maintenance window, shut down and isolate both feeds. The simulation assumes an ESD-safe workstation and disconnected cables. Restore both feeds and start the server after reassembly.</p><div class="row">Power supply A<strong>'+partState('psu0')+'</strong></div><div class="row">Power supply B<strong>'+partState('psu1')+'</strong></div>'+
+      (clipBlock()?'<div class="event">'+clipBlock()+'</div>'+[...new Set([...pendingSeat,...Object.keys(unlocked).filter(k=>unlocked[k])])].map(k=>button('select:'+k,byName(k)+' · Socket','','wide')).join(''):'')+
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.0','Controls & display',
+    showPanel('Hardware Labs   /   8.1','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -2708,7 +2803,7 @@ function run(action){
   const [a,id]=action.split(':');
   $('message').hidden=true;
   if(rail){rail=null;dirty=true;$('hint').textContent='Click a server to open it'}
-  if(trainAction(a,id))return;
+  if(dimmAction(a,id)||trainAction(a,id))return;
   if(['settings','tickets','parts','views','power'].includes(a)){
     page=page===a?'':a;syncUI();return;
   }
@@ -2730,6 +2825,7 @@ function run(action){
     case 'minus':zoom(.8);return;
     case 'preset':page='';setView(id);break;
     case 'lid':
+      if(coverTarget&&clipBlock()){toast(clipBlock());return}
       if(removed.size&&coverTarget&&[...removed].some(k=>!parts[k].hot)){toast('Reinstall all internal components before closing the cover.');return}
       page='';setView('all');coverTarget=1-coverTarget;break;
     case 'powerToggle':case 'feeds':{
@@ -2891,7 +2987,7 @@ function tick(t){
     viewCam=camera(hallEye,add(hallEye,look),aspect,aspect<.85?87:70);
     $('location').textContent=hallLabel();
   }else{
-    if(entry<1||cover!==coverTarget||explosion!==(mode==='exploded'?1:0)||Object.keys(parts).some(k=>(offsets[k]||0)!==Number(removed.has(k)))){
+    if(movingClips()||entry<1||cover!==coverTarget||explosion!==(mode==='exploded'?1:0)||Object.keys(parts).some(k=>(offsets[k]||0)!==Number(removed.has(k)))){
       animate(dt);dirty=true;
     }
     if(!dirty)return;
@@ -2919,7 +3015,7 @@ function tick(t){
     }
   }
   if(page==='map'&&scene==='server'&&!powerOff)applyMap(data);
-  traceMarkers(viewCam,w,h);engine(viewCam,data);dirty=false;$('busy').hidden=true;
+  clipOverlay(viewCam,w,h);traceMarkers(viewCam,w,h);engine(viewCam,data);dirty=false;$('busy').hidden=true;
 }
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)entry=cover=1;
 syncUI();
