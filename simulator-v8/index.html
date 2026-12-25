@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.1 · 2U server workshop</title>
+<title>Hardware Labs 8.2 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -131,6 +131,15 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 #clipTargets{position:absolute;inset:0;pointer-events:none}
 #clipTargets button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font:700 13px var(--mono);width:32px;min-height:32px;padding:0;border-radius:50%;border:2px solid #fff;background:#173643;box-shadow:0 0 0 5px #5feace55,0 1px 5px #000b}
 #clipTargets button.released{background:#713e12;color:#ffe1b3;border-color:#ffc075}
+#gripTarget{position:absolute;transform:translate(-50%,-50%);width:34px;min-height:34px;padding:0;border-radius:50%;border:2px solid #fff;background:#132d3dbd;box-shadow:0 0 0 5px #5feace55,0 1px 5px #000b;font-size:19px}
+#gripTarget.released{border-color:var(--amber);box-shadow:0 0 0 5px #ffbc7140}
+.repair .stages{display:flex;gap:4px;margin:10px 0}
+.stages i{flex:1;height:3px;border-radius:3px;background:#375260}
+.stages i.lit{background:var(--active)}
+.repair .actions{margin-bottom:0}
+.powerBalance button.wide{display:grid;grid-template-columns:auto 1fr 78px;text-align:right;font:600 12px var(--mono);gap:10px}
+.meter{height:8px;display:block;background:#060f17;border-radius:4px;overflow:hidden}
+.meter i{height:100%;display:block;background:var(--active);border-radius:4px}
 
 </style>
 </head>
@@ -152,14 +161,15 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.1</small></div>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.2</small></div>
   <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
 <main id="workspace">
   <div id="stage">
     <canvas id="view" aria-label="3D server. Drag to orbit, pinch to zoom or use Parts."></canvas>
-    <div id="clipTargets" hidden><button id="clip0" data-action="latch:0">R</button><button id="clip1" data-action="latch:1">F</button></div>
+    <button id="gripTarget" hidden data-action="handle" aria-label="Toggle service handle"></button>
+    <div id="clipTargets"  hidden><button id="clip0" data-action="latch:0">R</button><button id="clip1" data-action="latch:1">F</button></div>
     <div id="trace" hidden aria-hidden="true"></div>
     <div id="label"><strong id="location"></strong><span id="status"></span></div>
     <div id="zoom"><button data-action="plus" aria-label="Zoom in">+</button><button data-action="minus" aria-label="Zoom out">−</button></div>
@@ -198,7 +208,7 @@ part('raid','Storage controller','STORAGE','The controller manages drive communi
 part('battery','RTC battery','BOARD','The coin cell retains the real-time clock when external power is disconnected.','A reset clock after loss of AC can indicate a weak battery. Follow vendor instructions.');
 part('vrm','CPU power regulation','POWER','MOSFETs, inductors and capacitors convert the supply rail to the low stable voltage the CPU requires.','Look for voltage alerts and thermal damage. Tiny board components are not ordinary field-replaceable units.');
 for(let i=0;i<2;i++){part('cpu'+i,'CPU '+(i+1),'PROCESSOR','A server CPU executes instructions. Its heatsink transfers heat into the fins, which the fans cool.','Check thermal alerts, CPU presence and socket errors. CPU work requires shutdown, isolation, ESD and the vendor torque sequence.');part('sink'+i,'CPU '+(i+1)+' heatsink','COOLING','Metal fins transfer processor heat into moving air. Removing this assembly reveals the processor package and socket.','Shut down, isolate and follow the vendor removal sequence. Replace thermal interface material as specified before reassembly.');part('psu'+i,'PSU '+(i?'B':'A'),'POWER','Redundant supplies convert AC to DC. This simulated server uses two 1,100 W supplies with a typical 420 W total load.','Confirm which feed and PSU failed. Make sure the healthy feed can carry the load before hot replacement.',true)}
-for(let i=0;i<8;i++){part('drive'+i,'Drive bay '+(i+1),'NVMe STORAGE','A hot-plug SSD stores data when the server is off. In this example adjacent drives form mirrored pairs.','Confirm serial and slot in the event log. Pull only the failed member after the maintenance procedure authorizes it.',true)}
+for(let i=0;i<8;i++){part('drive'+i,'Drive bay '+(i+1),'NVMe STORAGE','A hot-plug SSD stores data when the server is off. In this example adjacent drives form mirrored pairs.','Compare the bay number in the log with the label on the carrier. Pull only the failed member after the maintenance procedure authorizes it.',true)}
 for(let i=0;i<7;i++)part('fan'+i,'Fan '+(i+1),'COOLING','High-pressure fans push air from the cold aisle through the processors and DIMMs into the hot aisle. RPM is the rotational speed.','Compare fan RPM and temperatures. Verify replacement fan orientation. This training model requires shutdown for internal fan servicing.');
 for(let i=0;i<16;i++)part('ram'+i,'DIMM '+(i<8?'A':'B')+(i%8+1),'ECC MEMORY','Memory temporarily holds active data and instructions. ECC can correct some bit errors. An uncorrectable error still needs investigation.','Read the failing slot from the event log. Use ESD controls and release the latches with all feeds isolated.');
 const scenarios=[];
@@ -227,8 +237,15 @@ const palette={steel:'#8196a6',alum:'#b7c5cf',dark:'#17232d',black:'#081019',blu
 function color(hex,e=0){hex=palette[hex]||hex;return [parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255,e]}
 // Millimetres in the chassis. +Z points out of the drive bays. Y is up.
 const X=[1,0,0], Y=[0,1,0], Z=[0,0,1], neg=a=>mul(a,-1), ZERO=[0,0,0], TAU=2*Math.PI;
-const basis=[X,Y,Z], groupNames=['chassis',...Object.keys(parts),'cover','mat',...Array.from({length:32},(_,i)=>'clip'+i)], groupOf=Object.fromEntries(groupNames.map((x,i)=>[x,i]));
-const clipStart=groupOf.clip0,shiftCount=groupNames.length;
+// A handle owns a moving subset of its parent's instances, including the grip and decals.
+const handleIds=Object.keys(parts).filter(k=>/^(drive|fan)\d+$/.test(k));
+const basis=[X,Y,Z], groupNames=['chassis',...Object.keys(parts),'cover','mat','cord0','cord1',...Array.from({length:32},(_,i)=>'clip'+i),...handleIds.map(k=>'lever_'+k)], groupOf=Object.fromEntries(groupNames.map((x,i)=>[x,i]));
+const clipStart=groupOf.clip0,handleStart=groupOf['lever_'+handleIds[0]],shiftCount=groupNames.length;
+function hinged(id,build){
+ const start=hardware.length;
+ build();
+ for(let i=start;i<hardware.length;i++)hardware[i].g=groupOf['lever_'+id];
+}
 const material={
   alloy:['#bbc1c6',.81,.36,3], zinc:['#929da6',.71,.42,3],bright:['#e1e3e3',.9,.26,3],
   nickel:['#b8babe',.92,.23],titanium:['#68737e',.78,.32],carbon:['#262c32',.26,.48],
@@ -423,18 +440,28 @@ function fanWall(){
         block(id,[x+f*22.4,39,z+s*12],[6,14,4],'nylon',.8);
       }
       block(id,[x+s*23,36,z],[6.4,49,6],'carbon',.9);
+      hinged(id,()=>{
       block(id,[x+s*24.4,53,z-24],[4,34,10],'darkRed',.9);
-      stem(id,[x+s*24.4,50,z-24],6,4,'nickel',X);
       bar(id,[x+s*24.4,68,z-24],[x+s*18.5,74,z-25],9,3.4,'latch',Z,.9);
+      stem(id,[x+s*24.4,50,z-24],7.8,4.4,'edgeRed',X,'washer');
+      });
+      stem(id,[x+s*24.4,50,z-24],6,4,'nickel',X);
       for(let j=0;j<3;j++)block(id,[x+s*23.6,47+j*4,z+19],[3,2,14],'resin',.4);
       mark(id,[x+s*26.15,39,z+13],21,11,sticker('FAN  /  0'+(i+1),'PWM   12 V','F-772'+i,'#273b46',182,110),s>0?sideR:sideL);
     }
+    hinged(id,()=>{
     block(id,[x,74,z-25],[39,4,10],'latch',1.25);
     block(id,[x,75.9,z-22],[35,1,1.5],'edgeRed',.48);
     block(id,[x+16,75,z-35],[12,7,23],'latch',1.9);
     seq(9,k=>block(id,[x+16,78.6,z-44+k*2.1],[9,.86,.84],'edgeRed',.33));
+    for(let k=-3;k<=3;k++)block(id,[x-4+k*3.1,76.1,z-26],[1,.55,5.5],'edgeRed',.22);
+    });
     block(id,[x,65,z+25],[25,2.4,12],'nylon',1);
-    textAt(id,[x,66.29,z+25],19,7,'↑   F'+(i+1));
+    textAt(id,[x,66.29,z+25],17,7,'F'+(i+1));
+    // Raised airflow arrow remains legible even when the text atlas is unavailable.
+    block(id,[x,65.6,z+9],[15,1.8,17],'carbon',.8);
+    block(id,[x,66.65,z+10],[1.8,.55,10],'cream',.2);
+    for(let s of [-1,1])bar(id,[x+s*4.5,66.65,z+9],[x,66.65,z+3.6],1.6,.55,'cream',Y,.18);
     block(id,[x,12,z],[21,8,14],'nylon',.8);
     seq(8,k=>block(id,[x+(k-3.5)*2.1,7.6,z],[1.2,2.25,8],'brass'));
     block(board,[x,6.9,z],[24,4,18],'nylon',.72);
@@ -787,12 +814,19 @@ function drives(){
     seq(36,j=>{for(let s of [-1,1])block(id,[x+s,26+j*1.1,235],[.25,.68,3.15],'brass')});
     block(id,[x,43,348],[22.6,67.5,12],'nylon',1.45);
     block(id,[x,44,354],[18.3,60,3],'carbon',.94);
+    // Backing grille stays in the chassis-side fascia when the lever swings out.
+    for(let j=0;j<11;j++)block(id,[x-1.6,24+j*3.6,355.55],[11.3,1.8,.72],'void',.28);
+    for(let s of [-1,1])block(id,[x-1.6+s*7.7,12,356],[2.5,7,7],'carbon',.8);
+    hinged(id,()=>{
+    block(id,[x-1.6,13.7,356],[13,7.6,5.1],'resin',.95);
+    for(let s of [-1,1])block(id,[x-1.6+s*5.7,43,358.3],[1.3,51,1.5],'steelblue',.47);
     block(id,[x-1.6,44,356],[13.2,55,4.1],'resin',1);
     block(id,[x-1.6,44,358.3],[10.9,32,.73],'screen');
     for(let j=0;j<6;j++)block(id,[x-1.6,31+j*4.9,358.8],[9.6,2.2,1.2],'void',.42);
     block(id,[x-1.6,20.5,359],[13,10,5.5],'release',1.23);
     for(let j=0;j<3;j++)block(id,[x-1.6,17.9+j*2.3,361.65],[8,.78,.85],'#a54f18',.28);
     textAt(id,[x-1.6,65.2,358.2],12,8,'0'+(i+1),front);
+    });
     block(id,[x+7.7,61,356],[2.3,10,1.6],'signal',.6);
     block(id,[x+7.7,50,356],[2.3,5,1.4],'ice',.58);
     stem(id,[x-1.6,12,355],3.8,15.7,'titanium',X);
@@ -994,6 +1028,13 @@ function power(){
     block(id,[x,37,-375],[43,6.7,6.3],'nylon',2);
     block(id,[x,22,-153],[52,2,13],'card');
     seq(29,j=>block(id,[x-23.7+j*1.72,23.05,-151],[1.16,.22,8],'brass'));
+    // Distinct A/B boots, moulded ribs and a short flexible lead to the cutaway boundary.
+    const wire='cord'+i,boot=i?'#cf7e33':'#258fa7';
+    block(wire,[x-13,27,-368],[22,14,24],'rubber',2.2);
+    block(wire,[x-13,27,-372],[23,15,4],boot,1.1);
+    seq(4,k=>stem(wire,[x-13,27,-381-k*2.35],12-k,1.7,'carbon',Z));
+    hose(wire,[[x-13,27,-379],[x-13,27,-394],[x-9,24,-404],[x+5,16,-413],[x+19,10,-420]],6.5,'rubber',7);
+    stem(wire,[x-13,27,-393],7.2,3,boot,Z);
     block(board,[x,22,-145],[62,21,14],'nylon',.93);
   }
   for(let x of [58,133.5,208.3])block(shell,[x,41,-252],[1.8,73,195],'alloy',.6);
@@ -1351,7 +1392,17 @@ void main(){
   coord=v*(dims-2.*ax.w)+ax.w*vn;
   P=base.xyz+transform.xyz+axes*coord;
   N=normalize(axes*(ax.w>0.?vn:vn/dims));
-  if(i>=${clipStart}){
+  if(i>=${handleStart}){
+    float angle=transform.x;
+    mat2 hinge=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+    vec2 pivot=transform.yz;
+    i=int(transform.w+.1);
+    transform=shift[i];
+    P=base.xyz+axes*coord;
+    P.yz=pivot+hinge*(P.yz-pivot);
+    P+=transform.xyz;
+    N.yz=hinge*N.yz;
+  }else if(i>=${clipStart}){
     float angle=transform.x;
     mat2 hinge=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
     vec3 pivot=vec3(0.,23.,transform.y);
@@ -1371,7 +1422,7 @@ void main(){
     P.xy=base.xy+transform.xy+rotor*coord.xy;
     N.xy=rotor*N.xy;
   }
-  paint=pigment;params=vec4(ay.w,az.w,transform.w,base.w);
+  paint=pigment;params=vec4(ay.w,az.w,transform.w,float(i));
   st=stamp.xy+uv*stamp.zw;
   lightPos=shadowCoord(P);
   gl_Position=shadowPass>.5?vec4(lightPos,1.):proj*view*vec4(P,1.);
@@ -1835,15 +1886,18 @@ const rackState=new Map();
 let rail=null;
 let incident=null,number=0,repaired=false,events=[],lastResolved='';
 function matches(id){return !!incident&&incident.physical&&active===incident.server&&id===incident.component&&!repaired}
-function saveRack(){rackState.set(active,{powerOff,isolated,removed:[...removed],clips:{...unlocked},pending:[...pendingSeat]})}
+function saveRack(){rackState.set(active,{powerOff,isolated,removed:[...removed],lead:lead&&{...lead},grip:grip&&{...grip},clips:{...unlocked},pending:[...pendingSeat]})}
 function loadRack(id){
-  const st=rackState.get(id)||{};restoreClips(st);active=id;powerOff=!!st.powerOff;isolated=!!st.isolated;
+  const st=rackState.get(id)||{};restoreClips(st);restoreHandle(st);restoreLead(st);active=id;powerOff=!!st.powerOff;isolated=!!st.isolated;
   removed=new Set(st.removed||[]);offsets=Object.fromEntries([...removed].map(k=>[k,1]));
   selected=only=page='';scene='server';mode='all';entry=cover=0;coverTarget=1;
 }
 function note(txt){if(incident&&active===incident.server)events.push(txt);return txt}
 function partState(id){
   if(removed.has(id))return 'Removed';
+  if(lead?.id===id)return 'Lead disconnected';
+  if(id.startsWith('psu')&&!isolated&&!hasAC(+id.slice(-1)))return 'AC absent';
+  if(grip?.id===id)return grip.action?'Awaiting lock':'Handle open';
   if(matches(id)&&level==='Learn')return 'Fault detected';
   if(isolated)return 'Isolated';
   return powerOff?'Powered off':incident?'Installed':'Healthy';
@@ -1854,7 +1908,7 @@ function readings(id){
   if(id.startsWith('fan'))out.push(['Fan speed',rpm(+id.slice(3))+' RPM']);
   if(id.startsWith('psu')){
     const n=+id.slice(-1);
-    out.push(['AC input',hasAC(n)?'Present':'Absent'],['Capacity','1,100 W'],['Output',!livePSU(n)||powerOff?'0 W':(livePSU(1-n)?'210 W':'420 W')]);
+    out.push(['AC input',hasAC(n)?'Present':'Absent'],['Capacity','1,100 W'],['Output',watts(n)+' W']);
   }
   if(id.startsWith('drive')){
     const n=Number(id.slice(5));out.push(['Interface','NVMe  /  U.2'],['Capacity','1.92 TB'],['Mirror','Bay '+(n+1)+' + '+((n^1)+1)]);
@@ -1867,15 +1921,14 @@ function readings(id){
   return out;
 }
 function togglePower(){
-  if(powerOff&&clipBlock())return clipBlock();
+  if(powerOff&&assemblyBlock())return assemblyBlock();
   if(powerOff&&isolated)return 'Restore both feeds before starting.';
-  if(powerOff&&[...removed].some(id=>!parts[id].hot))return 'Reinstall all internal components before starting.';
   if(powerOff&&!livePSU(0)&&!livePSU(1))return 'Fit a working power supply first.';
   powerOff=!powerOff;
   return note(powerOff?'Server shut down. Standby power is still present.':'Server online.');
 }
 function feeds(){
-  if(isolated&&clipBlock())return clipBlock();
+  if(isolated&&assemblyBlock())return assemblyBlock();
   if(!powerOff)return 'Shut down the server before isolating its feeds.';
   isolated=!isolated;return note(isolated?'Both feeds are isolated.':'Both feeds restored. The server is still off.');
 }
@@ -1890,20 +1943,25 @@ function operate(id,action){
   if(id.startsWith('sink')&&out&&removed.has('cpu'+id.slice(4)))return 'Reinstall the processor before fitting its heatsink.';
   if(id==='nic'&&!removed.has('riser'))return 'Lift the PCIe riser cage first.';
   if(id==='riser'&&out&&removed.has('nic'))return 'Fit the network card first.';
-  if(!out&&id.startsWith('psu')&&!powerOff){
-    let other=id==='psu0'?'psu1':'psu0';
-    if(!livePSU(+other.slice(-1)))return 'Stop. This is the last working power supply.';
+  if(!out&&id.startsWith('psu')){
+    const reason=leadIssue(id);if(reason)return reason;
+    if(lead?.id!==id||lead.action)return 'Disconnect this supply’s lead first.';
+    if(leadPose[+id.slice(-1)]<.96)return 'Wait for the plug to clear the inlet.';
   }
-  if(!out&&id.startsWith('drive')){
-    if(recoveryPending()&&Math.floor(+id.slice(5)/2)===Math.floor(+incident.component.slice(5)/2))return 'Stop. Finish the mirror rebuild first.';
-    let other='drive'+(Number(id.slice(5))^1);
-    if(memberDown(+other.slice(5)))return 'Stop. This drive is the surviving copy of its mirror.';
-  }
+  const stop=handleBlock(id,action);if(stop)return stop;
   if(!out){
     removed.add(id);return note(byName(id)+' removed.');
   }
   if(id.startsWith('ram')){aligned.delete(id);pendingSeat.add(id)}
   removed.delete(id);
+  if(lead?.id===id){
+    lead.action=action;
+    return note(byName(id)+' seated. Reconnect the lead.');
+  }
+  if(grip?.id===id){
+    grip.action=action;
+    return note(byName(id)+' inserted. Close the handle to secure it.');
+  }
   return note(byName(id)+(action==='replace'?' replaced.':' reseated.'));
 }
 const pose={
@@ -1946,7 +2004,7 @@ function displacement(id){
   return delta;
 }
 function animate(dt){
-  stepClips(dt);
+  stepClips(dt);stepHandles(dt);
   const approach=(v,t,s)=>Math.abs(v-t)<.002?t:v+(t-v)*(1-Math.exp(-s*dt));
   entry=Math.min(1,entry+dt*2.7);
   cover=approach(cover,entry>=.65?coverTarget:0,4.4);
@@ -1966,6 +2024,15 @@ function getScene(quality,dist){
   }
   const overview=dist>590;
   for(let i=0;i<groupNames.length;i++){
+    if(i===groupOf.cord0||i===groupOf.cord1){
+      const t=leadPose[i-groupOf.cord0];
+      shift.set([0,0,-117*Math.pow(1-entry,2)-50*t,t>.96||explosion>.03?-1:0],4*i);continue;
+    }
+    if(i>=handleStart){
+      const id=handleIds[i-handleStart],p=hingeSpec(id);
+      shift.set([only?0:p.angle*leverPose[i-handleStart],p.y,p.z,groupOf[id]],i*4);
+      continue;
+    }
     if(i>=clipStart){
       const f=(i-clipStart)%2?1:-1,k=(i-clipStart)>>1;
       const opening=only?0:Math.min(1,Math.max(explosion*6,latchPose[i-clipStart]));
@@ -1974,6 +2041,7 @@ function getScene(quality,dist){
     let id=groupNames[i],d=displacement(id);
     let status=powerOff||removed.has(id)?2:matches(id)?1:0;
     if(id.startsWith('psu')&&!hasAC(+id.slice(-1)))status=2;
+    if(grip?.id===id&&grip.action)status=2;
     if(id==='nic'&&!carrier())status=2;
     if(id==='loom'&&removed.has('raid')&&!only)status=-1;
     if(id==='cover'&&cover>.98)status=-1;
@@ -1981,7 +2049,7 @@ function getScene(quality,dist){
     shift.set([...d,status],4*i);
   }
   let centre=only?soloBox[only].p:[0,40,0],span=only?Math.max(...soloBox[only].s)*1.12:explosion>0?715:535;
-  const shadowKey=[only,overview,quality,entry,cover,explosion,...Object.values(offsets)].join('/');
+  const shadowKey=[only,overview,quality,entry,cover,explosion,...Object.values(offsets),...leverPose,...leadPose,...latchPose].join('/');
   return {quality,shift,shadowKey,only,centre,span,chosen:only?-1:groupOf[selected]??-1,overview};
 }
 function getFit(target,sz,a,e,aspect,fov,padding=1.14){
@@ -2034,8 +2102,9 @@ const where=()=>scene==='server'&&incident&&incident.server===active;
 const fault=()=>where()&&(!repaired||['watch','dispatch'].includes(incident.due))?incident.kind:'';
 const failed=k=>fault()===k;
 function capacity(){return Object.keys(parts).filter(k=>k.startsWith('ram')&&!removed.has(k)&&!matches(k)&&!(failed('mismatch')&&incident.component===k)).length*32}
-function hasAC(i){return !isolated&&!removed.has('psu'+i)&&!(failed('feed')&&incident.component==='psu'+i)}
+function hasAC(i){return !isolated&&lead?.id!=='psu'+i&&!removed.has('psu'+i)&&!(failed('feed')&&incident.component==='psu'+i)}
 function livePSU(i){return hasAC(i)&&!matches('psu'+i)}
+function watts(i){return !livePSU(i)||powerOff?0:livePSU(1-i)?210:420}
 function temperatures(){
  const k=fault(),hot=k==='contact'?Number(incident.component.slice(-1)):-1;
  return [k==='room'?35:k==='block'?30:21,...[0,1].map(i=>powerOff?'—':hot===i?94:k==='rotor'?91-3*i:k==='room'?88-i:k==='block'?86+i:k==='busy'?71+i:54+i*2)];
@@ -2046,8 +2115,9 @@ function carrier(){return nicPresent()&&!powerOff&&!['cord','disabled','switchDo
 function pingOK(){return carrier()&&!['vlan','address','mask','duplicate'].includes(fault())}
 function booted(){return !powerOff&&!['boot','bios','cpuBoot'].includes(fault())}
 const recoveryPending=()=>where()&&incident.kind==='media'&&repaired&&rebuild<100;
-const memberDown=i=>removed.has('drive'+i)||matches('drive'+i)||failed('controller')||removed.has('raid')||failed('plane')&&i>=4||failed('path')&&[0,2].includes(i);
-const health=i=>memberDown(i)?removed.has('drive'+i)?'Empty':matches('drive'+i)?'Failed':'Offline':recoveryPending()&&incident.component==='drive'+i?'Copy '+rebuild+'%':failed('wear')&&i===1?'Wear alert':'Online';
+const awaitingLock=i=>grip?.id==='drive'+i&&!!grip.action;
+const memberDown=i=>awaitingLock(i)||removed.has('drive'+i)||matches('drive'+i)||failed('controller')||removed.has('raid')||failed('plane')&&i>=4||failed('path')&&[0,2].includes(i);
+const health=i=>awaitingLock(i)?'Unlatched':memberDown(i)?removed.has('drive'+i)?'Empty':matches('drive'+i)?'Failed':'Offline':recoveryPending()&&incident.component==='drive'+i?'Copy '+rebuild+'%':failed('wear')&&i===1?'Wear alert':'Online';
 const mirrorState=j=>memberDown(j)&&memberDown(j+1)?'Unavailable':memberDown(j)||memberDown(j+1)?'Degraded':recoveryPending()&&Math.floor(Number(incident.component.slice(5))/2)===j/2?'Rebuilding '+rebuild+'%':'Mirrored';
 const linuxOnly='kernel usage free space process addr arp ping route remote name'.split(' ');
 function readout(key){
@@ -2055,7 +2125,7 @@ function readout(key){
  const net=nicPresent()?'eno1   '+(k==='disabled'?'DOWN (admin)':carrier()?'UP, LOWER_UP':'UP, NO-CARRIER'):'eno1   device absent';
  switch(key){
  case 'log':return where()?(!repaired?incident.alarm:incident.alarm+'\nDisposition • '+actionsList[incident.due]):'No recent alerts';
- case 'power':return [0,1].map(i=>'PSU '+(i?'B':'A')+'   AC '+(hasAC(i)?'yes':'no')+'   DC '+(!livePSU(i)||powerOff?0:livePSU(1-i)?210:420)+' W').join('\n')+'\nRated 1,100 W each   •   CPU rail '+(powerOff?'off':k==='vrm'?'FAULT':'normal');
+ case 'power':return [0,1].map(i=>'PSU '+(i?'B':'A')+'   AC '+(hasAC(i)?'yes':'no')+'   DC '+watts(i)+' W').join('\n')+'\nRated 1,100 W each   •   CPU rail '+(powerOff?'off':k==='vrm'?'FAULT':'normal');
  case 'thermal':return 'Inlet '+t[0]+' °C    CPU 1 / 2   '+t[1]+' / '+t[2]+' °C\n'+Array.from({length:7},(_,i)=>'Fan '+(i+1)+'   '+rpm(i)+' RPM').join('\n');
  case 'memory':return 'Usable '+capacity()+' / 512 GiB\n'+['A','B'].map((a,b)=>a+'   '+Array.from({length:8},(_,i)=>{let id='ram'+(i+8*b);return i+1+(removed.has(id)||matches(id)||k==='mismatch'&&incident.component===id?'×':'✓')}).join(' ')).join('\n')+'\n'+({trend:'CE count 2 → 19 → 87',corrected:'CE 1   •   Retest passed',channel:'Channel diagnostic failed',mismatch:'Population invalid',bad:'Module test failed',loose:'Presence check failed'}[k]||'Inventory scan complete');
  case 'disk':return Array.from({length:4},(_,j)=>'Pair '+(j+1)+'   '+mirrorState(j*2)+'\n'+[j*2,j*2+1].map(i=>'B'+(i+1)+' '+health(i)).join('  ·  ')).join('\n');
@@ -2085,7 +2155,7 @@ function sample(key,os=false){
  let value=readout(key);
  if(where()){
   if(!repaired){if(!evidence.has(key))note('Checked '+probes[key]);evidence.add(key)}
-  else if(key===incident.post&&!powerOff&&!removed.size&&!recoveryPending()){work.proof=value;note('Rechecked '+probes[key])}
+  else if(key===incident.post&&!powerOff&&!removed.size&&!grip&&!lead&&!recoveryPending()){work.proof=value;note('Rechecked '+probes[key])}
  }
  return value;
 }
@@ -2152,7 +2222,7 @@ function begin(index){
  if(scene==='server')saveRack();
  work.backup=rackState.get(incident.server);
  rackState.delete(incident.server);
- if(active===incident.server&&scene==='server')enter(active);
+ if(active===incident.server&&scene==='server'){loadRack(active);setView('all');explosion=0}
  note('Incident opened');changePage('tickets');
 }
 function pickRandom(){
@@ -2195,7 +2265,7 @@ function chooseResponse(id){
  if(!incident||repaired)return;
  let why=guard(id==='cable'||id==='vlan'||id==='clear');if(why)return toast(why);
  if(missing().length){toast(level==='Learn'?'Collect '+missing().map(k=>probes[k]).join(', ')+' first.':'Gather more relevant evidence before acting.');return}
- if(powerOff||removed.size)return toast('Reassemble and power up before submitting this response.');
+ if(powerOff||removed.size||lead||grip)return toast('Reassemble and power up before submitting this response.');
  if(id!==incident.due){
    let msg=actionsList[id]+' did not address this evidence.';
    cost(msg,10);note(msg);syncUI(false);return toast(level==='Assessment'?'Response rejected. Review the readings.':msg);
@@ -2221,7 +2291,7 @@ function afterPhysical(id,action,changed){
 }
 function finish(){
  if(!where())return toast('Open the assigned server.');
- if(!repaired||powerOff||removed.size||recoveryPending())return toast(cost('Attempted closure with an outstanding issue.',8));
+ if(!repaired||powerOff||removed.size||lead||grip||recoveryPending())return toast(cost('Attempted closure with an outstanding issue.',8));
  if(!work.proof)return toast(cost('Attempted closure without checking the outcome.',10));
  if(!checkReason())return;
  const text=$('reportText')?.value?.trim()||work.text.trim();
@@ -2258,6 +2328,8 @@ function ticketView(){
  if(!local)html+='<div class="event">Current location   '+(scene==='hall'?'Hall':active)+'</div>'+button('locate','Open assigned server','server','wide primary')+(scene==='server'?button('confirm:asset','Check current asset','','wide'):'');
  else{
  html+=actions(button('diag','Checks','show','primary'),button('term','Linux'),button('parts','Parts','parts'));
+ if(lead)html+=resumeLead();
+ if(grip)html+=resumeHandle();
  if(!repaired){
  if(level==='Practice'&&!work.hint)html+=button('hint','Show one hint','','wide');
  if(help)html+='<div class="event">'+c.advice+(guide?'\n'+c.required.map(k=>(evidence.has(k)?'✓ ':'○ ')+probes[k]).join('\n'):'')+'</div>';
@@ -2362,12 +2434,12 @@ const modules=[
  ['CPU and heat transfer','pipe','A processor produces heat when it runs. The cooler base collects that heat. A sealed pipe carries it to extra fins. The surface area of the fins lets moving air carry it away.','Compare the two coolers. Follow the copper tubes to the extra fins. Compare both temperature readings in Checks.','One processor heats up after cooler service. All fans pass. What evidence matters next?','Compare the other CPU and recent cooler work','Replace every fan','Change the RAID layout','A local temperature difference after service calls for a contact inspection by the authorised team.','heat'],
  ['Memory and ECC','ram5','A DIMM is a physical memory module. ECC adds information that a controller can use to detect and correct certain errors. A corrected event alone does not establish a bad module. The slot, channel and processor also matter.','Read Memory inventory. Compare 16 modules of 32 GiB with the total. Find A6 next to CPU 1.','A known-good module shows the same fault in A6. Which fault becomes more plausible?','A fault in the slot or its memory path','Two defective labels','A bad network cable','The error stayed with a location. Check the memory path before ordering another DIMM.','data'],
  ['RAID and storage','drive3','RAID 1 keeps a copy on each member. RAID 0 stripes data without a redundant copy. RAID 5 spreads data and single parity across at least three members. This chassis uses four independent RAID 1 pairs.','Open RAID pairs, locate bays 3 and 4 and compare raw versus usable capacity. The lab only models changes to mirrors.','Bay 4 failed. When is redundancy restored?','After the replacement finishes synchronising','As soon as a spare is inserted','When the activity light turns on','The new drive starts without a complete copy. Until the copy finishes, protect the surviving member.','storage'],
- ['Redundant supplies','psu1','Each supply can carry the full 420 W training load. Normally the pair shares the load at 210 W each. Redundancy means the server can survive one lost supply. It does not double the safe load after a failure.','Compare AC input with DC output. Load a power ticket to see what the surviving supply carries.','PSU A has no AC and upstream monitoring reports a feed outage. What next?','Escalate the feed problem to facilities','Replace A without checking the feed','Remove B for testing','The missing input points upstream. The surviving supply is keeping the server online.','power'],
+ ['Redundant supplies','psu1','Each supply can carry the full 420 W training load. Normally the pair shares the load at 210 W each. Redundancy means the server can survive one lost supply. It does not double the safe load after a failure.','In free exploration, open Inspect and unplug B. Check what happens to A in Power, then reconnect B. Compare both readings. In a ticket, use only authorised actions.','PSU A has no AC and upstream monitoring reports a feed outage. What next?','Escalate the feed problem to facilities','Replace A without checking the feed','Remove B for testing','The missing input points upstream. The surviving supply is keeping the server online.','power'],
  ['Ethernet and VLANs','nic','A link light shows physical connectivity. In a local IPv4 subnet, the host uses ARP to find its peer’s MAC address. A switch forwards that broadcast within its VLAN. Different access VLANs can keep two local peers apart.','Compare the host and peer subnets. Check ip neigh and the switch record before judging the NIC.','The link is up and ARP is incomplete. Which check distinguishes a VLAN mistake from a silent peer?','Compare both switch access VLANs','Change DNS first','Replace the gateway','Incomplete ARP alone is ambiguous. The port record can reveal a split broadcast domain.','network'],
  ['Boot sequence','cpu0','Power stabilises, firmware initialises the processors and trains memory, then the platform runs startup checks. Firmware selects a boot target. The bootloader starts the Linux kernel, which brings up services.','Compare Self-test with Boot & firmware. A passing POST can still be followed by a missing boot entry.','POST passed, the SSD is detected, but the boot entry is absent. What do you inspect?','The approved UEFI boot profile','The switch VLAN','The CPU voltage regulator','Startup checks and selecting a boot target are separate stages.','boot'],
  ['Linux diagnostics','raid','Linux sees logical volumes from the storage controller. lsblk lists block devices. df -h describes mounted filesystems. A healthy volume may be present but absent from df if it has no mount point.','Run lsblk and df -h. Compare /data0 with its underlying volume. Then try free -h and top.','A device appears in lsblk but its expected path is missing from df. Which check follows?','Check whether the filesystem is mounted','Replace the whole array','Increase fan speed','A mount connects a filesystem to a directory. The device may still be healthy.','storage'],
  ['Management and event logs','bmc','The baseboard management controller is a separate small computer with sensors, firmware and a network path. It can reveal a startup failure before Linux becomes available. Historical events can remain after a fault clears.','Compare Event log with a current reading. Look at the dedicated management jack and the separate data ports.','The OS will not start. Which tool can still show a POST error when standby power is available?','The management controller','A terminal inside the failed OS','The drive activity light alone','The management path operates independently of the host operating system.','boot'],
- ['Guided repair','fan2','A safe repair starts with matching the ticket to the asset, collecting evidence and confirming authorisation. For internal work the lab requires an ESD workstation and both feeds isolated. Model-specific procedures take precedence on actual hardware.','Start a Learn cooling ticket. Compare the fan test with RPM before servicing. Reassemble and check the temperatures again.','Which reading supports a fan failure most strongly?','A failed spin test and zero RPM under command','Zero RPM after shutdown','An old alert alone','A powered-off fan should be stopped. The commanded test separates expected behaviour from a failure.','air'],
+ ['Guided repair','fan2','A safe repair starts with matching the ticket to the asset, collecting evidence and confirming authorisation. For internal work the lab requires an ESD workstation and both feeds isolated. Model-specific procedures take precedence on actual hardware.','Start a Learn cooling ticket. Compare the spin test with RPM. For a confirmed fan failure, isolate the server, lift the red release and align the arrow with the bank. Lock the new fan and verify RPM after startup.','Which reading supports a fan failure most strongly?','A failed spin test and zero RPM under command','Zero RPM after shutdown','An old alert alone','A powered-off fan should be stopped. The commanded test separates expected behaviour from a failure.','air'],
  ['Independent diagnosis','slot','A symptom is something you observe. A cause explains it. A useful next test separates competing causes. For an absent network interface, compare PCIe inventory, link state and the last service event.','Try a Practice ticket. Before each change, state the evidence and one alternative that it rules out.','What makes escalation a successful outcome?','Evidence points outside the approved work scope','The problem looks difficult','A spare part is available','Record the observations, impact and reason for handing over so the next team can act.','data'],
  ['Technician shift','mgmt','A handover should identify the asset, symptoms, checks, action and final condition. For an escalation, say what remains unresolved. Good documentation prevents someone else repeating unnecessary work.','Complete three assessment tickets from different topics. Review the process scores and revisit any weak area.','Which handover provides useful evidence?','B04 U19–20, AC absent on A, B carries 420 W, referred to facilities','Fixed it','Server looks fine','The first record identifies the asset, observed condition, remaining protection and next owner.','network']
 ];
@@ -2384,6 +2456,7 @@ function coursePanel(){
 function lessonPanel(){
  let [title,id,body,task,q,...rest]=modules[lessonIndex],ans=rest.slice(0,3),pos=(lessonIndex*7+1)%3;
  return actions(button('learn','Course'),button('select:'+id,'Inspect','focus'),button('flow:'+rest[4],'Trace path','show'))+'<p>'+glossary(body)+'</p><div class="event">'+task+'</div>'+
+ (lessonIndex===7?powerBalance():'')+
  (lessonIndex===14?button('shift','Start a shift','','primary wide'):lessonIndex>=12?button('tickets','Open tickets','','wide'):'')+
  '<h3>Knowledge check</h3><p>'+q+'</p>'+[0,1,2].map(n=>{let k=(n+pos)%3;return button('answer:'+k,ans[k],'','wide '+(answer===k?k===0?'on':'warn':''),answer>=0?'disabled':'')}).join('')+
  (answer>=0?'<p class="'+(answer===0?'ok':'warn')+'">'+(answer===0?'Correct. ':'Review this. ')+rest[3]+'</p>'+button(answer?'lesson:'+lessonIndex:lessonIndex===14?'progress':'lesson:'+(lessonIndex+1),answer?'Try again':lessonIndex===14?'Progress':'Next lesson','','primary wide'):'');
@@ -2509,6 +2582,7 @@ function service(id,action){
  if(incident&&!before&&!parts[id].hot&&(!isolated||!powerOff))return cost('Internal service attempted before shutdown and isolation.',15);
  let msg=operate(id,action);
  if(!incident)return msg;
+ if(before&&!removed.has(id)&&(grip?.id===id||lead?.id===id))return msg;
  if(before===removed.has(id)){
    if(msg.startsWith('Stop.'))cost(msg,25);
    else cost(msg,5);
@@ -2532,7 +2606,7 @@ function storagePanel(){
  return html+button('diag','Open diagnostics','show','wide')+(incident?button('tickets','View ticket','work','wide'):'');
 }
 function advance(){
- if(!recoveryPending()||powerOff||removed.size)return toast('Reinstall all parts and power up the affected server before rebuilding.');
+ if(!recoveryPending()||powerOff||removed.size||grip||lead)return toast('Reinstall all parts and power up the affected server before rebuilding.');
  rebuild=Math.min(100,rebuild+50);note('Mirror copy • '+rebuild+'%');output='';syncUI(false);
  toast(rebuild<100?'Protect the surviving member.':'Copy complete. Recheck drive diagnostics.');
 }
@@ -2623,6 +2697,211 @@ function clipOverlay(cam,w,h){
 </script>
 <script>
 'use strict';
+// The R26 bench permits one open handle at a time. Save only logical state per rack.
+// Insertion is provisional. The latch commits the service action and enables diagnostics.
+let grip=null;
+const leverPose=new Float32Array(handleIds.length);
+function hingeSpec(id){
+ return id.startsWith('fan')?{y:50,z:149,angle:.84}:{y:12,z:355,angle:.98};
+}
+function restoreHandle(st){
+ grip=st.grip?{...st.grip}:null;
+ leverPose.fill(0);
+ if(grip)leverPose[handleIds.indexOf(grip.id)]=1;
+}
+function handlesMoving(){
+ return leadPose.some((v,i)=>v!==Number(lead?.id==='psu'+i))||leverPose.some((v,i)=>v!==Number(grip?.id===handleIds[i]));
+}
+function stepHandles(dt){
+ for(let i=0;i<2;i++){
+   const v=leadPose[i],goal=Number(lead?.id==='psu'+i);
+   leadPose[i]=Math.abs(goal-v)<.004?goal:v+(goal-v)*(1-Math.exp(-11*dt));
+ }
+ for(let i=0;i<handleIds.length;i++){
+   const v=leverPose[i],goal=Number(grip?.id===handleIds[i]);
+   leverPose[i]=Math.abs(goal-v)<.004?goal:v+(goal-v)*(1-Math.exp(-11*dt));
+ }
+}
+function assemblyBlock(){
+ if(lead)return 'Reconnect the lead on '+byName(lead.id)+' first.';
+ if(grip)return 'Secure the handle on '+byName(grip.id)+' first.';
+ const missing=[...removed].find(k=>!parts[k].hot);
+ return clipBlock()||(missing?'Reinstall '+byName(missing)+' before restoring feeds, starting or closing the lid.':'');
+}
+function releaseBlock(id){
+ const fan=id.startsWith('fan');
+ if(fan&&(!powerOff||!isolated||!coverTarget))return 'Shut down, isolate both feeds and open the lid before releasing a fan.';
+ if(!fan){
+   const other=Number(id.slice(5))^1;
+   if(recoveryPending())return 'Stop. Finish the mirror rebuild first.';
+   if(memberDown(other))return 'Stop. Bay '+(other+1)+' is unavailable. Protect the surviving copy.';
+ }
+ if(lead)return 'Finish the power supply first.';
+ if(grip&&grip.id!==id)return 'Secure '+byName(grip.id)+' before opening another handle.';
+ if(incident){
+   if(missing().length)return 'Collect the fault readings and event history before opening the handle.';
+   if(!matches(id))return 'Stop. The evidence does not authorise a swap of this unit.';
+ }
+ return '';
+}
+function handleBlock(id,action){
+ if(!handleIds.includes(id))return '';
+ if(only)return 'Choose In server to operate the handle.';
+ if(action==='remove'){
+   const err=releaseBlock(id);if(err)return err;
+   if(grip?.id!==id||grip.action)return 'Open the handle before extraction.';
+   if(leverPose[handleIds.indexOf(id)]<.96)return 'Wait for the handle to open.';
+ }else{
+   if(grip?.id!==id||!grip.aligned)return 'Check '+(id.startsWith('fan')?'the airflow arrow':'the carrier rails')+' before insertion.';
+   if((offsets[id]||0)<.96)return 'Wait for extraction to finish.';
+ }
+ return '';
+}
+function handleAction(a,value){
+ if(a!=='handle'&&a!=='orient')return false;
+ const id=selected,fan=id.startsWith('fan');
+ if(page!=='part'||scene!=='server'||only||!handleIds.includes(id))return true;
+ const reason=guard(true);
+ if(reason){toast(reason);return true}
+ const out=removed.has(id);
+ if(a==='orient'){
+   if(!out||grip?.id!==id)return true;
+   grip.aligned=value===(fan?'rear':'rails');
+   if(!grip.aligned)toast(cost(fan?'Reversed airflow would oppose the fan bank. Check the arrow.':'The carrier binds at an angle. Match both rails before pushing.',8));
+   else toast(fan?'Airflow points from the drive bays to the exhaust.':'Both rails engaged. Keep the handle open.');
+ }else if(grip?.id===id){
+   if(out){toast('Fit the unit before closing the handle.');return true}
+   if((offsets[id]||0)>.03){toast('Wait for the module to reach the connector.');return true}
+   const action=grip.action;
+   grip=null;
+   note(byName(id)+' locked');
+   if(action)afterPhysical(id,action==='reseat'?'seat':action,true);
+   toast(!action?'Handle locked.':recoveryPending()?'Member secured. Complete the mirror copy in RAID pairs.':
+      fan?'Fan secured. Restore power and check the fan speed.':'Carrier locked. Check the drive status.');
+ }else{
+   const err=releaseBlock(id);
+   if(err){toast(cost(err,err.startsWith('Stop.')?25:10));return true}
+   grip={id,action:'',aligned:false};
+   if(where())work.proof='';
+   note(byName(id)+' handle released');
+ }
+ syncUI(false);return true;
+}
+function resumeHandle(){
+ return button('select:'+grip.id,'Continue · '+byName(grip.id),'focus','wide warn');
+}
+function handlePanel(id){
+ if(!handleIds.includes(id)||only)return '';
+ if(lead)return resumeLead();
+ if(grip&&grip.id!==id)return resumeHandle();
+ const fan=id.startsWith('fan'),out=removed.has(id);
+ const step=!grip?1:out?grip.aligned?4:3:grip.action?5:2;
+ const title=['','Release','Extract','Align','Insert','Lock'][step];
+ let html='<div class="dimmBox repair"><h3>'+title+' · '+step+' / 5</h3><div class="stages" aria-hidden="true">'+
+   [1,2,3,4,5].map(i=>'<i class="'+(i<=step?'lit':'')+'"></i>').join('')+'</div>';
+ if(step===1){
+   if(fan&&(!powerOff||!isolated))html+='<p>Use Power to shut down and isolate both feeds. This model requires a cold fan swap.</p>'+button('power','Power & feeds','power','wide');
+   else{
+     const n=Number(id.slice(5));
+     html+=fan?'<p>Lift the ribbed red release on top of the cartridge.</p>':
+       '<p>Bay '+(n+1)+' · '+health(n)+'<br>Mirror partner · Bay '+((n^1)+1)+' · '+health(n^1)+'</p><p class="small">Check the event log and drive status. Keep the surviving copy in place.</p>';
+     html+=button('handle',fan?'Lift red release':'Open orange handle','','wide primary');
+   }
+ }else if(step===2){
+   html+='<p>'+(fan?'Lift straight up to clear the connector below the fan.':'Pull the carrier straight out along both guides.')+'</p>'+
+   actions(button('remove',fan?'Lift fan':'Slide carrier out','','primary'),button('handle','Cancel & lock'));
+ }else if(step===3){
+   html+=fan?'<p>Air enters by the drive bays. Which way should the arrow point?</p>'+actions(button('orient:rear','Towards rear I/O'),button('orient:front','Towards drives')):
+   '<p>How should the open carrier meet the bay?</p>'+actions(button('orient:tilt','One edge first'),button('orient:rails','Both rails level'));
+ }else if(step===4){
+   html+='<p class="ok">'+(fan?'Airflow aligned with the bank.':'Both guides aligned. Handle open.')+'</p>'+
+   actions(button('reseat','Reseat original'),button('replace','Fit replacement','','primary'));
+ }else{
+   html+='<p>Inserted, awaiting lock. '+(fan?'Secure the cartridge before reconnecting power.':'The drive stays offline until the lever seats it.')+'</p>'+button('handle',fan?'Lock fan':'Close carrier handle','','wide primary');
+ }
+ return html+'</div>';
+}
+// Project the same rotating point that the vertex shader uses, including rack entry.
+function handleOverlay(cam,w,h){
+ const el=$('gripTarget'),id=selected,fan=id.startsWith('fan');
+ el.hidden=true;
+ if(scene!=='server'||page!=='part'||only||lead||!handleIds.includes(id)||removed.has(id)||
+    (grip&&grip.id!==id)||(fan&&(!isolated||!powerOff||!coverTarget))||explosion>.01||entry<1)return;
+ const p=hingeSpec(id),angle=leverPose[handleIds.indexOf(id)]*p.angle;
+ const y=(fan?78:grip?64:20.5)-p.y,z=(fan?137:grip?358:362)-p.z;
+ const point=[bounds[id].p[0]+(fan?16:-1.6),p.y+y*Math.cos(angle)-z*Math.sin(angle),p.z+z*Math.cos(angle)+y*Math.sin(angle)];
+ const d=sub(add(point,displacement(id)),cam.eye),depth=dot(d,cam.f);
+ const x=w*.5*(1+dot(d,cam.r)*cam.s/cam.aspect/depth),v=h*.5*(1-dot(d,cam.u)*cam.s/depth);
+ if(depth<=0||x<20||v<20||x>w-20||v>h-20)return;
+ el.hidden=false;el.style.left=x+'px';el.style.top=v+'px';
+ el.classList.toggle('released',!!grip);
+ el.textContent=grip?'↶':'↗';el.setAttribute('aria-label',(grip?'Lock ':'Release ')+byName(id));
+}
+
+// A single-source hot swap uses the individual inlet, independent of global isolation.
+let lead=null;
+const leadPose=[0,0];
+function restoreLead(st){
+ lead=st.lead?{...st.lead}:null;
+ for(let i=0;i<2;i++)leadPose[i]=Number(lead?.id==='psu'+i);
+}
+function leadIssue(id){
+ const n=Number(id.slice(-1));
+ if(grip)return 'Secure the open handle first.';
+ if(lead&&lead.id!==id)return 'Stop. Reconnect the other power lead first.';
+ if(!powerOff&&!livePSU(1-n))return 'Stop. This is the last working power supply.';
+ if(incident&&missing().length)return 'Check the event log and both feeds before disconnecting a supply.';
+ if(incident&&!matches(id))return 'Stop. The evidence does not authorise this supply swap.';
+ return '';
+}
+function leadAction(){
+ const id=selected;
+ if(page!=='part'||scene!=='server'||only||!id.startsWith('psu'))return;
+ const err=guard(true);
+ if(err)return toast(err);
+ if(removed.has(id))return toast('Fit the power supply before connecting the lead.');
+ if(lead?.id===id){
+   if((offsets[id]||0)>.03)return toast('Wait until the supply is seated.');
+   const action=lead.action;
+   lead=null;note(byName(id)+' lead reconnected');
+   if(action)afterPhysical(id,action==='reseat'?'seat':action,true);
+   toast('Lead connected. Check AC input and DC output on both supplies.');
+ }else{
+   const why=leadIssue(id);
+   if(why)return toast(cost(why,why.startsWith('Stop.')?25:10));
+   lead={id,action:''};note(byName(id)+' lead disconnected');
+   toast('Inlet disconnected. Check the other supply before extraction.');
+ }
+ if(where())work.proof='';
+ output='';syncUI(false);
+}
+function leadPanel(id){
+ if(!id.startsWith('psu')||only)return '';
+ if(grip)return resumeHandle();
+ if(lead&&lead.id!==id)return resumeLead();
+ const n=Number(id.slice(-1)),peer=1-n;
+ let html='<div class="dimmBox repair"><h3>Feed '+(n?'B':'A')+' · '+(lead?'Unplugged':'Connected')+'</h3>';
+ html+='<p>'+byName('psu'+peer)+' · '+(livePSU(peer)?powerOff?'Standby':watts(peer)+' W of 1,100 W':'No usable input or output')+'</p>';
+ if(removed.has(id))html+=actions(button('reseat','Reseat original'),button('replace','Fit replacement','','primary'));
+ else if(lead)html+=actions(lead.action?'':button('remove','Slide PSU out'),button('lead','Reconnect lead','','primary'));
+ else html+='<p class="small">This lab models a 420 W host. Check the other supply can carry the full load before disconnecting this lead.</p>'+button('lead','Unplug '+byName(id),'','wide primary');
+ return html+'</div>';
+}
+function resumeLead(){return button('select:'+lead.id,'Continue · '+byName(lead.id),'focus','wide warn')}
+
+function powerBalance(){
+ const count=Number(livePSU(0))+Number(livePSU(1));
+ const caption=powerOff?(count?'Standby only':'No standby power'):
+   count===2?'Load shared · 420 W total':'Redundancy lost · one supply carries the load';
+ return '<div class="powerBalance"><h3>Supply output · '+(powerOff?'Offline':'Live')+'</h3>'+
+ [0,1].map(n=>'<button class="wide" data-action="select:psu'+n+'"><span>PSU '+(n?'B':'A')+'</span><span class="meter"><i style="width:'+watts(n)/11+'%"></i></span><span>'+
+ (hasAC(n)?watts(n)+' W':'AC absent')+'</span></button>').join('')+
+ '<p class="small '+(count===1?'warn':'')+'">'+caption+'<br>Each bar represents 1,100 W.</p></div>';
+}
+
+</script>
+<script>
+'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),drawer=$('drawer'),content=$('content');
 const touchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let quality=touchDevice||innerWidth<=800?'eco':'high',engine=null;
@@ -2663,7 +2942,11 @@ function getPose(){
     let angles=only?c.orient:c.view;
     if(!only&&['fet','resistor','coil','cap','vrm'].includes(selected))angles=[.06,1.51];
     if(!only&&selected.startsWith('ram'))angles=[.34,1.16];
-    if(!only&&selected.startsWith('drive'))angles=[.23,.25];
+    if(!only&&selected.startsWith('drive')){
+      // Allow room in front of the bay for a fully extended lever.
+      return {p:add([b.p[0],43,321],displacement(selected)),s:[90,82,186],a:[.30,.19]};
+    }
+    if(!only&&selected.startsWith('psu'))return {p:add([b.p[0],42,-296],displacement(selected)),s:[110,89,259],a:[2.76,.39]};
     if(!only&&selected.startsWith('cpu'))angles=[.5,1.02];
     const sz=only?b.s:b.s.map((s,i)=>Math.max(s,[88,73,109][i]));
     return {p:only?b.p:add(b.p,displacement(selected)),s:sz,a:angles};
@@ -2702,8 +2985,8 @@ function describe(top){
   let info=actions(button('solo',only?'In server':'Part only','views','primary'),button('refocus','Focus','focus'),button('parts','List','parts'));
   if(only&&id.startsWith('fan')&&!powerOff&&!out&&!matches(id))info+=button('spin',spinOn?'Pause blades':'Turn blades in slow motion','','wide');
   if(id.startsWith('cpu')&&!only&&!removed.has('sink'+id.slice(3)))info+='<p class="small">The heatsink covers this CPU. Use Part only for an unobstructed view.</p>';
-  info+=dimmButtons(id);
-  if(!fixed.has(id)&&!(id.startsWith('ram')&&(only||pendingSeat.has(id)))){
+  info+=dimmButtons(id)+handlePanel(id)+leadPanel(id);
+  if(!fixed.has(id)&&!handleIds.includes(id)&&!id.startsWith('psu')&&!(id.startsWith('ram')&&(only||pendingSeat.has(id)))){
     info+=out?actions(button('reseat','Reseat original'),button('replace','Fit replacement','','primary')):actions(button('remove','Remove component'));
   }
   let related='';
@@ -2751,12 +3034,14 @@ function panel(top){
       actions(button('powerToggle',powerOff?'Start server':'Shut down','power',!isolated?'primary':''))+
       actions(button('feeds',isolated?'Restore both feeds':'Isolate both feeds','','',powerOff?'':'disabled'))+
       (selected?button('resume','Back to '+byName(selected),'','wide'):'')+
-      '<p>The open model is a cutaway. For this simulated internal repair, confirm the asset and maintenance window, shut down and isolate both feeds. The simulation assumes an ESD-safe workstation and disconnected cables. Restore both feeds and start the server after reassembly.</p><div class="row">Power supply A<strong>'+partState('psu0')+'</strong></div><div class="row">Power supply B<strong>'+partState('psu1')+'</strong></div>'+
+      powerBalance()+
+      '<p>The open model is a cutaway. For this simulated internal repair, confirm the asset and maintenance window, shut down and isolate both feeds. The global feed control isolates both inputs. For individual PSU service, disconnect the selected supply’s lead in Parts. Restore both feeds and start the server after reassembly.</p>'+
+      (lead?resumeLead():'')+(grip?resumeHandle():'')+
       (clipBlock()?'<div class="event">'+clipBlock()+'</div>'+[...new Set([...pendingSeat,...Object.keys(unlocked).filter(k=>unlocked[k])])].map(k=>button('select:'+k,byName(k)+' · Socket','','wide')).join(''):'')+
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.1','Controls & display',
+    showPanel('Hardware Labs   /   8.2','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -2803,11 +3088,12 @@ function run(action){
   const [a,id]=action.split(':');
   $('message').hidden=true;
   if(rail){rail=null;dirty=true;$('hint').textContent='Click a server to open it'}
-  if(dimmAction(a,id)||trainAction(a,id))return;
+  if(handleAction(a,id)||dimmAction(a,id)||trainAction(a,id))return;
   if(['settings','tickets','parts','views','power'].includes(a)){
     page=page===a?'':a;syncUI();return;
   }
   switch(a){
+    case 'lead':leadAction();return;
     case 'storage':page='storage';break;
     case 'rebuild':advance();return;
 
@@ -2825,8 +3111,7 @@ function run(action){
     case 'minus':zoom(.8);return;
     case 'preset':page='';setView(id);break;
     case 'lid':
-      if(coverTarget&&clipBlock()){toast(clipBlock());return}
-      if(removed.size&&coverTarget&&[...removed].some(k=>!parts[k].hot)){toast('Reinstall all internal components before closing the cover.');return}
+      if(coverTarget&&assemblyBlock()){toast(assemblyBlock());return}
       page='';setView('all');coverTarget=1-coverTarget;break;
     case 'powerToggle':case 'feeds':{
       const err=guard();if(err)return toast(err);
@@ -2987,7 +3272,7 @@ function tick(t){
     viewCam=camera(hallEye,add(hallEye,look),aspect,aspect<.85?87:70);
     $('location').textContent=hallLabel();
   }else{
-    if(movingClips()||entry<1||cover!==coverTarget||explosion!==(mode==='exploded'?1:0)||Object.keys(parts).some(k=>(offsets[k]||0)!==Number(removed.has(k)))){
+    if(handlesMoving()||movingClips()||entry<1||cover!==coverTarget||explosion!==(mode==='exploded'?1:0)||Object.keys(parts).some(k=>(offsets[k]||0)!==Number(removed.has(k)))){
       animate(dt);dirty=true;
     }
     if(!dirty)return;
@@ -3015,7 +3300,7 @@ function tick(t){
     }
   }
   if(page==='map'&&scene==='server'&&!powerOff)applyMap(data);
-  clipOverlay(viewCam,w,h);traceMarkers(viewCam,w,h);engine(viewCam,data);dirty=false;$('busy').hidden=true;
+  handleOverlay(viewCam,w,h);clipOverlay(viewCam,w,h);traceMarkers(viewCam,w,h);engine(viewCam,data);dirty=false;$('busy').hidden=true;
 }
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)entry=cover=1;
 syncUI();
