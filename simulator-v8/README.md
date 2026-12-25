@@ -1,0 +1,39 @@
+# Hardware Labs 8
+
+Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
+
+## Start
+
+Download **index.html** from this folder, then open the downloaded file in a desktop browser with WebGL 2 and hardware acceleration. GitHub's code view shows the source. No package installation, web server, account or network is required. The HTML contains its own JavaScript, styling and models.
+
+1. Choose **Learn** and try the memory lesson. Select a coloured technical term to see its definition. **Trace path** steps through an illustrated sequence on the model.
+2. Open **Checks → Thermal view** to see temperatures and fan speeds. Open **Linux** and enter `help`. The console recognises a limited command set and uses simulated readings. The output is abbreviated.
+3. Choose **Tickets → Learn → Cooling** and start a case. Open the assigned server. Read current measurements and history in **Checks**. Return to **Tickets** to match the asset and confirm authorisation and ESD controls.
+4. Use **Parts** for service or **Other actions & escalation** for software, facilities and network decisions. For internal work the exercise requires shutdown and feed isolation through **Power**. Reassemble and restore power after service. For a failed mirror member, complete both simulated copy stages in **RAID pairs**.
+5. Repeat a relevant measurement after the change. Choose the supporting finding, write a handover and review the result. For a handover to another team, document the remaining condition.
+
+## Practise independently
+
+Learn offers guided evidence and explanations. Practice has an optional hint. Assessment removes coaching. A shift draws three assessment tickets from different topics. The 50 cases include variants involving different boards, slots and causes. Repeated symptoms can need different responses.
+
+The process score starts at 100. Unsafe attempts, unverified changes, unsupported explanations and unnecessary replacements cost points. Repeating an identical recorded mistake does not repeatedly subtract marks. The text of a handover is saved for reflection and is not graded. The assessment uses authored checks and is not a professional qualification.
+
+Completed lesson checks, up to 300 results and shift scores use browser storage when available. The history panel shows the most recent 30 results. Storage for a local file depends on the browser and file location. Work in progress and live hardware state reset when reloaded. Ticket sessions restore the earlier sandbox after closure. Keep identifying details and real incident data out of notes.
+
+## Controls
+
+Drag to orbit or look, scroll to zoom, Shift-drag to pan. Inspect a part and choose **Part only** to view all sides. Hall uses WASD and F to turn. Click a server face to enter. The top right sliders change quality. Desktop is the priority. Touch controls remain available.
+
+## Limits
+
+Airflow, power, boot, data, heat, storage and network paths illustrate concepts. They are not CFD, circuit or packet simulations. Sensor colours use example readings. Small soldered devices are representative examples. The lid is a cutaway for study. Safety preparation, authorisation, cable handling and service motions are simplified. Follow your site's authorised procedure and the exact equipment manual when working on actual systems.
+
+## Tests
+
+Run `node test.cjs` with Node.js 20 or newer. The dependency-free harness loads the bundled scripts, simulates controls, checks model data and runs each incident in each mode. It uses a synthetic DOM and a stub renderer. It cannot certify browser compatibility or frame rate.
+
+## Technical reading
+
+- [Linux kernel reliability and ECC reporting](https://docs.kernel.org/next/admin-guide/ras.html)
+- [Cisco inter-VLAN routing](https://www.cisco.com/c/en/us/support/docs/lan-switching/inter-vlan-routing/41260-189.html)
+- [Dell electrical and ESD precautions](https://www.dell.com/support/kbdoc/en-ie/000137973/safety-precautions-when-working-with-electrical-equipment)
