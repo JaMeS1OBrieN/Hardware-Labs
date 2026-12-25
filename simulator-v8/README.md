@@ -1,4 +1,4 @@
-# Hardware Labs 8.1
+# Hardware Labs 8.2
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
@@ -11,6 +11,16 @@ Download **index.html** from this folder, then open the downloaded file in a des
 3. Choose **Tickets → Learn → Cooling** and start a case. Open the assigned server. Read current measurements and history in **Checks**. Return to **Tickets** to match the asset and confirm authorisation and ESD controls.
 4. Use **Parts** for service or **Other actions & escalation** for software, facilities and network decisions. For internal work the exercise requires shutdown and feed isolation through **Power**. Reassemble and restore power after service. For a failed mirror member, complete both simulated copy stages in **RAID pairs**.
 5. Repeat a relevant measurement after the change. Choose the supporting finding, write a handover and review the result. For a handover to another team, document the remaining condition.
+
+## R26 service practice
+
+Use **In server** for physical tasks. The circular control follows the moving handle. The inspector also has buttons for each step. A selection in **Part only** lets you examine the part without changing it.
+
+- **Fan** — In a Cooling ticket, compare the commanded spin test with the RPM reading. For a confirmed fan failure, shut down and isolate both feeds. Lift the red handle, extract the fan, check the arrow against its neighbours, fit the new cartridge and lock it. Restore feeds, start the host and verify cooling.
+- **Drive** — In Storage, compare the reported bay with the surviving mirror member. Release the orange handle, slide out the carrier and align both rails. Insert the replacement and lock the handle. In a media failure ticket, complete the two copy stages in **RAID pairs** and read the drive status again. The sandbox only demonstrates mechanical seating and mirror membership.
+- **Power** — In free exploration, open **Power**. Both supplies deliver 210 W. Select one and unplug its colour-coded lead. Open **Power** again and inspect the new distribution. Reconnect the lead and check that sharing returns. A power ticket may call for escalation instead of a swap. The short leads end at the model boundary.
+
+These sequences and interlocks belong to the fictional R26. The front drive is hot-pluggable here. Internal fan work requires isolation. A ticket only allows a fan, drive or power lead release after the relevant readings and work-order checks. The teaching model simplifies connector alignment and carrier motion.
 
 ## Memory service practice
 
