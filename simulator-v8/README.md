@@ -1,16 +1,20 @@
-# Hardware Labs 8
+# Hardware Labs 8.1
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
 ## Start
 
-Download **index.html** from this folder, then open the downloaded file in a desktop browser with WebGL 2 and hardware acceleration. GitHub's code view shows the source. No package installation, web server, account or network is required. The HTML contains its own JavaScript, styling and models.
+Download **index.html** from this folder, then open the downloaded file in a desktop browser with WebGL 2 and hardware acceleration. No package installation, web server, account or network is required. The HTML contains its own JavaScript, styling and models.
 
 1. Choose **Learn** and try the memory lesson. Select a coloured technical term to see its definition. **Trace path** steps through an illustrated sequence on the model.
 2. Open **Checks → Thermal view** to see temperatures and fan speeds. Open **Linux** and enter `help`. The console recognises a limited command set and uses simulated readings. The output is abbreviated.
 3. Choose **Tickets → Learn → Cooling** and start a case. Open the assigned server. Read current measurements and history in **Checks**. Return to **Tickets** to match the asset and confirm authorisation and ESD controls.
 4. Use **Parts** for service or **Other actions & escalation** for software, facilities and network decisions. For internal work the exercise requires shutdown and feed isolation through **Power**. Reassemble and restore power after service. For a failed mirror member, complete both simulated copy stages in **RAID pairs**.
 5. Repeat a relevant measurement after the change. Choose the supporting finding, write a handover and review the result. For a handover to another team, document the remaining condition.
+
+## Memory service practice
+
+Choose **Tickets → Learn → Memory**. Case 07 concerns DIMM A6. Read the log and inventory, confirm the work order and prepare the simulated ESD station. Shut down and isolate both feeds under **Power**. Select the affected DIMM in the assembled server. Click the rear and front clip targets, then lift the module. Check the keyed edge before choosing whether to reuse or replace the module. Check both ends of the installed module and confirm seating. Restore the feeds, start the host and verify the memory inventory. The two-clip procedure is specific to this teaching model.
 
 ## Practise independently
 
