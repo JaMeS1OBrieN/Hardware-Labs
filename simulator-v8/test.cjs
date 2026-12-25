@@ -87,6 +87,8 @@ let pt=[0,1.65,0];for(let j=0;j<20;j++)navStep(pt,0,0,1,.05,false);assert(pt[0]<
 console.log('PASS touch walking and look together, cancellation, rack picking, keyboard and collision');
 click('diag');click('map');step();assert.equal(page,'map');click('reset');
 assert.equal(cases.length,50);assert.equal(modules.length,15);
+function openEnds(){click('latch:0');click('latch:1');step(14)}
+function lockEnds(){step(23);click('latch:1');click('latch:0');step(14);click('checkSeat')}
 function resolveCase(s){
  click('locate');step(28);
  assert.equal(incident,s);
@@ -95,9 +97,9 @@ function resolveCase(s){
  click('tickets');for(let k of ['asset','window','esd'])click('confirm:'+k);
  if(s.physical){
     if(!parts[s.component].hot){click('power');click('powerToggle');click('feeds');assert(isolated)}
-    click('select:'+s.component);step();click('remove');step(22);assert(removed.has(s.component));
+    click('select:'+s.component);step();if(s.component.startsWith('ram'))openEnds();click('remove');step(22);assert(removed.has(s.component));
     click('hall');click('server');step(33);assert(removed.has(s.component));
-    click('select:'+s.component);click(s.due==='seat'?'reseat':'replace');step(22);assert(!removed.size);
+    click('select:'+s.component);if(s.component.startsWith('ram'))click('align:1');click(s.due==='seat'?'reseat':'replace');step(22);if(s.component.startsWith('ram'))lockEnds();assert(!removed.size);
     if(isolated){click('power');click('feeds');click('powerToggle')}
     if(s.kind==='media'){click('storage');assert(recoveryPending());click('rebuild');assert(!work.proof);click('rebuild');assert(!recoveryPending())}
  }else{click('response');click('choose:'+s.due)}
@@ -114,7 +116,7 @@ for(let l of ['Learn','Practice','Assessment']){
 click('shift');let topics=new Set();for(let i=0;i<3;i++){topics.add(incident.topic);resolveCase(incident);if(i!==2)click('nextShift')}
 assert.equal(topics.size,3);assert.equal(progress.shifts[0],100);click('library');
 click('scenario:6');click('locate');click('confirm:asset');click('confirm:window');click('select:ram0');click('remove');assert(!removed.size);assert(currentScore()<100);click('confirm:esd');click('remove');assert(!removed.size);
-click('powerToggle');click('feeds');click('remove');click('replace');assert(work.penalties.some(x=>x[0].includes('Wasted')));assert(!repaired);click('stop');click('abandon');
+click('powerToggle');click('feeds');openEnds();click('remove');click('align:1');click('replace');lockEnds();assert(work.penalties.some(x=>x[0].includes('Wasted')));assert(!repaired);click('stop');click('abandon');
 for(let kind of ['feed','supply','media']){
  let c=cases.find(x=>x.kind===kind);click('scenario:'+c.index);click('locate');for(let k of ['asset','window','esd'])click('confirm:'+k);
  click('select:'+(kind==='media'?'drive2':'psu1'));click('remove');assert(!removed.size);assert.equal(currentScore(),75);click('stop');click('abandon');
@@ -137,11 +139,16 @@ click('lid');step(55);assert.equal(cover,1);click('settings');click('quality:ult
 console.log('PASS CPU and heatsink order, cover animation, graphics setting');
 click('select:fan1');click('solo');step();assert.equal(only,'fan1');click('spin');step(4);assert(spinPhase>0);click('spin');
 const phase=spinPhase;step(4);assert.equal(spinPhase,phase);
-click('reset');click('power');click('powerToggle');click('feeds');click('select:ram0');step();click('remove');step(26);
+click('reset');click('power');click('powerToggle');click('feeds');click('select:ram0');step();click('remove');assert(!removed.size);
+click('latch:0');step(21);click('remove');assert(!removed.size);
+assert(getScene('high',distance).shift[4*clipStart]<-.6);assert.equal(getScene('high',distance).shift[4*clipStart+4],0);
+click('latch:1');step(21);click('remove');step(26);
 const state=getScene('high',distance);
 assert(state.shift[4*clipStart]<-.6);assert(state.shift[4*clipStart+4]>.6);assert(Math.abs(state.shift[4*clipStart+8])<1e-6);
 assert(Math.hypot(...sub(target,add(bounds.ram0.p,catalog.ram0.dir)))<1e-6);
-click('reseat');step(28);assert.equal(getScene('high',distance).shift[4*clipStart+4],0);
+click('align:0');click('reseat');assert(removed.has('ram0'));click('align:1');click('reseat');step(28);
+click('feeds');assert(isolated);click('latch:1');click('latch:0');click('feeds');assert(isolated);
+click('checkSeat');step(20);assert(!clipBlock());assert.equal(getScene('high',distance).shift[4*clipStart+4],0);
 console.log('PASS fan rotation, matching latch pair, camera follows removed DIMM');
 click("select:nic");click("remove");assert(!removed.size);click("select:riser");click("remove");step(22);click("select:nic");click("remove");step(22);assert.equal(removed.size,2);click("select:riser");click("reseat");assert(removed.has("riser"));click("select:nic");click("reseat");click("select:riser");click("reseat");step(26);assert(!removed.size);
 click("select:sink0");click("remove");step(25);assert.deepEqual(displacement("pipe"),displacement("sink0"));click("reseat");step(26);
