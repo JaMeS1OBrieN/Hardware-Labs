@@ -23,7 +23,7 @@ const doc=new El('document'),win=new El('window');doc.getElementById=k=>{if(k===
 doc.createElement=k=>new El(k);let frames=0;
 const ctx=vm.createContext({localStorage:{getItem:()=>null,setItem:(key,v)=>JSON.parse(v)},document:doc,window:win,innerWidth:390,innerHeight:844,navigator:{maxTouchPoints:5},console,assert,matchMedia:q=>({matches:q.includes('coarse')}),requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,stubEngine:(cam,state)=>{
   assert(cam.view.every(Number.isFinite)&&cam.proj.every(Number.isFinite)&&state.shift.every(Number.isFinite));
-  assert.equal(state.shift.length,436);frames++;
+  assert.equal(state.shift.length,488);frames++;
 }});
 const text=process.argv[2]?fs.readFileSync(process.argv[2],'utf8'):html;
 const scripts=[...text.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)];
@@ -89,6 +89,22 @@ click('diag');click('map');step();assert.equal(page,'map');click('reset');
 assert.equal(cases.length,50);assert.equal(modules.length,15);
 function openEnds(){click('latch:0');click('latch:1');step(14)}
 function lockEnds(){step(23);click('latch:1');click('latch:0');step(14);click('checkSeat')}
+function raiseCage(){
+ click('lever');step(16);assert(bench.lever);
+}
+function lockCage(){
+ click('lever');step(16);assert(!bench.lever);
+}
+function liftCooler(){
+ click('station');
+ for(const k of [4,3,2,1]){click('bolt:'+k);step(8)}
+ step(8);click('remove');step(26);assert(removed.has(selected));
+}
+function refitCooler(){
+ click('interface:clean');click('interface:fresh');click('reseat');step(26);
+ for(const k of [1,2,3,4]){click('bolt:'+k);step(8)}
+ step(9);assert(!removed.has(selected));assert(!bench.loose[+selected.slice(-1)]);
+}
 function resolveCase(s){
  click('locate');step(28);
  assert.equal(incident,s);
@@ -100,6 +116,7 @@ function resolveCase(s){
     const id=s.component,psu=id.startsWith('psu'),handle=handleIds.includes(id);
     click('select:'+id);step();
     if(psu||handle){click(psu?'lead':'handle');step(14)}
+    if(id==='riser')raiseCage();
     if(id.startsWith('ram'))openEnds();
     click('remove');step(22);assert(removed.has(id));
     click('hall');click('server');step(33);assert(removed.has(id));
@@ -108,6 +125,7 @@ function resolveCase(s){
     if(id.startsWith('ram'))click('align:1');
     click(s.due==='seat'?'reseat':'replace');step(22);
     if(psu||handle){assert(!repaired);click(psu?'lead':'handle');step(17)}
+    if(id==='riser'){assert(!repaired);click('feeds');assert(isolated);lockCage()}
     if(id.startsWith('ram'))lockEnds();
     assert(!removed.size);
     if(isolated){click('power');click('feeds');click('powerToggle')}
@@ -142,8 +160,8 @@ click('reset');click('dictionary');click('close');step(50);
 console.log('PASS shift, ESD, unnecessary replacement, redundancy, CLI, VLAN, closeout, 15 lessons and 7 system paths');
 
 click('power');click('powerToggle');click('feeds');click('select:cpu0');click('remove');assert(!removed.size);
-click('select:sink0');click('remove');step(26);click('select:cpu0');click('remove');step(26);assert.equal(removed.size,2);
-click('select:sink0');click('reseat');assert(removed.has('sink0'));click('select:cpu0');click('reseat');click('select:sink0');click('reseat');step(26);
+click('select:sink0');liftCooler();click('select:cpu0');click('remove');step(26);assert.equal(removed.size,2);
+click('select:sink0');click('reseat');assert(removed.has('sink0'));click('select:cpu0');click('reseat');step(25);click('select:sink0');refitCooler();
 assert(!removed.size);click('power');click('feeds');click('powerToggle');click('lid');step(55);assert.equal(cover,0);
 click('lid');step(55);assert.equal(cover,1);click('settings');click('quality:ultra');step();assert.equal(quality,'ultra');
 console.log('PASS CPU and heatsink order, cover animation, graphics setting');
@@ -160,8 +178,12 @@ click('align:0');click('reseat');assert(removed.has('ram0'));click('align:1');cl
 click('feeds');assert(isolated);click('latch:1');click('latch:0');click('feeds');assert(isolated);
 click('checkSeat');step(20);assert(!clipBlock());assert.equal(getScene('high',distance).shift[4*clipStart+4],0);
 console.log('PASS fan rotation, matching latch pair, camera follows removed DIMM');
-click("select:nic");click("remove");assert(!removed.size);click("select:riser");click("remove");step(22);click("select:nic");click("remove");step(22);assert.equal(removed.size,2);click("select:riser");click("reseat");assert(removed.has("riser"));click("select:nic");click("reseat");click("select:riser");click("reseat");step(26);assert(!removed.size);
-click("select:sink0");click("remove");step(25);assert.deepEqual(displacement("pipe"),displacement("sink0"));click("reseat");step(26);
+click('select:nic');click('station');click('remove');assert(!removed.size);
+click('select:riser');click('remove');assert(!removed.size);raiseCage();click('remove');step(22);
+click('select:nic');click('remove');step(22);assert.equal(removed.size,2);
+click('select:riser');click('reseat');assert(removed.has('riser'));
+click('select:nic');click('reseat');step(22);click('select:riser');click('reseat');step(26);lockCage();assert(!removed.size);
+click('select:sink0');liftCooler();assert.deepEqual(displacement("pipe"),displacement("sink0"));refitCooler();
 click("hall");rail={id:"B03 / U19–20",t:.91};step();const moving=getScene("high",900);assert(moving.shift[4]<0);assert(moving.shift[8]>1.5);step(60);assert.equal(active,"B03 / U19–20");assert.equal(rail,null);console.log("PASS riser order, cooler movement, rack hinge and extension");
 // Service regressions. Use delegated actions, including attempts that bypass hidden buttons.
 canvas.clientWidth=1280;canvas.clientHeight=740;
@@ -216,8 +238,8 @@ assert(!hasAC(0)&&lead.action==='reseat');
 click('select:psu0');click('lead');step(20);assert(!lead&&hasAC(0));
 assert.equal(getScene('high',distance).shift[4*groupOf.cord0+3],0);
 assert(!readout('power').includes('420 W'));assert.equal(watts(1),210);assert.equal(watts(0),210);assert(powerBalance().includes('Load shared'));
-click('powerToggle');click('feeds');click('select:sink0');click('remove');step(23);
-click('feeds');assert(isolated);click('reseat');step(23);click('feeds');click('powerToggle');assert(!powerOff);
+click('powerToggle');click('feeds');click('select:sink0');liftCooler();
+click('feeds');assert(isolated);refitCooler();click('feeds');click('powerToggle');assert(!powerOff);
 console.log('PASS single lead, load transfer, standby and internal reassembly protections');
 const media=cases.find(t=>t.kind==='media');
 enter(media.server);step(55);
@@ -238,5 +260,24 @@ click('probe:disk');assert(!work.proof);click('rebuild');click('probe:disk');ass
 click('abandon');assert.equal(grip.id,'drive6');click('select:drive6');click('handle');assert(!grip);
 enter(origin);step(52);assert(!grip&&!lead&&!powerOff&&!removed.size);
 console.log('PASS work-order gates, mirror protection, deferred repair, rack state and same-rack sandbox restore');
+click('select:riser');click('lever');assert(!bench.lever);
+click('powerToggle');click('feeds');click('lever');assert(!bench.lever);
+click('station');raiseCage();assert.equal($('tool0').dataset.action,'lever');
+click('remove');step(25);click('select:loom');click('plug:0');assert(!bench.plugs);
+click('tagPair');step();assert.equal($('tool1').dataset.action,'plug:1');
+click('plug:0');step(16);assert(pathOpen(0)&&!pathOpen(5));
+click('select:raid');click('remove');assert(!removed.has('raid'));
+click('select:loom');click('plug:1');step(16);click('select:raid');click('remove');step(24);
+assert(removed.has('raid'));click('hall');click('server');step(52);assert.equal(bench.plugs,3);
+click('select:loom');click('plug:0');assert.equal(bench.plugs,3);
+click('select:raid');click('reseat');step(25);
+click('select:riser');click('reseat');assert(removed.has('riser'));
+click('select:loom');click('plug:1');click('plug:0');step(18);
+click('select:riser');click('reseat');step(25);click('lid');assert(coverTarget);lockCage();
+click('select:sink1');step();click('bolt:1');assert.equal(bench.loose[1],0);
+assert.equal($('tool3').dataset.action,'bolt:4');
+liftCooler();click('interface:fresh');click('reseat');assert(removed.has('sink1'));
+refitCooler();click('feeds');click('powerToggle');assert(!powerOff&&!removed.size);
+console.log('PASS cold preparation, two cable paths, cage lock, both coolers and premature actions');
 `,ctx);
 console.log(frames,'simulated frames without exceptions');
