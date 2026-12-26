@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.2 · 2U server workshop</title>
+<title>Hardware Labs 8.3 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -140,6 +140,10 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 .powerBalance button.wide{display:grid;grid-template-columns:auto 1fr 78px;text-align:right;font:600 12px var(--mono);gap:10px}
 .meter{height:8px;display:block;background:#060f17;border-radius:4px;overflow:hidden}
 .meter i{height:100%;display:block;background:var(--active);border-radius:4px}
+.boltGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#benchTargets{position:absolute;inset:0;pointer-events:none}
+#benchTargets button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font:700 14px var(--mono);width:32px;min-height:32px;padding:0;border-radius:50%;border:2px solid #fff;background:#173643;box-shadow:0 0 0 4px #5feace55,0 1px 5px #000b}
+#benchTargets button[data-action="plug:1"]{background:#713e12;border-color:var(--amber)}
 
 </style>
 </head>
@@ -161,14 +165,15 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.2</small></div>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.3</small></div>
   <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
 <main id="workspace">
   <div id="stage">
     <canvas id="view" aria-label="3D server. Drag to orbit, pinch to zoom or use Parts."></canvas>
-    <button id="gripTarget" hidden data-action="handle" aria-label="Toggle service handle"></button>
+    <div id="benchTargets" hidden><button id="tool0" hidden></button><button id="tool1" hidden></button><button id="tool2" hidden></button><button id="tool3" hidden></button></div>
+    <button id="gripTarget"  hidden data-action="handle" aria-label="Toggle service handle"></button>
     <div id="clipTargets"  hidden><button id="clip0" data-action="latch:0">R</button><button id="clip1" data-action="latch:1">F</button></div>
     <div id="trace" hidden aria-hidden="true"></div>
     <div id="label"><strong id="location"></strong><span id="status"></span></div>
@@ -220,7 +225,7 @@ part('resistor','Chip resistor','BOARD DETAIL','A resistor limits current. Here 
 part('slot','PCIe slot','EXPANSION','The long socket connects an add-in card to the board. The divider aligns the card. Data travels in lanes. The physical connector length alone does not tell you how many lanes are wired.','Check supported slot, available lanes and CPU population against the hardware guide if a card is missing from inventory.');
 part('riser','PCIe riser cage','EXPANSION','This frame holds a small board that turns a card connection through 90 degrees. A full-height card can then lie flat in a shallow chassis. The rectangular holes let exhaust air out.','A loose riser can affect multiple ports together. In this model, remove the cage before lifting the network adapter.');
 part('chipset','Chipset & fins','SYSTEM I/O','The platform controller hub handles supporting I/O such as USB and low-speed peripherals. A small passive heatsink uses the same stream of air as the processors.','If several onboard devices disappear together, compare firmware inventory and event logs before blaming individual cables. The chip beneath this example cooler is illustrative.');
-part('loom','Storage harness','STORAGE','Two bundles of blue cables join the controller to the front backplane. Each connector carries multiple signals. The backplane distributes connections to the drive bays.','If several bays disappear at once, check their shared cable and controller path. In this lab the loom disconnects automatically when the controller is lifted.');
+part('loom','Storage harness','STORAGE','Two bundles of blue cables join the controller to the front backplane. Each connector carries multiple signals. The backplane distributes connections to the drive bays.','If several bays disappear at once, check their shared cable and controller path. Label both plugs. Blue 1 serves bays 1–4 and orange 2 serves bays 5–8 in this model.');
 part('socket','CPU 1 socket','PROCESSOR','The contact springs in this land grid array socket meet flat gold pads on the processor. Some pins supply power and others carry data to memory or PCIe devices.','A damaged contact can make an entire memory channel disappear. Use Part only to look inside. Never touch socket contacts.');
 part('dimmSlot','DIMM A1 socket','MEMORY','The slot connects a memory module to CPU 1. Its key prevents the wrong module from sitting flat. Retention clips keep the edge contacts seated.','Check both latches and the population map. A fault that stays at one slot after an approved swap points beyond the module.');
 part('header','Board header','BOARD DETAIL','These rows of pins accept a plug for a small cable assembly. Pins can carry status signals, controls or power. The signal assignment depends on the board.','Look for a missing connector, a bent pin or a damaged keyed housing. Do not infer the pinout from its shape.');
@@ -239,8 +244,13 @@ function color(hex,e=0){hex=palette[hex]||hex;return [parseInt(hex.slice(1,3),16
 const X=[1,0,0], Y=[0,1,0], Z=[0,0,1], neg=a=>mul(a,-1), ZERO=[0,0,0], TAU=2*Math.PI;
 // A handle owns a moving subset of its parent's instances, including the grip and decals.
 const handleIds=Object.keys(parts).filter(k=>/^(drive|fan)\d+$/.test(k));
-const basis=[X,Y,Z], groupNames=['chassis',...Object.keys(parts),'cover','mat','cord0','cord1',...Array.from({length:32},(_,i)=>'clip'+i),...handleIds.map(k=>'lever_'+k)], groupOf=Object.fromEntries(groupNames.map((x,i)=>[x,i]));
+const basis=[X,Y,Z], groupNames=['chassis',...Object.keys(parts),'cover','mat','cord0','cord1','tail0','tail1','paste0','paste1',...Array.from({length:8},(_,i)=>'bolt'+i),...Array.from({length:32},(_,i)=>'clip'+i),...handleIds.map(k=>'lever_'+k),'lever_riser'], groupOf=Object.fromEntries(groupNames.map((x,i)=>[x,i]));
 const clipStart=groupOf.clip0,handleStart=groupOf['lever_'+handleIds[0]],shiftCount=groupNames.length;
+function rigged(group,build){
+ const start=hardware.length;
+ build();
+ for(let i=start;i<hardware.length;i++)hardware[i].g=groupOf[group];
+}
 function hinged(id,build){
  const start=hardware.length;
  build();
@@ -491,7 +501,12 @@ function cooler(id,x,i){
    let a=x+s*41,b=39+f*49;
    stem(id,[a,44,b],8,46,'titanium');stem(id,[a,59,b],10.7,22,'carbon',Y,'tube');
    seq(8,k=>stem(id,[a,34+k*2.85,b],9.5,1.5,'nickel',Y,'tube'));
-   screw(id,[a,70,b],10,Y,'bright',true);
+   const number=f<0?(s<0?1:3):(s<0?4:2);
+   rigged('bolt'+(4*i+number-1),()=>{
+     stem(id,[a,65,b],6,12,'nickel');
+     stem(id,[a,69.8,b],11.2,1.3,'eject',Y,'washer');
+     screw(id,[a,70,b],10,Y,'bright',true);
+   });
  }
  seq(51,k=>{
    const a=x+(k-25)*1.76,short=k<6||k>44,l=short?len-22:len;
@@ -513,7 +528,7 @@ function cooler(id,x,i){
    c.font='bold 21px monospace';c.fillText('1 → 2 → 3 → 4',120,117);c.fillText('4 → 3 → 2 → 1',120,281);
    c.fillStyle='#f9b919';c.fillRect(25,132,190,67);c.fillStyle='#252424';c.font='bold 16px sans-serif';
    c.fillText('REFER TO SERVICE',120,158);c.fillText('GUIDE FOR TORQUE',120,182);
-   for(let s of [-1,1]){c.beginPath();c.arc(120+44*s,324,20,0,TAU);c.strokeStyle='#343233';c.lineWidth=4;c.stroke();c.fillText(s>0?'3':'4',120+44*s,330)}
+   for(let s of [-1,1]){c.beginPath();c.arc(120+44*s,324,20,0,TAU);c.strokeStyle='#343233';c.lineWidth=4;c.stroke();c.fillText(s>0?'2':'4',120+44*s,330)}
    c.fillStyle='#f2f1e8';c.font='bold 19px sans-serif';c.fillText('▼   FRONT   ▼',120,407);
  });
  block(id,[x,75.3,z],[44,1,85],'carbon',.44);mark(id,[x,75.9,z],43.7,84.6,placard);
@@ -617,9 +632,15 @@ function detailBoard(){
   }
   seq(67,j=>{let w=144-1.71*j;block(id,[60+w/2,72,-243+j],[w,2.6,1.02],'alloy')});
   bar(id,[91,71,-177],[203,71,-243],2,5,'bright',Y,.58);
-  block(id,[77,74,-257],[26,4,162],'skid',1.8);
-  block(id,[77,73.8,-175],[21,5,12],'eject',1.7);
-  textAt(id,[77,76.1,-211],58,10,'↶   RELEASE',along);
+  block(id,[77,74,-288],[26,4,100],'skid',1.8);
+  block(id,[77,73.5,-204],[26,2,63],'carbon',.8);
+  stem(id,[77,76,-237],6,29,'nickel',X);
+  hinged(id,()=>{
+    block(id,[77,76,-208],[22,4,61],'skid',1.65);
+    block(id,[77,76,-177],[23,6,14],'eject',1.7);
+    seq(5,k=>block(id,[77,79,-182+k*2.5],[19,.85,1],'blueclip',.35));
+    textAt(id,[77,78.1,-210],45,10,'RELEASE',along);
+  });
   mark(id,[77,76.15,-291],71,20,sticker('RISER 1   /   PCIe','HL R26     SLOT A','RS-2678-A','#2b3841'),along);
   mark(id,[124,73.45,-232],58,15,sticker('HL   /   AIRFLOW  ↑','R26   •   2U','HL-RS-2617','#374551'));
   for(let x of [98,177,197])screw(id,[x,73.4,-335],5.6);
@@ -944,6 +965,7 @@ function processors(){
     textAt(id,[x,22.4,z+4],34,3.2,'S/N  P4-6308-A'+i,up,'#43494b');
     for(let k=0;k<10;k++)for(let l=0;l<10;l++)if((k*l+k*5+l*12)%7>2)block(id,[x+9+k*.8,22.42,z+12+l*.8],[.8,.05,.8],'titanium');
     for(let j of [-1,1])seq(17,k=>block(id,[x+j*30.3,18.4,z-31+k*3.9],[1.95,.38,1.45],'brass'));
+    rigged('paste'+i,()=>block(id,[x,22.64,z],[46,.46,52],'#b2bbc6',.21));
     cooler(sink,x,i);
   }
 }
@@ -1087,7 +1109,8 @@ function comms(){
       for(let j of [-1,1]){
         block(id,[x+13*j,33,-202],[23,17,19],'nylon',1.5);
         block(id,[x+13*j,42,-202],[21,2.7,12],'steelblue',.65);
-        block(id,[x+13*j,44,-202],[13,1.8,7],'blueclip',.53);
+        block(id,[x+13*j,35,-192.3],[19,10,1.4],'void',.4);
+        seq(10,t=>block(id,[x+13*j-8+t*1.76,35,-191.4],[.65,4,.8],'brass'));
         ic(id,x+13*j,24.23,-294,18,17,'MEM');
       }
     }
@@ -1127,10 +1150,18 @@ function harness(){
   const loomStart=hardware.length;
   for(let j=0;j<8;j++){
     const k=j%4,b=j<4?-1:1,x=-54+13*b+(k-1.5)*3.94,y=53+3.65*(j%4),z=-140+j*5.15,q=-197.6+k*3,yy=20+(j>3?5:0);
-    hose(bp,[[x,38,-194],[x,49,-178],[-68,y,z-15],[-127,y,z],[-177,48,z],[q,yy,-75],[q,yy,147],[q,31,190],[q,37,213],[-171+b*19+k*3.2,39,221]],3.5,k===0?'foil':k%2?'#30688e':'#254769');
+    rigged('tail'+(j<4?0:1),()=>hose('loom',[[x,36,-181],[x,40,-168],[x-8,53,z-10],[-127,y,z],[-177,48,z],[q,yy,-75],[q,yy,147],[q,31,190],[q,37,213],[-171+b*19+k*3.2,39,221]],3.5,k===0?'foil':k%2?'#30688e':'#254769'));
   }
   registration('loom',[-123,56,-124],[123,19,42],ZERO,[.22,1.28],[1.34,.74]);
-  for(let o of hardware.slice(loomStart)){o.id='loom';o.g=groupOf.loom;o.c=color('#80c5df',.41)}
+  for(let o of hardware.slice(loomStart))o.c=color(o.g===groupOf.tail0?'#80c5df':'#418cc4',.41);
+  for(let n=0;n<2;n++)rigged('tail'+n,()=>{
+    const x=n?-41:-67,id='loom',tint=n?'release':'blueclip';
+    block(id,[x,35,-191],[18,9,10],'nickel',.7);
+    block(id,[x,35.5,-184],[21,14,15],'nylon',1.25);
+    block(id,[x,43,-185],[17,2,13],tint,.74);
+    for(let s of [-1,1])seq(4,k=>block(id,[x+6*s,44.1,-189+k*2.5],[3.6,.72,1.1],'cream',.28));
+    textAt(id,[x,44.2,-185],7,7,String(n+1),up);
+  });
   for(let x of [-103,-160])block('loom',[x,60,-121],[11,2.45,46],'nylon',.74);
   for(let j=0;j<5;j++){
     const x=146+j*4.88;
@@ -1392,7 +1423,12 @@ void main(){
   coord=v*(dims-2.*ax.w)+ax.w*vn;
   P=base.xyz+transform.xyz+axes*coord;
   N=normalize(axes*(ax.w>0.?vn:vn/dims));
-  if(i>=${handleStart}){
+  if(i==${groupOf.tail0}||i==${groupOf.tail1}){
+    vec3 local=base.xyz+axes*coord;
+    float w=(1.-smoothstep(70.,103.,local.x))*(1.-smoothstep(-176.,-109.,local.z));
+    P=local+vec3(0.,w*transform.y,w*transform.x+transform.z);
+    i=${groupOf.loom};
+  }else if(i>=${handleStart}){
     float angle=transform.x;
     mat2 hinge=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
     vec2 pivot=transform.yz;
@@ -1886,10 +1922,10 @@ const rackState=new Map();
 let rail=null;
 let incident=null,number=0,repaired=false,events=[],lastResolved='';
 function matches(id){return !!incident&&incident.physical&&active===incident.server&&id===incident.component&&!repaired}
-function saveRack(){rackState.set(active,{powerOff,isolated,removed:[...removed],lead:lead&&{...lead},grip:grip&&{...grip},clips:{...unlocked},pending:[...pendingSeat]})}
+function saveRack(){rackState.set(active,{bench:JSON.parse(JSON.stringify(bench)),powerOff,isolated,removed:[...removed],lead:lead&&{...lead},grip:grip&&{...grip},clips:{...unlocked},pending:[...pendingSeat]})}
 function loadRack(id){
   const st=rackState.get(id)||{};restoreClips(st);restoreHandle(st);restoreLead(st);active=id;powerOff=!!st.powerOff;isolated=!!st.isolated;
-  removed=new Set(st.removed||[]);offsets=Object.fromEntries([...removed].map(k=>[k,1]));
+  restoreBench(st);removed=new Set(st.removed||[]);offsets=Object.fromEntries([...removed].map(k=>[k,1]));
   selected=only=page='';scene='server';mode='all';entry=cover=0;coverTarget=1;
 }
 function note(txt){if(incident&&active===incident.server)events.push(txt);return txt}
@@ -1930,7 +1966,7 @@ function togglePower(){
 function feeds(){
   if(isolated&&assemblyBlock())return assemblyBlock();
   if(!powerOff)return 'Shut down the server before isolating its feeds.';
-  isolated=!isolated;return note(isolated?'Both feeds are isolated.':'Both feeds restored. The server is still off.');
+  bench.ready=bench.tagged=false;isolated=!isolated;return note(isolated?'Both feeds are isolated.':'Both feeds restored. The server is still off.');
 }
 function operate(id,action){
   let part=parts[id];if(!part||fixed.has(id))return 'This part is for inspection only.';
@@ -1938,7 +1974,7 @@ function operate(id,action){
   if(out===(action==='remove'))return 'Check the current component state.';
   if(!part.hot&&(!powerOff||!isolated))return 'Open Power. Shut down the server, then isolate both feeds.';
   if(!part.hot&&!coverTarget)return 'Open the cover first.';
-  const blocked=beforeDimm(id,action);if(blocked)return blocked;
+  const blocked=benchStop(id,action)||beforeDimm(id,action);if(blocked)return blocked;
   if(id.startsWith('cpu')&&!removed.has('sink'+id.slice(3)))return 'Remove the matching heatsink first.';
   if(id.startsWith('sink')&&out&&removed.has('cpu'+id.slice(4)))return 'Reinstall the processor before fitting its heatsink.';
   if(id==='nic'&&!removed.has('riser'))return 'Lift the PCIe riser cage first.';
@@ -1954,6 +1990,11 @@ function operate(id,action){
   }
   if(id.startsWith('ram')){aligned.delete(id);pendingSeat.add(id)}
   removed.delete(id);
+  if(id==='riser'){bench.pending=action;return note('Lower the blue lever to lock the cage.')}
+  if(id.startsWith('sink')){
+    const i=+id.slice(-1);bench.install[i]=true;bench.pad[i]='used';
+    return note('Cooler positioned. Secure the screws in the marked order.');
+  }
   if(lead?.id===id){
     lead.action=action;
     return note(byName(id)+' seated. Reconnect the lead.');
@@ -2004,7 +2045,7 @@ function displacement(id){
   return delta;
 }
 function animate(dt){
-  stepClips(dt);stepHandles(dt);
+  stepBench(dt);stepClips(dt);stepHandles(dt);
   const approach=(v,t,s)=>Math.abs(v-t)<.002?t:v+(t-v)*(1-Math.exp(-s*dt));
   entry=Math.min(1,entry+dt*2.7);
   cover=approach(cover,entry>=.65?coverTarget:0,4.4);
@@ -2024,6 +2065,7 @@ function getScene(quality,dist){
   }
   const overview=dist>590;
   for(let i=0;i<groupNames.length;i++){
+    if(benchShift(i,shift))continue;
     if(i===groupOf.cord0||i===groupOf.cord1){
       const t=leadPose[i-groupOf.cord0];
       shift.set([0,0,-117*Math.pow(1-entry,2)-50*t,t>.96||explosion>.03?-1:0],4*i);continue;
@@ -2043,13 +2085,12 @@ function getScene(quality,dist){
     if(id.startsWith('psu')&&!hasAC(+id.slice(-1)))status=2;
     if(grip?.id===id&&grip.action)status=2;
     if(id==='nic'&&!carrier())status=2;
-    if(id==='loom'&&removed.has('raid')&&!only)status=-1;
     if(id==='cover'&&cover>.98)status=-1;
     if(!only&&id!=='mat')d=add(d,[0,0,-117*Math.pow(1-entry,2)]);
     shift.set([...d,status],4*i);
   }
   let centre=only?soloBox[only].p:[0,40,0],span=only?Math.max(...soloBox[only].s)*1.12:explosion>0?715:535;
-  const shadowKey=[only,overview,quality,entry,cover,explosion,...Object.values(offsets),...leverPose,...leadPose,...latchPose].join('/');
+  const shadowKey=[only,overview,quality,entry,cover,explosion,...Object.values(offsets),...benchPose,...bench.pad,...leverPose,...leadPose,...latchPose].join('/');
   return {quality,shift,shadowKey,only,centre,span,chosen:only?-1:groupOf[selected]??-1,overview};
 }
 function getFit(target,sz,a,e,aspect,fov,padding=1.14){
@@ -2067,7 +2108,6 @@ function shiftHit(cameraView,u,v,boxes,server){
   let nearest=Infinity,found='';
   for(let o of boxes){
     if(!o.id)continue;
-    if(server&&o.id==='loom'&&removed.has('raid'))continue;
     if(server&&o.id==='cover'&&cover>.98)continue;
     if(server&&only&&only!==o.id)continue;
     let centre=server?add(o.p,displacement(o.id)):o.p;
@@ -2110,14 +2150,14 @@ function temperatures(){
  return [k==='room'?35:k==='block'?30:21,...[0,1].map(i=>powerOff?'—':hot===i?94:k==='rotor'?91-3*i:k==='room'?88-i:k==='block'?86+i:k==='busy'?71+i:54+i*2)];
 }
 function rpm(i){return powerOff||removed.has('fan'+i)||matches('fan'+i)?0:temperatures()[1]>80||temperatures()[2]>80?15800:12400}
-function nicPresent(){return !['riser','missingNic'].includes(fault())&&!removed.has('riser')&&!removed.has('nic')}
+function nicPresent(){return !bench.lever&&!['riser','missingNic'].includes(fault())&&!removed.has('riser')&&!removed.has('nic')}
 function carrier(){return nicPresent()&&!powerOff&&!['cord','disabled','switchDown'].includes(fault())}
 function pingOK(){return carrier()&&!['vlan','address','mask','duplicate'].includes(fault())}
 function booted(){return !powerOff&&!['boot','bios','cpuBoot'].includes(fault())}
 const recoveryPending=()=>where()&&incident.kind==='media'&&repaired&&rebuild<100;
 const awaitingLock=i=>grip?.id==='drive'+i&&!!grip.action;
-const memberDown=i=>awaitingLock(i)||removed.has('drive'+i)||matches('drive'+i)||failed('controller')||removed.has('raid')||failed('plane')&&i>=4||failed('path')&&[0,2].includes(i);
-const health=i=>awaitingLock(i)?'Unlatched':memberDown(i)?removed.has('drive'+i)?'Empty':matches('drive'+i)?'Failed':'Offline':recoveryPending()&&incident.component==='drive'+i?'Copy '+rebuild+'%':failed('wear')&&i===1?'Wear alert':'Online';
+const memberDown=i=>pathOpen(i)||awaitingLock(i)||removed.has('drive'+i)||matches('drive'+i)||failed('controller')||removed.has('raid')||failed('plane')&&i>=4||failed('path')&&[0,2].includes(i);
+const health=i=>pathOpen(i)?'Path open':awaitingLock(i)?'Unlatched':memberDown(i)?removed.has('drive'+i)?'Empty':matches('drive'+i)?'Failed':'Offline':recoveryPending()&&incident.component==='drive'+i?'Copy '+rebuild+'%':failed('wear')&&i===1?'Wear alert':'Online';
 const mirrorState=j=>memberDown(j)&&memberDown(j+1)?'Unavailable':memberDown(j)||memberDown(j+1)?'Degraded':recoveryPending()&&Math.floor(Number(incident.component.slice(5))/2)===j/2?'Rebuilding '+rebuild+'%':'Mirrored';
 const linuxOnly='kernel usage free space process addr arp ping route remote name'.split(' ');
 function readout(key){
@@ -2328,6 +2368,7 @@ function ticketView(){
  if(!local)html+='<div class="event">Current location   '+(scene==='hall'?'Hall':active)+'</div>'+button('locate','Open assigned server','server','wide primary')+(scene==='server'?button('confirm:asset','Check current asset','','wide'):'');
  else{
  html+=actions(button('diag','Checks','show','primary'),button('term','Linux'),button('parts','Parts','parts'));
+ html+=benchReturn();
  if(lead)html+=resumeLead();
  if(grip)html+=resumeHandle();
  if(!repaired){
@@ -2582,7 +2623,7 @@ function service(id,action){
  if(incident&&!before&&!parts[id].hot&&(!isolated||!powerOff))return cost('Internal service attempted before shutdown and isolation.',15);
  let msg=operate(id,action);
  if(!incident)return msg;
- if(before&&!removed.has(id)&&(grip?.id===id||lead?.id===id))return msg;
+ if(before&&!removed.has(id)&&(grip?.id===id||lead?.id===id||id==='riser'))return msg;
  if(before===removed.has(id)){
    if(msg.startsWith('Stop.'))cost(msg,25);
    else cost(msg,5);
@@ -2723,6 +2764,8 @@ function stepHandles(dt){
  }
 }
 function assemblyBlock(){
+ if(benchIssue())return benchIssue()[1];
+ if(benchMoving())return "Wait for the fittings to settle.";
  if(lead)return 'Reconnect the lead on '+byName(lead.id)+' first.';
  if(grip)return 'Secure the handle on '+byName(grip.id)+' first.';
  const missing=[...removed].find(k=>!parts[k].hot);
@@ -2902,6 +2945,213 @@ function powerBalance(){
 </script>
 <script>
 'use strict';
+// Fictional R26 cold-service bench. Store logical state separately from interpolated poses.
+const benchParts=['riser','nic','raid','loom','sink0','sink1','cpu0','cpu1'];
+const freshBench=()=>({ready:false,lever:false,pending:'',tagged:false,plugs:0,
+ loose:[0,0],install:[false,false],pad:['used','used']});
+let bench=freshBench();
+const benchPose=new Float32Array(11);
+function benchGoal(i){
+ if(!i)return bench.lever?1:matches('riser') ? .22 : 0;
+ if(i<3)return Number(!!(bench.plugs&(1<<(i-1))));
+ const n=i-3;
+ return Number(n%4>=4-bench.loose[n>>2]);
+}
+function restoreBench(st){
+ bench=st.bench?JSON.parse(JSON.stringify(st.bench)):freshBench();
+ for(let i=0;i<11;i++)benchPose[i]=benchGoal(i);
+}
+function benchMoving(){return benchPose.some((v,i)=>Math.abs(v-benchGoal(i))>.0001)}
+function stepBench(dt){
+ for(let i=0;i<11;i++){
+   const v=benchPose[i],goal=benchGoal(i);
+   benchPose[i]=Math.abs(v-goal)<.004?goal:v+(goal-v)*(1-Math.exp(-11*dt));
+ }
+}
+function benchShift(i,shift){
+ const g=groupOf;
+ if(i===g.lever_riser){
+   shift.set([only?0:-1.04*benchPose[0],76,-237,g.riser],4*i);return true;
+ }
+ if(i===g.tail0||i===g.tail1){
+   const t=only?0:benchPose[1+i-g.tail0];
+   shift.set([32*t,17*t*t,only?0:-117*(1-entry)**2,0],4*i);return true;
+ }
+ if(i>=g.bolt0&&i<=g.bolt7){
+   const k=i-g.bolt0,parent=g['sink'+(k>>2)];
+   const d=shift.slice(4*parent,4*parent+4);
+   if(!only)d[1]+=9*benchPose[k+3];
+   shift.set(d,4*i);return true;
+ }
+ if(i===g.paste0||i===g.paste1){
+   const n=i-g.paste0,parent=g['cpu'+n],d=shift.slice(4*parent,4*parent+4);
+   if(only||bench.pad[n]==='clean'||removed.has('cpu'+n)||explosion>.01)d[3]=-1;
+   else if(bench.pad[n]==='fresh')d[3]=3;
+   shift.set(d,4*i);return true;
+ }
+ return false;
+}
+function pathOpen(i){return !!(bench.plugs&(i<4?1:2))}
+function benchIssue(){
+ for(let n=0;n<2;n++)if(bench.loose[n])return [removed.has('cpu'+n)?'cpu'+n:'sink'+n,'Finish CPU '+(n+1)+' cooler service.'];
+ if(removed.has('nic'))return ['nic','Refit the network adapter.'];
+ if(removed.has('raid'))return ['raid','Refit the controller before connecting its cables.'];
+ if(bench.plugs)return ['loom','Reconnect both tagged storage plugs.'];
+ if(bench.lever)return ['riser','Seat the riser and lower its lever.'];
+}
+function benchReturn(){
+ const issue=benchIssue();
+ return issue?'<div class="event">'+issue[1]+'</div>'+button('select:'+issue[0],'Continue · '+byName(issue[0]),'focus','wide'):'';
+}
+function benchAccess(id){
+ if(only||scene!=='server'||page!=='part')return 'Choose In server to operate the fittings.';
+ if(!powerOff||!isolated||!coverTarget)return 'Shut down, isolate both feeds and open the lid.';
+ if(incident){
+   if(!matches(id))return 'Stop. This work order does not authorise that operation.';
+   if(missing().length)return 'Read the inventory and the event log before releasing hardware.';
+ }else if(!bench.ready)return 'Check the isolated work area and confirm ESD preparation.';
+ return '';
+}
+function benchStop(id,action){
+ if(!benchParts.includes(id))return '';
+ const err=benchAccess(id);if(err)return err;
+ const lift=action==='remove',n=Number(id.slice(-1));
+ if(id==='riser'){
+   if(!bench.lever||benchPose[0]<.97)return 'Raise the blue lever completely before lifting.';
+   if(bench.pending)return 'Lock the inserted cage first.';
+   if(!lift&&(removed.has('raid')||removed.has('nic')))return 'Refit both cards first.';
+   if(!lift&&(bench.plugs||benchPose[1]>.03||benchPose[2]>.03))return 'Reconnect both storage plugs first.';
+   if(!lift&&['raid','nic'].some(k=>offsets[k]>.03))return 'Wait for the cards to seat fully.';
+ }
+ if(['raid','nic'].includes(id)&&(!removed.has('riser')||offsets.riser<.97))return 'Lift the riser cage first.';
+ if(id==='raid'&&(bench.plugs!==3||Math.min(benchPose[1],benchPose[2])<.97))return 'Release both tagged storage plugs first.';
+ if(id.startsWith('sink')){
+   if(lift&&(bench.install[n]||bench.loose[n]!==4))return 'Release all four screws in the marked order.';
+   if(lift&&benchPose[3+n*4]<.97)return 'Wait for the last screw to rise.';
+   if(!lift&&bench.pad[n]!=='fresh')return 'Prepare a fresh thermal interface before mounting.';
+   if(!lift&&offsets['cpu'+n]>.03)return 'Wait for the processor to seat.';
+ }
+ if(id.startsWith('cpu')&&(bench.pad[n]==='fresh'||offsets['sink'+n]<.97))return 'Service the CPU after lifting the cooler and before fitting fresh material.';
+ if(!lift&&offsets[id]<.97)return 'Wait until the part clears its socket.';
+ return '';
+}
+function benchAction(a,value){
+ if(!['station','lever','tagPair','plug','bolt','interface'].includes(a))return false;
+ const id=selected,n=Number(id.slice(-1));
+ if(!benchParts.includes(id)||page!=='part'||scene!=='server'||only)return true;
+ const reject=msg=>{toast(cost(msg,5));return true};
+ const reason=guard(true);
+ if(reason){toast(reason);return true}
+ if(a==='station'&&!incident&&powerOff&&isolated&&coverTarget){
+   bench.ready=true;syncUI(false);return true;
+ }
+ const why=benchAccess(id);if(why)return reject(why);
+ if(a==='lever'&&id==='riser'){
+   if(removed.has(id)||offsets.riser>.03)return reject('Seat the cage fully before lowering the lever.');
+   const action=bench.pending;
+   bench.lever=!bench.lever;bench.pending='';
+   note('Riser lever '+(bench.lever?'raised':'locked'));
+   if(action){
+     afterPhysical(id,action==='reseat'?'seat':action,true);
+     toast('Cage locked. Restore power and verify PCIe inventory.');
+   }
+ }else if((a==='tagPair'||a==='plug')&&id==='loom'){
+   if(!removed.has('riser')||offsets.riser<.97)return reject('Lift the cage to reach the storage connectors.');
+   if(removed.has('raid')||offsets.raid>.03)return reject('Refit the controller before attaching the plugs.');
+   if(a==='tagPair')bench.tagged=true;
+   else{
+     if(!bench.tagged)return reject('Record both positions before disconnecting.');
+     if(!['0','1'].includes(value))return true;
+     bench.plugs^=1<<Number(value);
+   }
+ }else if(a==='bolt'&&id.startsWith('sink')){
+   if(removed.has(id)||offsets[id]>.03)return reject('The cooler must rest on the processor.');
+   const want=bench.install[n]?5-bench.loose[n]:4-bench.loose[n];
+   if(!want||+value!==want)return reject('Check the numbered R26 plate. Uneven pressure can tilt the cooler.');
+   bench.loose[n]+=bench.install[n]?-1:1;
+   if(!bench.loose[n]){bench.install[n]=false;toast('Cooler secured. Verify CPU temperatures after startup.')}
+ }else if(a==='interface'&&id.startsWith('sink')){
+   if(!removed.has(id)||offsets[id]<.97||removed.has('cpu'+n)||offsets['cpu'+n]>.03)return reject('Lift the cooler clear and fit the processor first.');
+   if(value==='clean'&&bench.pad[n]==='used')bench.pad[n]='clean';
+   else if(value==='fresh'&&bench.pad[n]==='clean')bench.pad[n]='fresh';
+   else return reject('Clean the contact surfaces before fitting fresh material.');
+ }else return true;
+ output='';syncUI(false);return true;
+}
+const fieldLink=(id,title)=>button('select:'+id,title,'focus','wide');
+const fitActions=()=>actions(button('reseat','Refit original'),button('replace','Fit replacement','','primary'));
+function benchPanel(id){
+ if(!benchParts.includes(id)||only)return '';
+ const n=Number(id.slice(-1)),out=removed.has(id);
+ const card=(title,s)=>'<div class="dimmBox repair"><h3>'+title+'</h3>'+s+'</div>';
+ if(incident&&(!where()||!matches(id)))return card('Inspection only','<p>Check the authorised response. Practise other repairs outside the ticket.</p>');
+ if(incident&&(!work.esd||missing().length))return card('Work order','<p>Gather readings and confirm the asset, work window and ESD controls.</p>'+button('tickets','View work order','','wide'));
+ if(!powerOff||!isolated)return card('Prepare the server','<p>Standby can still supply power. Shut down and isolate both feeds.</p>'+button('power','Power & feeds','power','wide'));
+ if(!incident&&!bench.ready)return card('Prepare the bench','<p>Confirm the simulated ESD station and a clear surface for removed parts.</p>'+button('station','Confirm bench and ESD controls','','wide primary'));
+ if(id==='riser'){
+   if(out){
+     if(removed.has('nic'))return fieldLink('nic','Refit network adapter');
+     if(removed.has('raid'))return fieldLink('raid','Refit controller');
+     if(bench.plugs)return fieldLink('loom','Reconnect storage plugs');
+     return card('Cage clear','<p>Keep the card edge level with the socket when lowering the cage.</p>'+fitActions()+(!incident?fieldLink('loom','Service storage harness'):''));
+   }
+   if(bench.pending)return button('lever','Lock blue lever','','wide primary');
+   return card('PCIe retention',bench.lever?actions(button('remove','Lift cage','','primary'),button('lever','Cancel and lock')):
+      '<p>Raise the blue end before lifting the cage.</p>'+button('lever','Raise blue lever','','wide primary'));
+ }
+ if(id==='loom'||id==='raid'||id==='nic'){
+   if(!removed.has('riser'))return fieldLink('riser','Lift the riser cage first');
+   if(id==='nic')return out?fitActions():button('remove','Lift adapter','','wide');
+   if(id==='raid')return out?fitActions():bench.plugs!==3?fieldLink('loom','Release both plugs first'):
+       actions(button('remove','Lift controller','','primary'),fieldLink('loom','Reconnect plugs'));
+   if(removed.has('raid'))return fieldLink('raid','Refit controller');
+   return card('Storage paths','<p>Blue 1 · Bays 1–4<br>Orange 2 · Bays 5–8</p>'+
+    (!bench.tagged?button('tagPair','Record both cable positions','','wide primary'):
+     [0,1].map(k=>button('plug:'+k,(bench.plugs&(1<<k)?'Reconnect ':'Release ')+(k?'orange 2':'blue 1'),'','wide')).join(''))+
+    (bench.plugs===3?fieldLink('raid','Service controller'):!bench.plugs?fieldLink('riser','Return to cage'):''));
+ }
+ if(id.startsWith('cpu'))return !removed.has('sink'+n)||bench.pad[n]==='fresh'?fieldLink('sink'+n,'Service matching cooler'):out?fitActions():button('remove','Lift processor','','wide');
+ if(out){
+   const pad=bench.pad[n];
+   return card('Thermal interface',removed.has('cpu'+n)?fieldLink('cpu'+n,'Refit processor'):
+    pad==='used'?'<p>Old material remains on the contact surfaces.</p>'+button('interface:clean','Clean both surfaces','','wide primary'):
+    pad==='clean'?button('interface:fresh','Fit fresh interface material','','wide primary'):'<p class="ok">Green shows fresh coverage in the lab.</p>'+fitActions());
+ }
+ const install=bench.install[n],loose=bench.loose[n];
+ if(!install&&loose===4)return button('remove','Lift cooler','','wide primary');
+ return card('R26 · '+(install?'Secure':'Release')+' screws','<p>Follow the model plate. '+(install?'1 → 2 → 3 → 4':'4 → 3 → 2 → 1')+'. The screws stay in the cooler.</p>'+
+    '<div class="boltGrid">'+[1,3,4,2].map(j=>button('bolt:'+j,j+' · '+(j>4-loose?'Loose':'Seated'))).join('')+'</div><p class="small">Each selection represents a service step. Torque is not simulated.</p>');
+}
+function benchOverlay(cam,w,h){
+ const overlay=$('benchTargets'),id=selected;
+ overlay.hidden=true;
+ if(!benchParts.includes(id)||benchAccess(id)||removed.has(id)||entry<1||explosion>.01||offsets[id]>.03||(incident&&!work.esd))return;
+ let targets=[];
+ if(id==='riser'){
+   const a=benchPose[0]*1.04;
+   targets=[['lever',bench.lever?'↓':'↑',[77,76+60*Math.sin(a),-237+60*Math.cos(a)]]];
+ }else if(id==='loom'&&bench.tagged&&removed.has('riser')&&!removed.has('raid')){
+   targets=[0,1].map(k=>{const t=benchPose[k+1];return ['plug:'+k,k+1,[k?41:67,44+17*t*t,-185+32*t]]});
+ }else if(id.startsWith('sink')){
+   const n=+id.slice(-1);
+   if(bench.loose[n]===4&&!bench.install[n])return;
+   targets=[1,2,3,4].map(j=>['bolt:'+j,j,[bounds[id].p[0]+([1,4].includes(j)?-41:41),73+9*benchPose[2+4*n+j],[1,3].includes(j)?-10:88]]);
+ }
+ overlay.hidden=!targets.length;
+ for(let k=0;k<4;k++){
+   const el=$('tool'+k);el.hidden=true;
+   if(!targets[k])continue;
+   const [action,label,pos]=targets[k],d=sub(pos,cam.eye),z=dot(d,cam.f);
+   const x=w*.5*(1+dot(d,cam.r)*cam.s/cam.aspect/z),y=h*.5*(1-dot(d,cam.u)*cam.s/z);
+   if(z<=0||x<18||y<18||x>w-18||y>h-18)continue;
+   el.hidden=false;el.dataset.action=action;el.textContent=label;el.setAttribute('aria-label',action.replace(':',' '));
+   el.style.left=x+'px';el.style.top=y+'px';
+ }
+}
+
+</script>
+<script>
+'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),drawer=$('drawer'),content=$('content');
 const touchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let quality=touchDevice||innerWidth<=800?'eco':'high',engine=null;
@@ -2946,6 +3196,9 @@ function getPose(){
       // Allow room in front of the bay for a fully extended lever.
       return {p:add([b.p[0],43,321],displacement(selected)),s:[90,82,186],a:[.30,.19]};
     }
+    if(!only&&selected==='riser')return {p:add([130,68,-258],displacement(selected)),s:[163,143,199],a:[.26,1.02]};
+    if(!only&&selected==='loom')return {p:[87,46,-170],s:[167,83,140],a:[.18,1.23]};
+    if(!only&&selected.startsWith('sink'))return {p:[b.p[0],52,47],s:[167,74,177],a:[.05,1.39]};
     if(!only&&selected.startsWith('psu'))return {p:add([b.p[0],42,-296],displacement(selected)),s:[110,89,259],a:[2.76,.39]};
     if(!only&&selected.startsWith('cpu'))angles=[.5,1.02];
     const sz=only?b.s:b.s.map((s,i)=>Math.max(s,[88,73,109][i]));
@@ -2985,8 +3238,8 @@ function describe(top){
   let info=actions(button('solo',only?'In server':'Part only','views','primary'),button('refocus','Focus','focus'),button('parts','List','parts'));
   if(only&&id.startsWith('fan')&&!powerOff&&!out&&!matches(id))info+=button('spin',spinOn?'Pause blades':'Turn blades in slow motion','','wide');
   if(id.startsWith('cpu')&&!only&&!removed.has('sink'+id.slice(3)))info+='<p class="small">The heatsink covers this CPU. Use Part only for an unobstructed view.</p>';
-  info+=dimmButtons(id)+handlePanel(id)+leadPanel(id);
-  if(!fixed.has(id)&&!handleIds.includes(id)&&!id.startsWith('psu')&&!(id.startsWith('ram')&&(only||pendingSeat.has(id)))){
+  info+=benchPanel(id)+dimmButtons(id)+handlePanel(id)+leadPanel(id);
+  if(!benchParts.includes(id)&&!fixed.has(id)&&!handleIds.includes(id)&&!id.startsWith('psu')&&!(id.startsWith('ram')&&(only||pendingSeat.has(id)))){
     info+=out?actions(button('reseat','Reseat original'),button('replace','Fit replacement','','primary')):actions(button('remove','Remove component'));
   }
   let related='';
@@ -3034,14 +3287,14 @@ function panel(top){
       actions(button('powerToggle',powerOff?'Start server':'Shut down','power',!isolated?'primary':''))+
       actions(button('feeds',isolated?'Restore both feeds':'Isolate both feeds','','',powerOff?'':'disabled'))+
       (selected?button('resume','Back to '+byName(selected),'','wide'):'')+
-      powerBalance()+
+      benchReturn()+powerBalance()+
       '<p>The open model is a cutaway. For this simulated internal repair, confirm the asset and maintenance window, shut down and isolate both feeds. The global feed control isolates both inputs. For individual PSU service, disconnect the selected supply’s lead in Parts. Restore both feeds and start the server after reassembly.</p>'+
       (lead?resumeLead():'')+(grip?resumeHandle():'')+
       (clipBlock()?'<div class="event">'+clipBlock()+'</div>'+[...new Set([...pendingSeat,...Object.keys(unlocked).filter(k=>unlocked[k])])].map(k=>button('select:'+k,byName(k)+' · Socket','','wide')).join(''):'')+
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.2','Controls & display',
+    showPanel('Hardware Labs   /   8.3','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -3088,7 +3341,7 @@ function run(action){
   const [a,id]=action.split(':');
   $('message').hidden=true;
   if(rail){rail=null;dirty=true;$('hint').textContent='Click a server to open it'}
-  if(handleAction(a,id)||dimmAction(a,id)||trainAction(a,id))return;
+  if(benchAction(a,id)||handleAction(a,id)||dimmAction(a,id)||trainAction(a,id))return;
   if(['settings','tickets','parts','views','power'].includes(a)){
     page=page===a?'':a;syncUI();return;
   }
@@ -3272,7 +3525,7 @@ function tick(t){
     viewCam=camera(hallEye,add(hallEye,look),aspect,aspect<.85?87:70);
     $('location').textContent=hallLabel();
   }else{
-    if(handlesMoving()||movingClips()||entry<1||cover!==coverTarget||explosion!==(mode==='exploded'?1:0)||Object.keys(parts).some(k=>(offsets[k]||0)!==Number(removed.has(k)))){
+    if(benchMoving()||handlesMoving()||movingClips()||entry<1||cover!==coverTarget||explosion!==(mode==='exploded'?1:0)||Object.keys(parts).some(k=>(offsets[k]||0)!==Number(removed.has(k)))){
       animate(dt);dirty=true;
     }
     if(!dirty)return;
@@ -3280,13 +3533,13 @@ function tick(t){
       let p=getPose();
       if(orientFit){
         target=p.p.slice();orbital=p.a[0];elevation=p.a[1];orientFit=false;
-        tracked=mode==='part'&&!only?displacement(selected):ZERO;
+        tracked=mode==='part'&&!only&&!selected.startsWith('sink')?displacement(selected):ZERO;
       }
       fitDistance=getFit(p.p,p.s,orbital,elevation,aspect,field,mode==='all'?1.105:only?1.17:1.2);
       distance=fitDistance/zoomFactor;needFit=false;
     }
     if(mode==='part'&&selected&&!only){
-      const delta=displacement(selected);target=add(target,sub(delta,tracked));tracked=delta;
+      const delta=selected.startsWith('sink')?ZERO:displacement(selected);target=add(target,sub(delta,tracked));tracked=delta;
     }
     const position=add(target,[Math.sin(orbital)*Math.cos(elevation)*distance,Math.sin(elevation)*distance,Math.cos(orbital)*Math.cos(elevation)*distance]);
     viewCam=camera(position,target,aspect,field);
@@ -3300,7 +3553,7 @@ function tick(t){
     }
   }
   if(page==='map'&&scene==='server'&&!powerOff)applyMap(data);
-  handleOverlay(viewCam,w,h);clipOverlay(viewCam,w,h);traceMarkers(viewCam,w,h);engine(viewCam,data);dirty=false;$('busy').hidden=true;
+  benchOverlay(viewCam,w,h);handleOverlay(viewCam,w,h);clipOverlay(viewCam,w,h);traceMarkers(viewCam,w,h);engine(viewCam,data);dirty=false;$('busy').hidden=true;
 }
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)entry=cover=1;
 syncUI();
