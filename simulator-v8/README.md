@@ -1,4 +1,4 @@
-# Hardware Labs 8.2
+# Hardware Labs 8.3
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
@@ -11,6 +11,12 @@ Download **index.html** from this folder, then open the downloaded file in a des
 3. Choose **Tickets → Learn → Cooling** and start a case. Open the assigned server. Read current measurements and history in **Checks**. Return to **Tickets** to match the asset and confirm authorisation and ESD controls.
 4. Use **Parts** for service or **Other actions & escalation** for software, facilities and network decisions. For internal work the exercise requires shutdown and feed isolation through **Power**. Reassemble and restore power after service. For a failed mirror member, complete both simulated copy stages in **RAID pairs**.
 5. Repeat a relevant measurement after the change. Choose the supporting finding, write a handover and review the result. For a handover to another team, document the remaining condition.
+
+## Internal service in free exploration
+
+Open **Power**, shut down and isolate both feeds. Choose **Parts → PCIe riser cage** and confirm the ESD bench. Raise the blue lever and lift the cage. Open **Service storage harness**, record both cable positions and release each plug. Lift and refit the controller. Reconnect both plugs, refit the cage and lock its lever. **Power** points you to unfinished steps. Check PCIe inventory once the host starts.
+
+For cooler practice, isolate the server and choose either CPU heatsink. Follow the numbered R26 plate. Lift the cooler, clean the surfaces and fit the fresh interface highlighted in green. Refit the cooler and secure the screws in the marked order. Check cooling after startup. Screw travel and contact preparation are simplified. The example order is specific to the fictional model and torque is not simulated. In tickets, use the authorised response. Cooler inspection jobs require escalation.
 
 ## R26 service practice
 
