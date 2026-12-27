@@ -1,4 +1,4 @@
-# Hardware Labs 8.3
+# Hardware Labs 8.4
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
@@ -11,6 +11,15 @@ Download **index.html** from this folder, then open the downloaded file in a des
 3. Choose **Tickets → Learn → Cooling** and start a case. Open the assigned server. Read current measurements and history in **Checks**. Return to **Tickets** to match the asset and confirm authorisation and ESD controls.
 4. Use **Parts** for service or **Other actions & escalation** for software, facilities and network decisions. For internal work the exercise requires shutdown and feed isolation through **Power**. Reassemble and restore power after service. For a failed mirror member, complete both simulated copy stages in **RAID pairs**.
 5. Repeat a relevant measurement after the change. Choose the supporting finding, write a handover and review the result. For a handover to another team, document the remaining condition.
+
+## Experiments and evidence checks
+
+Open **Learn** and choose one of the four experiments. Use the controls beside the model, then answer the question under the readings. The eight checks track progress separately from the 15 lesson questions. Reset repeats an experiment without erasing passed checks. The readings are practice examples and do not change the server. Finish an open ticket and restore the assembled host before starting.
+
+- **ECC** — Toggle one data bit, then a second in the same word. Compare the stored byte with the received and returned data. This illustrates single-error correction and double-error detection with hidden check bits.
+- **RAID 1** — Fail bay 4, fit a blank drive and copy twice. Fail bay 3 at 50%. Reset and repeat after a complete copy. Compare which volume is still readable.
+- **Power** — Drop B at 980 W and work out the spare capacity of A. Restore B and compare the result at 1,400 W. The exercise models equal sharing, a protective trip and automatic recovery.
+- **Cooling** — Compare a warm inlet, a fan stall and poor cooler contact. Look at nearby inlet temperatures, both processors and the fan speeds together. The readings are illustrative.
 
 ## Internal service in free exploration
 
