@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.3 · 2U server workshop</title>
+<title>Hardware Labs 8.4 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -144,6 +144,16 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 #benchTargets{position:absolute;inset:0;pointer-events:none}
 #benchTargets button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font:700 14px var(--mono);width:32px;min-height:32px;padding:0;border-radius:50%;border:2px solid #fff;background:#173643;box-shadow:0 0 0 4px #5feace55,0 1px 5px #000b}
 #benchTargets button[data-action="plug:1"]{background:#713e12;border-color:var(--amber)}
+.labBox{padding:14px;background:#0b1821;border:1px solid #335368;border-radius:12px}
+.labMenu,.labControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0 15px}
+.labBox .labControls{margin-top:0}
+.labControls button,.labMenu button,#drawer[data-page=experiment] .wide{padding:8px;white-space:normal;line-height:1.35}
+.lab0{grid-template-columns:repeat(8,1fr);gap:3px}
+.lab0 button{padding:2px;font:700 15px var(--mono)}
+.lab0 .on{background:#523419;color:#ffd69e;border-color:#de9844}
+.lab1 button:only-child,.lab2 button:last-child{grid-column:span 2}
+.labBox progress{accent-color:var(--active);width:100%;height:8px}
+.labBox strong{font:600 13px var(--mono);color:#abf0e2}
 
 </style>
 </head>
@@ -165,7 +175,7 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.3</small></div>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.4</small></div>
   <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
@@ -1543,7 +1553,9 @@ void main(){
     a=print.rgb;
  }
  if(mode==1){
-   if(params.z>1.5)a=vec3(.06,.08,.092);
+   if(params.z==3.)a=vec3(.15,.96,.65);
+   else if(params.z==4.)a=vec3(1.,.55,.09);
+   else if(params.z>1.5)a=vec3(.06,.08,.092);
    else if(params.z>.5)a=vec3(1.,.43,.04);
    col=vec4(a*1.23,1.);nm=vec4((mat3(view)*n)*.5+.5,1.);return;
  }
@@ -1638,6 +1650,8 @@ void main(){
     temp=mix(temp,vec3(1.,.12,.07),smoothstep(.7,.95,t));
     result=mix(result,temp*(.45+.73*dot(result,vec3(.33))),.88);
  }
+ else if(params.z==5.&&mode!=5)result=mix(result,vec3(1.,.16,.11)*(.55+.55*result),.77);
+ else if(params.z==4.&&mode!=5)result=mix(result,vec3(1.,.65,.12)*(.55+.55*result),.72);
  else if(params.z>2.5&&mode!=5)result=mix(result,vec3(.11,.96,.78),.54);
  if(chosen==params.w&&mode!=5) result+=vec3(.01,.17,.196)*(.25+.75*fres);
  result=mix(result,vec3(1.)-.18*exp(-4.*(result-.82)),step(.82,result));
@@ -2397,7 +2411,7 @@ function responseView(){
 function progressPanel(){
  let list=progress.results;
  return '<div class="summary"><b>'+new Set(list.map(r=>r.id)).size+' / 50</b><span>Different tickets reviewed</span></div><p>'+Object.keys(progress.lessons).length+' of 15 lesson checks passed. '+(persistent?'Progress saves in this browser.':'Browser storage unavailable. This session only.')+'</p>'+
- (progress.shifts.length?'<p>Last three-ticket shift · '+progress.shifts[0]+'/100</p>':'')+actions(button('learn','Lessons'),button('tickets','Tickets'))+
+ trialMenu()+(progress.shifts.length?'<p>Last three-ticket shift · '+progress.shifts[0]+'/100</p>':'')+actions(button('learn','Lessons'),button('tickets','Tickets'))+
  '<h3>Average by mode</h3>'+['Learn','Practice','Assessment'].map(l=>{let a=list.filter(r=>r.level===l);return '<div class="row">'+l+' · '+a.length+'<strong>'+(a.length?Math.round(a.reduce((n,r)=>n+r.score,0)/a.length)+'/100':'—')+'</strong></div>'}).join('')+
  '<h3>Suggested revision</h3>'+([...new Set(list.filter((r,i)=>r.score<85&&list.findIndex(x=>x.id===r.id)===i).map(r=>r.id))].slice(0,3).map(i=>button('review:'+list.findIndex(r=>r.id===i),cases[i].topic+' · Review '+pad(i+1),'','wide')).join('')||'<p class="small">Attempts below 85 appear here until improved.</p>')+
  '<h3>History</h3>'+list.slice(0,30).map((r,i)=>button('review:'+i,pad(r.id+1)+' · '+cases[r.id].topic+' · '+r.level+' · '+r.score+'/100','','wide')).join('');
@@ -2492,11 +2506,12 @@ function glossary(text){
 function lessonFor(id){return /^ram|^dimm/.test(id)?5:/^drive|loom|raid/.test(id)?6:/^psu/.test(id)?7:/^fan/.test(id)?12:/^cpu|^sink|^pipe|^socket/.test(id)?4:/^nic/.test(id)?8:/bmc|mgmt/.test(id)?11:/coil|vrm|fet|cap|resistor/.test(id)?3:/slot|riser/.test(id)?13:/battery|chipset/.test(id)?9:2}
 function coursePanel(){
  const done=Object.keys(progress.lessons).length;
- return '<p>Start with the model, investigate a fault, then test yourself without prompts.</p>'+actions(button('lesson:'+Math.max(0,modules.findIndex((m,i)=>!progress.lessons[i])),done===15?'Review':'Continue','focus','primary'),button('progress','Progress'))+'<progress max="15" value="'+done+'"></progress><p class="small">'+done+' of 15 knowledge checks passed</p>'+modules.map(([title],i)=>button('lesson:'+i,'<span>'+pad(i+1)+'</span>'+title+(progress.lessons[i]?' ✓':progress.missed[i]?' ↻':''),'','wide listitem')).join('')+button('dictionary','Glossary','','wide');
+ return trialMenu()+'<p>Start with the model, investigate a fault, then test yourself without prompts.</p>'+actions(button('lesson:'+Math.max(0,modules.findIndex((m,i)=>!progress.lessons[i])),done===15?'Review':'Continue','focus','primary'),button('progress','Progress'))+'<progress max="15" value="'+done+'"></progress><p class="small">'+done+' of 15 knowledge checks passed</p>'+modules.map(([title],i)=>button('lesson:'+i,'<span>'+pad(i+1)+'</span>'+title+(progress.lessons[i]?' ✓':progress.missed[i]?' ↻':''),'','wide listitem')).join('')+button('dictionary','Glossary','','wide');
 }
 function lessonPanel(){
  let [title,id,body,task,q,...rest]=modules[lessonIndex],ans=rest.slice(0,3),pos=(lessonIndex*7+1)%3;
  return actions(button('learn','Course'),button('select:'+id,'Inspect','focus'),button('flow:'+rest[4],'Trace path','show'))+'<p>'+glossary(body)+'</p><div class="event">'+task+'</div>'+
+ practicals.map(([name,t,i],k)=>i===lessonIndex?button('experiment:'+k,'Try the '+name+' experiment','focus','wide primary'):'').join('')+
  (lessonIndex===7?powerBalance():'')+
  (lessonIndex===14?button('shift','Start a shift','','primary wide'):lessonIndex>=12?button('tickets','Open tickets','','wide'):'')+
  '<h3>Knowledge check</h3><p>'+q+'</p>'+[0,1,2].map(n=>{let k=(n+pos)%3;return button('answer:'+k,ans[k],'','wide '+(answer===k?k===0?'on':'warn':''),answer>=0?'disabled':'')}).join('')+
@@ -2558,6 +2573,7 @@ function traceMarkers(cam,w,h){
 let previousLesson='';
 function studyPanel(top){
  const pages={
+  experiment:['Practice · '+practicals[trial][0],practicals[trial][1],experimentPanel],
   map:["Live readings","Thermal view",sensorMap],
   tickets:[incident?'Ticket '+pad(incident.index+1)+' · '+work.level:review?'After action':'Operations',incident?'Investigation':review?'Debrief':'Fault tickets',ticketView],
   diag:['R26 • simulated BMC','Diagnostics',diagnostics],term:['R26 • simulated shell','Linux console',diagnostics],
@@ -2576,6 +2592,7 @@ function trainAction(a,id){
  if(incident&&level==='Assessment'&&['learn','lesson','answer','flow','shift','dictionary','define','classic'].includes(a)){
   toast('Coaching is paused during assessment. Finish or end the attempt to resume.');return true;
  }
+ if(trialAction(a,id))return true;
  switch(a){
  case 'diag':case 'term':if(scene==='hall')enter(active);changePage(a);break;
  case 'learn':case 'progress':case 'dictionary':case 'response':changePage(a);break;
@@ -3152,6 +3169,157 @@ function benchOverlay(cam,w,h){
 </script>
 <script>
 'use strict';
+// Each trial is a separate thought experiment. Only check results reach storage.
+const practicals=[
+ ['ECC','Memory errors',5,'compute','Flip bits in the same protected word. Watch which data the example controller can return.'],
+ ['RAID 1','Mirror recovery',6,'front','Fail bay 4. Fit a blank replacement and copy from bay 3. Test a second failure at different points.'],
+ ['Power','Load transfer',7,'rear','Change host demand, then drop an input. Compare demand with the surviving supply rating.'],
+ ['Cooling','Heat and airflow',4,'compute','Change one condition at a time. Compare inlet air, both CPU readings and fan speed.']
+];
+if(!progress.practicals||typeof progress.practicals!=='object')progress.practicals={};
+let trial=0,trialState={},trialAnswer=-1;
+function resetTrial(i){
+ trial=i;trialAnswer=-1;
+ trialState={bits:0,copy:100,source:true,demand:420,feeds:3,heat:0};
+}
+function trialCount(i){return [0,1].filter(j=>progress.practicals[i+'-'+j]).length}
+function trialMenu(){
+ return '<h3>Experiments · '+practicals.reduce((s,_,i)=>s+trialCount(i),0)+' / 8 checks</h3><div class="labMenu">'+
+ practicals.map(([name,title],i)=>button('experiment:'+i,name+' · '+trialCount(i)+'/2','',trialCount(i)===2?'on':'')).join('')+'</div>';
+}
+function changeTrial(k){
+ const s=trialState;
+ if(trial===0&&/^[0-7]$/.test(k)){
+   const bit=1<<Number(k);
+   if(!(s.bits&bit)&&bitCount(s.bits)>=2)return 'Turn off one flipped bit first. This example compares one and two errors.';
+   s.bits^=bit;
+ }else if(trial===1){
+   if(k==='fail'&&s.copy===100)s.copy=-1;
+   else if(k==='fit'&&s.copy===-1&&s.source)s.copy=0;
+   else if(k==='copy'&&s.source&&s.copy>=0&&s.copy<100)s.copy+=25;
+   else if(k==='second'&&s.source)s.source=false;
+   else return 'A copy needs a complete source and an installed destination. Reset to repeat.';
+ }else if(trial===2){
+   if(['420','980','1400'].includes(k))s.demand=+k;
+   else if(k==='A'||k==='B')s.feeds^=k==='A'?1:2;
+   else return 'Choose a supply or a load.';
+ }else if(trial===3&&/^[0-3]$/.test(k))s.heat=+k;
+ else return 'Choose a control from this experiment.';
+ trialAnswer=-1;
+ return '';
+}
+function bitCount(n){return n.toString(2).split('1').length-1}
+function trialModel(){
+ const s=trialState,marks={},rows=[],controls=[],bars=[];
+ let note='',check=null;
+ const ask=(j,q,answers,right,why)=>{check={key:trial+'-'+j,q,answers,right,why}};
+ const ctl=(k,label,on=false)=>controls.push([k,label,on]);
+ if(trial===0){
+   const count=bitCount(s.bits),word=(166^s.bits).toString(2).padStart(8,'0');
+   marks.ram5=[3,4,5][count];
+   for(let i=7;i>=0;i--)ctl(i,word[7-i],!!(s.bits&(1<<i)));
+   rows.push(['DIMM A6 · stored','10100110'],['Read before ECC',word],['Data returned',count===2?'Blocked':'10100110']);
+   note='This example uses single-error correction and double-error detection. The eight buttons show the data bits. The extra check bits are hidden.';
+   if(count===1)ask(0,'The returned byte matches the original. What should the technician record?',
+     ['No error occurred','One corrected event','A confirmed failed DIMM'],1,'The controller corrected the read. Record the event and check its trend before deciding on a swap.');
+   if(count===2)ask(1,'Why is the read blocked?',
+     ['The two errors exceed correction capability','Memory is full','Both CPUs stopped'],0,'The controller can detect this pair of errors but cannot reliably restore the word. Escalate the uncorrectable event.');
+ }else if(trial===1){
+   const full=s.copy===100,copies=Number(full)+Number(s.source);
+   marks.drive2=s.source?3:5;marks.drive3=full?3:s.copy<0?5:4;
+   rows.push(['Bay 3 · original',s.source?'Complete':'Failed'],['Bay 4',full?'Complete':s.copy<0?'Failed':s.source?'Copying':'Copy halted'],['Readable volume',copies?'1.92 TB':'Unavailable']);
+   bars.push(['Bay 4 complete',Math.max(0,s.copy),100,'%']);
+   if(s.source){
+     if(full)ctl('fail','Fail bay 4');
+     else if(s.copy<0)ctl('fit','Fit blank drive');
+     else ctl('copy','Copy another 25%');
+     ctl('second','Fail bay 3');
+   }
+   note=copies===2?'Two copies protect one volume. The mirror also copies deletions. Keep a separate backup.':copies?'One full copy remains. A partly copied destination cannot serve the full volume.':'No complete copy remains. Stop changes and escalate for recovery. Reset to try a different sequence.';
+   if(s.source&&s.copy>=0&&!full)ask(0,'If bay 3 fails now, what happens?',
+     ['Bay 4 takes over immediately','Capacity doubles','The volume becomes unavailable'],2,'Redundancy returns only when the replacement has a complete copy.');
+   if(!s.source&&full)ask(1,'Bay 4 holds a complete copy. What is the current state?',
+     ['Readable but degraded','Two healthy copies','All data lost'],0,'Bay 4 can serve the volume by itself. A further failure could take it offline.');
+ }else if(trial===2){
+   const count=bitCount(s.feeds),limit=1100*count,ok=limit>=s.demand;
+   for(const w of [420,980,1400])ctl(w,w+' W',s.demand===w);
+   for(let i=0;i<2;i++){
+     const present=!!(s.feeds&(1<<i)),name=i?'B':'A';
+     ctl(name,(present?'Drop ':'Restore ')+name,present);
+     marks['psu'+i]=!present?5:!ok?4:3;
+     bars.push(['PSU '+name,present&&ok?s.demand/count:0,1100,' W']);
+   }
+   rows.push(['Demand',s.demand+' W'],['Available rating',limit+' W'],['Host',ok?'Online':count?'Overload trip':'No input']);
+   note='Each supply can deliver 1,100 W. This simplified model shares demand equally and trips when demand exceeds available capacity. Restoring capacity restarts the example.';
+   if(count===1&&ok)ask(0,'How much spare capacity remains on the live supply?',
+     [String(limit)+' W',String(limit-s.demand)+' W','0 W'],1,'Subtract the host demand from the single remaining 1,100 W rating. There is no second supply protecting the load.');
+   if(s.demand>1100&&count>0)ask(1,'Can this load tolerate losing one of the two inputs?',
+     ['Yes, two supplies add up to 2,200 W','Yes, the load will halve','No, one supply cannot meet demand'],2,'1,400 W exceeds one supply by 300 W. Two working inputs can run this load, but the system lacks single-supply redundancy.');
+ }else{
+   const [air,a,b,rpm,peer]=[[21,54,56,12400,21],[35,88,87,15800,35],[21,91,88,0,21],[21,94,56,15800,21]][s.heat];
+   ['Normal','Hot aisle air at inlet','Fan 3 stalled','Poor CPU 1 contact'].forEach((label,i)=>ctl(i,label,i===s.heat));
+   rows.push(['Inlet / neighbour',air+' / '+peer+' °C'],['Fan 3',rpm+' RPM'],['Other fans',(s.heat?15800:12400)+' RPM']);
+   bars.push(['CPU 1',a,100,' °C'],['CPU 2',b,100,' °C']);
+   marks.sink0=marks.pipe=10+a;marks.sink1=10+b;
+   for(let i=0;i<7;i++)marks['fan'+i]=!rpm&&i===2?5:10+air;
+   note='RPM measures rotation. Compare air entering this server with the next rack. Temperatures are sample readings at constant load. The bars use a 100 °C scale, not a shutdown threshold.';
+   if(s.heat===1)ask(0,'Both inlets are warm and the fans are spinning. What should you investigate first?',
+     ['A missing SSD','Shared cooling and recirculation','A broken DIMM'],1,'The neighbour sees the same hot air. Check the aisle and escalate the shared cooling issue.');
+   if(s.heat===2||s.heat===3)ask(1,'Which follow-up best separates the likely causes?',
+     ['Check the commanded fan test','Replace both processors','Review CPU 1 cooler contact history'],s.heat===2?0:2,
+     s.heat===2?'One fan reads zero while its neighbours speed up. Confirm a commanded spin failure before replacing it.':'Only CPU 1 is unusually hot. Normal inlet and spinning fans point to a local heat path. Check service history before escalation.');
+ }
+ return {marks,rows,controls,bars,note,check};
+}
+function experimentPanel(){
+ const [name,title,lesson,view,task]=practicals[trial],m=trialModel(),q=m.check;
+ const controls=m.controls.map(([k,label,on])=>button('vary:'+k,label,'',on?'on':'','aria-pressed="'+on+'"')).join('');
+ const score=trialCount(trial);
+ let html=actions(button('learn','Course'),button('lesson:'+lesson,'Read lesson'),button('experiment:'+trial,'Reset','reset'))+
+ '<p>'+task+'</p><p class="small">'+(trial===3?'Blue to red shows rising temperature. Red also marks a stalled fan.':'Green · normal &nbsp; Amber · attention &nbsp; Red · unavailable or blocked')+'</p><div class="labBox"><div class="labControls lab'+trial+'">'+controls+'</div>'+
+ '<div aria-live="polite">'+m.rows.map(([key,v])=>'<div class="row">'+key+'<strong>'+v+'</strong></div>').join('')+
+ m.bars.map(([label,value,max,u])=>'<div class="row">'+label+'<strong>'+value+u+'</strong></div><progress value="'+value+'" max="'+max+'"></progress>').join('')+
+ '</div></div><p class="small">'+m.note+'</p><h3>Evidence checks · '+score+' / 2</h3>';
+ const tips=[['Flip one bit.','Flip two different bits.'],['Start a copy to bay 4.','Fail bay 3 while bay 4 is complete.'],['Drop one input at 420 W.','Try 1,400 W with one or both inputs.'],['Compare both inlets with hot air.','Try a fan stall or poor contact.']];
+ html+=tips[trial].map((t,j)=>'<div class="small">'+(progress.practicals[trial+'-'+j]?'✓ ':'○ ')+t+'</div>').join('');
+ if(q){
+   html+='<p>'+q.q+'</p>'+q.answers.map((t,i)=>button('judge:'+i,t,'','wide '+(i===trialAnswer?i===q.right?'on':'warn':''))).join('');
+   if(trialAnswer>=0)html+='<p role="status" class="'+(trialAnswer===q.right?'ok':'warn')+'">'+(trialAnswer===q.right?'Correct. ':'Try again. ')+q.why+'</p>';
+ }
+ return html+(score===2?button('experiment:'+((trial+1)%4),'Next · '+practicals[(trial+1)%4][0],'','wide primary'):'')+
+ '<p class="small">Practice overlay only. Leaving this view restores the bench readings.</p>';
+}
+function trialAction(a,id){
+ if(!['experiment','vary','judge'].includes(a))return false;
+ if(incident){toast('Finish the open ticket first. Experiments use a separate example.');return true}
+ if(a==='experiment'){
+   if(!/^[0-3]$/.test(id))return true;
+   if(scene==='hall')enter(active);
+   if(powerOff||removed.size||assemblyBlock()){toast('Reassemble the server and restore power before running experiments.');return true}
+   resetTrial(+id);setView(practicals[trial][3]);changePage('experiment');return true;
+ }
+ if(page!=='experiment')return true;
+ if(a==='vary'){
+   const err=changeTrial(id);if(err)toast(err);
+ }else{
+   const q=trialModel().check;
+   if(!q||!/^[0-2]$/.test(id))return true;
+   trialAnswer=+id;
+   if(trialAnswer===q.right){progress.practicals[q.key]=true;persist()}
+ }
+ syncUI(false);return true;
+}
+function paintTrial(data){
+ const marks=trialModel().marks;
+ for(const [id,value] of Object.entries(marks))data.shift[4*groupOf[id]+3]=value;
+ data.shift[4*groupOf.cover+3]=-1;
+ for(const i of [0,1])data.shift[4*groupOf['cord'+i]+3]=trial===2&&marks['psu'+i]===5?-1:0;
+ data.shadowKey+='|trial'+trial+'-'+trialState.feeds;
+}
+
+</script>
+<script>
+'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),drawer=$('drawer'),content=$('content');
 const touchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let quality=touchDevice||innerWidth<=800?'eco':'high',engine=null;
@@ -3294,7 +3462,7 @@ function panel(top){
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.3','Controls & display',
+    showPanel('Hardware Labs   /   8.4','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -3306,11 +3474,11 @@ function panel(top){
 function syncUI(top=true){
   const hall=scene==='hall',details=!!page;
   $('app').classList.toggle('expanded',details);$('server').setAttribute('aria-pressed',String(!hall));$('hall').setAttribute('aria-pressed',String(hall));
-  $('learnNav').classList.toggle('on',['learn','lesson','flow','progress'].includes(page));$('diagNav').classList.toggle('on',['diag','term'].includes(page));
+  $('learnNav').classList.toggle('on',['learn','lesson','flow','progress','experiment'].includes(page));$('diagNav').classList.toggle('on',['diag','term'].includes(page));
   $('job').classList.toggle('on',page==='tickets');$('gear').classList.toggle('on',page==='settings');
   $('job').querySelector('i').hidden=!incident;
   $('location').textContent=hall?hallLabel():only?byName(only):active;
-  $('status').textContent=hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':incident&&incident.server===active&&!repaired?'Fault':'Online';
+  $('status').textContent=page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':incident&&incident.server===active&&!repaired?'Fault':'Online';
   $('status').classList.toggle('warn',!hall&&(powerOff||!!(incident&&incident.server===active&&!repaired)));
   $('joystick').hidden=!hall||!(touchDevice||innerWidth<=900);
   $('aim').hidden=!hall;$('zoom').hidden=hall;$('hover').hidden=true;
@@ -3453,6 +3621,7 @@ canvas.addEventListener('pointerup',e=>{
   const p=pointers.get(e.pointerId);cancelPointer(e);
   if(!p||p.moved||p.button!==0||Math.hypot(e.clientX-p.sx,e.clientY-p.sy)>9)return;
   if(only){page=page==='part'?'':'part';syncUI();return}
+  if(page==='experiment'){toast('Drag to rotate. Use the experiment controls to change the readings.');return}
   const id=pickHere(e.clientX,e.clientY);
   if(scene==='hall'&&id){
     if(rail||Math.abs(hallEye[0])>2.3||matchMedia('(prefers-reduced-motion: reduce)').matches)enter(id);
@@ -3552,6 +3721,7 @@ function tick(t){
       if(k===selected||(pathKey==='air'&&k.startsWith(selected.slice(0,3)))||(pathKey==='power'&&selected==='psu0'&&k.startsWith('psu')))data.shift[4*i+3]=3;
     }
   }
+  if(page==='experiment'&&scene==='server')paintTrial(data);
   if(page==='map'&&scene==='server'&&!powerOff)applyMap(data);
   benchOverlay(viewCam,w,h);handleOverlay(viewCam,w,h);clipOverlay(viewCam,w,h);traceMarkers(viewCam,w,h);engine(viewCam,data);dirty=false;$('busy').hidden=true;
 }
