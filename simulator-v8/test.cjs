@@ -10,7 +10,7 @@ class El{
     this.id=id;this.hidden=['classic','message','drawer'].includes(id);this.style={};this.dataset={};this.classList={toggle:noop};
     this.events={};this.width=390;this.height=844;this.clientWidth=390;this.clientHeight=722;this.innerHTML='';this.textContent='';
   }
-  getContext(){return new Proxy({},{get:()=>noop})}
+  getContext(){return new Proxy({},{get:(_,k)=>k==='createLinearGradient'?()=>({addColorStop:noop}):noop})}
   addEventListener(k,f){(this.events[k]??=[]).push(f)}
   emit(k,event={}){for(const f of this.events[k]||[])f(event)}
   setAttribute(k,v){this[k]=v}
@@ -21,7 +21,9 @@ class El{
 const el=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],new El(m[1])]));
 const doc=new El('document'),win=new El('window');doc.getElementById=k=>{if(k==='reportText'||k==='cmd')return null;assert(el[k],k);return el[k]};
 doc.createElement=k=>new El(k);let frames=0;
-const ctx=vm.createContext({localStorage:{getItem:()=>null,setItem:(key,v)=>JSON.parse(v)},document:doc,window:win,innerWidth:390,innerHeight:844,navigator:{maxTouchPoints:5},console,assert,matchMedia:q=>({matches:q.includes('coarse')}),requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,stubEngine:(cam,state)=>{
+let rackFrame;
+win.cancelAnimationFrame=()=>{rackFrame=null};
+const ctx=vm.createContext({renderRackFrame:()=>{const f=rackFrame;rackFrame=null;if(f)f()},winKey:code=>win.emit('keydown',{code}),localStorage:{getItem:()=>null,setItem:(key,v)=>JSON.parse(v)},document:doc,window:win,innerWidth:390,innerHeight:844,navigator:{maxTouchPoints:5},console,assert,matchMedia:q=>({matches:q.includes('coarse')}),requestAnimationFrame:f=>{if(f.name!=="tick"){rackFrame=f;return 1}},setTimeout:noop,clearTimeout:noop,stubEngine:(cam,state)=>{
   assert(cam.view.every(Number.isFinite)&&cam.proj.every(Number.isFinite)&&state.shift.every(Number.isFinite));
   assert.equal(state.shift.length,488);frames++;
 }});
@@ -372,6 +374,51 @@ for(let i=0;i<55;i++)shellCommand('sensors');
 assert.equal(journal().cmds.length,40);assert.equal(journal().samples.length,48);click('abandon');
 click('term');assert(!historyText.includes('ipmitool sensor'));
 console.log('PASS startup stops, CLI and BMC parity, wrong actions, boot-specific proof, history limits, recall and isolation');
+}
+{
+ assert(!incident);enter(cases[0].server);
+ const host=active,pc=$('patchCanvas'),panel=$('patchPanel');
+ const rackButton=k=>click('rackDo:'+k);
+ pc.clientWidth=1024;pc.clientHeight=680;
+ click('rack');assert(patchLab.visible()&&$('workspace').hidden);renderRackFrame();
+ assert.equal(patchLab.port(),18);assert.equal(patchLab.info('s18').path[1],'A07');
+ assert(panel.innerHTML.includes('S1/18'));
+ // Projected socket centres at the initial desktop view.
+ pc.emit('pointermove',{clientX:666,clientY:56+306,pointerType:'mouse'});
+ assert($('patchTip').textContent.includes('Switch S1 / 18'));
+ pc.emit('pointerdown',event(520,56+306));pc.emit('pointerup',event(520,56+306));
+ assert(panel.innerHTML.includes('Switch S1 / 12'));
+ assert.equal(patchLab.port(),18);rackButton('unplug');assert.equal(patchLab.port(),18);
+ rackButton('at-host');rackButton('trace');winKey('KeyX');renderRackFrame();
+ assert.equal(($('patchModes').innerHTML.match(/aria-pressed="true"/g)||[]).length,2);
+ rackButton('zoom');renderRackFrame();rackButton('reset');renderRackFrame();
+ rackButton('move');assert(carrier()&&!pingOK());assert(sample('switch').includes('VLAN 30'));
+ assert(shellCommand('ip link').includes('LOWER_UP'));assert(shellCommand('ip neigh').includes('INCOMPLETE'));
+ rackButton('test');assert(!patchLab.data().verified);
+ rackButton('unplug');assert.equal(patchLab.port(),0);
+ assert(!carrier()&&shellCommand('ethtool eno1').includes('NO-CARRIER'));
+ assert(sample('switch').includes('disconnected'));renderRackFrame();
+ rackButton('at-s12');rackButton('plug');assert.equal(patchLab.port(),0);
+ rackButton('at-s2');rackButton('plug');rackButton('test');assert(pingOK()&&!patchLab.data().verified);
+ rackButton('unplug');rackButton('at-s16');rackButton('plug');
+ assert(!patchLab.data().verified);rackButton('test');
+ assert(patchLab.data().verified&&panel.innerHTML.includes('Exercise verified'));
+ assert(shellCommand('ping 10.20.0.15').includes('4 received'));
+ rackButton('break');assert(!carrier()&&!pingOK());assert(readout('switch').includes('open pair'));
+ rackButton('unplug');rackButton('at-s18');rackButton('plug');assert(!carrier());
+ rackButton('unplug');rackButton('replace');assert(!carrier());
+ rackButton('at-s18');rackButton('plug');rackButton('test');assert(patchLab.data().verified);
+ pc.clientWidth=364;pc.clientHeight=323;renderRackFrame();
+ rackButton('unplug');click('term');assert.equal(page,'term');assert(!patchLab.visible());
+ assert(shellCommand('ping 10.20.0.15').includes('100% loss'));
+ enter(cases[1].server);assert(carrier()&&pingOK());enter(host);assert(!carrier());
+ begin(0);assert(carrier());click('rack');rackButton('unplug');assert(carrier());click('tickets');
+ assert(!patchLab.visible());restoreLab();assert(!carrier());
+ click('rack');rackButton('free');winKey('Escape');assert(!patchLab.visible());assert(carrier());
+ const vc=cases.find(t=>t.kind==='vlan');enter(vc.server);begin(vc.index);
+ click('rack');rackButton('move');assert(carrier()&&!pingOK());assert.equal(patchLab.port(),18);
+ repaired=true;assert.equal(patchLab.port(),16);assert(pingOK());click('server');restoreLab();
+ console.log('PASS rack picking, hover, X-ray, focus, isolation, VLAN and cable repairs, blocked ports, CLI, per-host and ticket boundaries');
 }
 `,ctx);
 console.log(frames,'simulated frames without exceptions');
