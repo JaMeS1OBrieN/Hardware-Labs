@@ -1,4 +1,4 @@
-# Hardware Labs 8.4
+# Hardware Labs 8.5
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
@@ -52,6 +52,14 @@ Completed lesson checks, up to 300 results and shift scores use browser storage 
 ## Controls
 
 Drag to orbit or look, scroll to zoom, Shift-drag to pan. Inspect a part and choose **Part only** to view all sides. Hall uses WASD and F to turn. Click a server face to enter. The top right sliders change quality. Desktop is the priority. Touch controls remain available.
+
+## Linux and BMC practice
+
+Open **Checks → Startup trace**. The baseboard management controller (BMC) can run while the host is off. Try a shutdown from Power, inspect the trace, then isolate both feeds and compare. Restore feeds and start the host again. Startup is an instant simulation. The trace explains the stages and stops at the failure. Select the BMC chip or management jack to inspect it in 3D.
+
+In Linux enter `help`, use the arrow keys to recall commands, or choose a quick command. Try `free -h` for available memory and `systemctl status worker` to see what the service is doing. Compare `lsblk` with `df -h` to distinguish a visible disk from a mounted filesystem. The simulated shell uses a fixed list of commands and abbreviated output. In-band ipmitool commands need Linux. Use Checks if startup fails.
+
+**History** keeps 48 readings per server and compares each with the preceding measurement of the same kind. The newest is first. A ticket has its own temporary history. Browsing old readings cannot verify a repair. Repeat the requested check after the work and any mirror rebuild. A recorded handover retains that final reading. The 40-command recall buffer and measurement history reset when the page reloads. Enter `clear` to clear the display.
 
 ## Limits
 
