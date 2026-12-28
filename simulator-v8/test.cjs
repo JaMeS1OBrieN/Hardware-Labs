@@ -313,5 +313,65 @@ click('reset');click('powerToggle');click('experiment:0');assert.notEqual(page,'
 click('difficulty:Assessment');click('scenario:0');click('locate');const live=benchSnapshot();
 click('experiment:2');click('vary:A');click('judge:1');assert.notEqual(page,'experiment');assert.equal(benchSnapshot(),live);
 click('abandon');console.log('PASS four experiment views, eight checks, retries, transitions, fault isolation and assessment guard');
+{
+click('difficulty:Learn');
+function openFault(k){
+ click('scenario:'+cases.find(c=>c.kind===k).index);click('locate');step(28);
+ for(const key of ['asset','window','esd'])click('confirm:'+key);
+}
+for(const k of ['cpuBoot','bios','boot']){
+ openFault(k);click('startup');
+ assert(!booted()&&bmcOnline());assert(bootTrace().includes('STOP'));assert(!bootTrace().includes('Linux started'));
+ assert(shellCommand('ipmitool sensor').includes('unavailable'));assert.equal(journal().samples.length,0);
+ assert.equal(evidence.size,0);click('choose:'+incident.due);assert(!repaired);
+ for(const p of incident.required)click('probe:'+p);
+ click('choose:'+incident.due);assert(repaired&&!work.proof);
+ click('snapshots');assert(!work.proof);
+ if(k==='boot'){
+  assert.equal(journal().boot,2);assert(bootTrace().includes('Linux started'));
+  assert.equal(shellCommand('hostname'),active);assert(!work.proof);
+ }else assert(!booted());
+ click('fresh:post');assert(work.proof.includes(active));assert.equal(page,'diag');
+ click('snapshots');assert(content.innerHTML.includes(k==='boot'?'Earlier':'Unchanged'));
+ click('abandon');
+}
+openFault('worker');click('probe:free');const low=output;
+assert.equal(shellCommand('free -h'),low);assert.equal(shellCommand('systemctl status worker.service'),readout('process'));
+click('diag');assert.equal(currentProbe,'free');assert.equal(output,low);
+click('choose:service');click('snapshots');assert(!work.proof);
+shellCommand('history');shellCommand('help');shellCommand('top');assert(!work.proof);
+assert.notEqual(shellCommand('free -h'),low);assert(work.proof.includes('CLI'));
+click('snapshots');assert(content.innerHTML.includes('Earlier'));click('powerToggle');assert(!work.proof&&powerOff);
+assert.equal(hostStatus(),'Standby');
+const portStatus=()=>getScene('high',200).shift[groupOf.mgmt*4+3];
+assert.equal(portStatus(),0);click('startup');click('select:bmc');assert.equal(only,'bmc');click('startup');click('select:mgmt');assert.equal(only,'');
+assert(bootTrace().includes('waiting for start'));
+assert(shellCommand('free -h').includes('unavailable'));assert(sample('post').includes('Standby'));
+click('feeds');assert(!bmcOnline());assert.equal(portStatus(),2);assert(sample('log').includes('No standby'));assert(!work.proof);
+click('powerToggle');assert(powerOff);click('feeds');click('powerToggle');assert(booted());
+assert(sample('log').includes('Shutdown'));assert.equal(journal().boot,2);
+click('snapshots');assert(!work.proof);click('fresh:free');assert(work.proof.includes('boot 2'));
+click('abandon');
+openFault('mount');assert(shellCommand('findmnt /data0').includes('No mount'));
+assert(!shellCommand('lsblk').includes('/data0'));assert(!shellCommand('df -h').includes('/data0'));
+assert(!evidence.has('disk'));click('choose:mount');assert(!repaired);
+click('probe:disk');click('choose:mount');assert(shellCommand('findmnt /data0').includes('/dev/vd0'));
+assert(!work.proof);assert(shellCommand('df -h').includes('/data0'));assert(work.proof);
+click('abandon');
+openFault('rotor');click('probe:thermal');assert.equal(shellCommand('sensors'),output);
+assert.equal(shellCommand('ipmitool sensor'),output);assert(output.includes('Fan 3   0 RPM'));
+click('hall');click('server');click('term');assert(historyText.includes('ipmitool sensor'));
+shellCommand('<b>test</b>');click('term');assert(content.innerHTML.includes('&lt;b&gt;test'));
+const field={id:'cmd',value:'draft'};
+const arrow=key=>document.emit('keydown',{target:field,key,preventDefault:()=>{}});
+arrow('ArrowUp');assert.equal(field.value,'<b>test</b>');arrow('ArrowDown');assert.equal(field.value,'draft');
+shellCommand('clear');assert(!historyText);assert(shellCommand('history').includes('sensors'));
+const original=active;enter(cases.find(c=>c.server!==original).server);click('term');
+assert(!historyText.includes('ipmitool sensor'));enter(original);click('term');assert(historyText.includes('ipmitool sensor'));
+for(let i=0;i<55;i++)shellCommand('sensors');
+assert.equal(journal().cmds.length,40);assert.equal(journal().samples.length,48);click('abandon');
+click('term');assert(!historyText.includes('ipmitool sensor'));
+console.log('PASS startup stops, CLI and BMC parity, wrong actions, boot-specific proof, history limits, recall and isolation');
+}
 `,ctx);
 console.log(frames,'simulated frames without exceptions');
