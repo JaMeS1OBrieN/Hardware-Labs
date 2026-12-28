@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.4 · 2U server workshop</title>
+<title>Hardware Labs 8.5 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -154,6 +154,10 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 .lab1 button:only-child,.lab2 button:last-child{grid-column:span 2}
 .labBox progress{accent-color:var(--active);width:100%;height:8px}
 .labBox strong{font:600 13px var(--mono);color:#abf0e2}
+.snap{padding:10px 0;border-bottom:1px solid #334956}
+.snap summary{font-size:13px;color:#a6f6d5;cursor:pointer;line-height:1.55}
+.snap .console{margin:8px 0}
+#cmd:focus{outline:2px solid #66edc6}
 
 </style>
 </head>
@@ -175,7 +179,7 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.4</small></div>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.5</small></div>
   <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
@@ -936,6 +940,15 @@ function systemBoard(){
   registration('bmc',[16,11.6,-230],[28,4,28],ZERO,[-.5,1.2],[.4,1.18]);
   ic('bmc',16,9.9,-230,25,25,'BMC  2600');
   textAt('bmc',[16,12,-224],14,2,'HL  067',up,'#a8b7b3');
+  // BMC decoupling components, package index and inspection marks.
+  for(let n=0;n<8;n++){
+    smd('bmc',5.5+3*n,9.82,-245.6,2.1,1.15,n%3?'ceramic':'epoxy');
+    smd('bmc',5.5+3*n,9.82,-214.6,2.1,1.15);
+  }
+  for(const z of [-240,-220])for(const x of [6,26]){
+    block('bmc',[x,11.94,z],[2,.06,.17],'zinc');
+    block('bmc',[x,11.94,z],[.17,.06,2],'zinc');
+  }
   textAt(m,[16,9.96,-211],24,5,'BMC 1');
   for(let x of [38,-6]){ic(m,x,9.8,-232,9,15,'U8');can(m,x,9.8,-210)}
   const b='battery';registration(b,[-23,14,-282],[-23,9,25],ZERO,[.2,.95],[.34,1.18]);
@@ -1077,6 +1090,12 @@ function rj(id,x,y,z){
   block(id,[x,y+1,z-1.6],[13.2,8.3,.5],'void');
   block(id,[x,y-4.1,z-1.7],[6.2,3.13,.58],'void');
   seq(8,j=>block(id,[x+(j-3.5)*1.25,y+3.33,z-2],[.54,3.22,.55],'brass'));
+  // Jack contact separators, shield fingers and inset indicator surrounds.
+  for(let n=0;n<7;n++)block(id,[x+(n-3)*1.25,y+3.33,z-2.07],[.28,3.55,.65],'epoxy');
+  for(let f of [-1,1]){
+    block(id,[x+f*6.2,y-5.62,z-1.6],[3.75,2.65,.76],'epoxy',.28);
+    for(let n=0;n<3;n++)block(id,[x+f*8.48,y-3.6+n*3.6,z-.29],[1.2,2.4,.74],'bright',.16);
+  }
   for(let f of [-1,1])block(id,[x+f*6.2,y-5.62,z-1.74],[3.1,1.95,1.4],f===1?'signal':'#fcb748',.42);
 }
 function comms(){
@@ -1954,7 +1973,8 @@ function partState(id){
 }
 function readings(id){
   const out=[['State',partState(id)]],outOfService=powerOff||removed.has(id)||matches(id);
-  if(id==='bmc')out.push(['Management',!livePSU(0)&&!livePSU(1)?'No standby power':'Available'],['Events',onJob()?String(events.length):'0']);
+  if(id==='bmc')out.push(['Management',!livePSU(0)&&!livePSU(1)?'No standby power':'Available'],['Events',bmcOnline()?String(journal().events.length+Number(!!where())):'—']);
+  if(id==='mgmt')out.push(['Management',bmcOnline()?'Available':'No power']);
   if(id.startsWith('fan'))out.push(['Fan speed',rpm(+id.slice(3))+' RPM']);
   if(id.startsWith('psu')){
     const n=+id.slice(-1);
@@ -1974,13 +1994,13 @@ function togglePower(){
   if(powerOff&&assemblyBlock())return assemblyBlock();
   if(powerOff&&isolated)return 'Restore both feeds before starting.';
   if(powerOff&&!livePSU(0)&&!livePSU(1))return 'Fit a working power supply first.';
-  powerOff=!powerOff;
-  return note(powerOff?'Server shut down. Standby power is still present.':'Server online.');
+  powerOff=!powerOff;logTransition(powerOff?'Shutdown':'Power on',!powerOff);
+  return note(powerOff?'Server shut down. Standby power is still present.':hostStatus()+'.');
 }
 function feeds(){
   if(isolated&&assemblyBlock())return assemblyBlock();
   if(!powerOff)return 'Shut down the server before isolating its feeds.';
-  bench.ready=bench.tagged=false;isolated=!isolated;return note(isolated?'Both feeds are isolated.':'Both feeds restored. The server is still off.');
+  bench.ready=bench.tagged=false;isolated=!isolated;logTransition(isolated?'Feeds isolated':'Feeds restored');return note(isolated?'Both feeds are isolated.':'Both feeds restored. The server is still off.');
 }
 function operate(id,action){
   let part=parts[id];if(!part||fixed.has(id))return 'This part is for inspection only.';
@@ -2099,6 +2119,7 @@ function getScene(quality,dist){
     if(id.startsWith('psu')&&!hasAC(+id.slice(-1)))status=2;
     if(grip?.id===id&&grip.action)status=2;
     if(id==='nic'&&!carrier())status=2;
+    if(id==='mgmt'||id==='bmc')status=bmcOnline()?0:2;
     if(id==='cover'&&cover>.98)status=-1;
     if(!only&&id!=='mat')d=add(d,[0,0,-117*Math.pow(1-entry,2)]);
     shift.set([...d,status],4*i);
@@ -2167,7 +2188,7 @@ function rpm(i){return powerOff||removed.has('fan'+i)||matches('fan'+i)?0:temper
 function nicPresent(){return !bench.lever&&!['riser','missingNic'].includes(fault())&&!removed.has('riser')&&!removed.has('nic')}
 function carrier(){return nicPresent()&&!powerOff&&!['cord','disabled','switchDown'].includes(fault())}
 function pingOK(){return carrier()&&!['vlan','address','mask','duplicate'].includes(fault())}
-function booted(){return !powerOff&&!['boot','bios','cpuBoot'].includes(fault())}
+function booted(){return bmcOnline()&&!powerOff&&!['boot','bios','cpuBoot'].includes(fault())}
 const recoveryPending=()=>where()&&incident.kind==='media'&&repaired&&rebuild<100;
 const awaitingLock=i=>grip?.id==='drive'+i&&!!grip.action;
 const memberDown=i=>pathOpen(i)||awaitingLock(i)||removed.has('drive'+i)||matches('drive'+i)||failed('controller')||removed.has('raid')||failed('plane')&&i>=4||failed('path')&&[0,2].includes(i);
@@ -2178,7 +2199,7 @@ function readout(key){
  const k=fault(), t=temperatures(), ip=k==='address'?'10.30.0.14':'10.20.0.14',mask=k==='mask'?28:24,hot=k==='worker',busy=['busy','limit'].includes(k);
  const net=nicPresent()?'eno1   '+(k==='disabled'?'DOWN (admin)':carrier()?'UP, LOWER_UP':'UP, NO-CARRIER'):'eno1   device absent';
  switch(key){
- case 'log':return where()?(!repaired?incident.alarm:incident.alarm+'\nDisposition • '+actionsList[incident.due]):'No recent alerts';
+ case 'log':return eventLog();
  case 'power':return [0,1].map(i=>'PSU '+(i?'B':'A')+'   AC '+(hasAC(i)?'yes':'no')+'   DC '+watts(i)+' W').join('\n')+'\nRated 1,100 W each   •   CPU rail '+(powerOff?'off':k==='vrm'?'FAULT':'normal');
  case 'thermal':return 'Inlet '+t[0]+' °C    CPU 1 / 2   '+t[1]+' / '+t[2]+' °C\n'+Array.from({length:7},(_,i)=>'Fan '+(i+1)+'   '+rpm(i)+' RPM').join('\n');
  case 'memory':return 'Usable '+capacity()+' / 512 GiB\n'+['A','B'].map((a,b)=>a+'   '+Array.from({length:8},(_,i)=>{let id='ram'+(i+8*b);return i+1+(removed.has(id)||matches(id)||k==='mismatch'&&incident.component===id?'×':'✓')}).join(' ')).join('\n')+'\n'+({trend:'CE count 2 → 19 → 87',corrected:'CE 1   •   Retest passed',channel:'Channel diagnostic failed',mismatch:'Population invalid',bad:'Module test failed',loose:'Presence check failed'}[k]||'Inventory scan complete');
@@ -2196,48 +2217,148 @@ function readout(key){
  case 'usage':return 'CPU busy   '+(busy?'98%':'26%')+'   clock '+(k==='limit'?'1.2':'2.6')+' GHz\nPID    CPU%   COMMAND\n245    '+(busy?'96.2':'14.1')+'   '+(k==='busy'?'benchmark':'worker');
  case 'free':return '       total   used   available\nMem    '+capacity()+'Gi   '+(hot?capacity()-3:96)+'Gi   '+(hot?1:capacity()-105)+'Gi\nSwap   8Gi     '+(hot?7:0)+'Gi';
  case 'space':return 'Filesystem   Size   Use%   Mounted on\n/dev/sda2    100G   '+(k==='full'?'100':'38')+'%    /\n'+Array.from({length:4},(_,i)=>mirrorState(2*i)==='Unavailable'||i===0&&k==='mount'?'':'/dev/vd'+i+'     1.7T   31%    /data'+i).filter(Boolean).join('\n');
- case 'process':return 'worker.service   '+(k==='worker'?'active • RSS increasing +32 GiB/h':k==='full'?'failed • /var/log full':k==='mount'?'waiting for /data0':'active • steady');
+ case 'process':return 'worker.service   '+(k==='worker'?'active • RSS increasing +32 GiB/h':k==='full'?'failed • /var/log full':k==='mount'||mirrorState(0)==='Unavailable'?'waiting for /data0':'active • steady');
  case 'kernel':return k==='machine'?'mce: [Hardware Error] CPU 0 bank 4 repeated':k==='worker'?'Memory pressure • worker':k==='full'?'write failed • ENOSPC':k==='bad'?'EDAC MC0 uncorrected error':k==='missingNic'?'PCIe link training failed':'Boot complete • no new kernel errors';
  }
 }
 let output='',historyText='',currentProbe='log';
+const records=new Map();
+function journal(){
+ const fresh=()=>({boot:1,events:[],samples:[],cmds:[],screen:'',serial:0});
+ if(where())return work.journal??=fresh();
+ if(!records.has(active))records.set(active,fresh());
+ return records.get(active);
+}
+function bmcOnline(){return livePSU(0)||livePSU(1)}
+function hostStatus(){return !bmcOnline()?'No standby power':powerOff?'Standby':booted()?'Linux online':'Boot stopped'}
+function bootTrace(){
+ if(!bmcOnline())return 'No standby power. Management is offline.';
+ const lines=['01  BMC        Ready on standby power'];
+ if(powerOff)return lines.concat('02  Host       Off • waiting for start').join('\n');
+ const stages=[
+  ['Firmware',failed('bios')?'STOP • integrity check failed':'Image accepted'],
+  ['CPU',failed('cpuBoot')?'STOP • CPU 2 init':'Two sockets initialised'],
+  ['Memory',capacity()+' GiB usable'+(capacity()<512?' • inventory warning':'')],
+  ['POST','Completed hardware checks'],
+  ['UEFI',failed('boot')?'STOP • no boot entry':'Linux boot entry selected'],
+  ['Kernel','Linux started'],
+  ['Worker',readout('process').split('   ')[1]]
+ ];
+ for(const [name,value] of stages){
+  lines.push(pad(lines.length+1)+'  '+name.padEnd(11)+value);
+  if(value.startsWith('STOP'))break;
+ }
+ return lines.join('\n');
+}
+function logTransition(text,start=false){
+ const j=journal();
+ if(start)j.boot++;
+ output='';
+ if(where())work.proof='';
+ j.events.unshift('B'+j.boot+'  '+text+' • '+hostStatus());
+ j.events.length=Math.min(16,j.events.length);
+}
+function eventLog(){
+ const j=journal();
+ return [where()?'Opening alert • '+incident.alarm:'',...j.events,where()&&repaired?'Disposition • '+actionsList[incident.due]:''].filter(Boolean).join('\n')||'No recent alerts';
+}
 function sample(key,os=false){
- currentProbe=key;
- if(key!=='switch'&&(isolated||(!livePSU(0)&&!livePSU(1))))return 'No standby power. Restore power to use diagnostics.';
+ if(!Object.hasOwn(probes,key))return 'Unknown check.';
+ if(key!=='switch'&&!bmcOnline())return 'No standby power. Restore power to use diagnostics.';
  if((os||linuxOnly.includes(key))&&!booted())return 'Linux unavailable. Check management and POST.';
  if(powerOff&&!['log','power','firm','post','switch'].includes(key))return 'Standby. Start the server for live measurements.';
  let value=readout(key);
+ const j=journal();
+ const row={key,value,seq:++j.serial,boot:j.boot,source:os?'CLI':key==='switch'?'Switch':linuxOnly.includes(key)?'OS':'BMC'};
+ j.samples.unshift(row);j.samples.length=Math.min(j.samples.length,48);
  if(where()){
   if(!repaired){if(!evidence.has(key))note('Checked '+probes[key]);evidence.add(key)}
-  else if(key===incident.post&&!powerOff&&!removed.size&&!grip&&!lead&&!recoveryPending()){work.proof=value;note('Rechecked '+probes[key])}
+  else if(key===incident.post&&!powerOff&&!removed.size&&!assemblyBlock()&&!recoveryPending()&&
+   (booted()||['dispatch','watch'].includes(incident.due))){
+   work.proof=active+' · '+stamp(row)+' · '+probes[key]+'\n'+value;note('Rechecked '+probes[key]);
+  }
  }
  return value;
 }
-const commandMap={'top':'usage','free -h':'free','df -h':'space','ip addr':'addr','ip a':'addr','ip link':'link','ip neigh':'arp','ip route':'route','ping 10.20.0.15':'ping','ping 10.40.0.9':'remote','getent hosts peer.lab':'name','dmesg':'kernel','sensors':'thermal','lspci':'pci','systemctl status worker':'process','lsblk':'disk','lscpu':'usage','hostname':'host'};
+function stamp(r){return '#'+r.seq+' · boot '+r.boot+' · '+r.source}
+function snapshotLog(){
+ const rows=journal().samples;
+ const head=actions(button('diag','Checks'),button('term','Linux'),button('tickets','Ticket'))+
+ '<p>'+active+' · newest first. These are stored readings. Only a fresh check can verify a change.</p>';
+ if(!rows.length)return head+'<p>No measurements yet.</p>';
+ return head+rows.map((r,i)=>{
+  const prior=rows.slice(i+1).find(x=>x.key===r.key);
+  return '<details class="snap" '+(i===0?'open':'')+'><summary>'+probes[r.key]+' · '+stamp(r)+'</summary><pre class="console">'+safe(r.value)+'</pre>'+
+  (prior?prior.value===r.value?'<p>Unchanged since #'+prior.seq+'</p>':'<b>Earlier · '+stamp(prior)+'</b><pre class="console">'+safe(prior.value)+'</pre>':'')+
+  button('fresh:'+r.key,'Measure again','','wide')+'</details>';
+ }).join('');
+}
+const commandGroups=[
+ ['Host and boot',{'hostname':'host','lscpu':'cpu','dmesg':'kernel','journalctl -k -b':'kernel','systemctl status worker':'process','journalctl -u worker':'workerLog'}],
+ ['Load and storage',{'top':'usage','free -h':'free','df -h':'space','lsblk':'volumes','findmnt /data0':'mount0','ps aux':'usage'}],
+ ['Hardware',{'sensors':'thermal','lspci':'pci','ipmitool sensor':'thermal','ipmitool sel list':'log','ipmitool dcmi power reading':'power','dmidecode -t memory':'memory'}],
+ ['Network',{'ip addr':'addr','ip a':'addr','ip link':'link','ip neigh':'arp','ip route':'route','ping 10.20.0.15':'ping','ping 10.40.0.9':'remote','getent hosts peer.lab':'name','ethtool eno1':'link'}]
+];
+const commandMap=Object.assign({},...commandGroups.map(g=>g[1]));
+let recall=0,draft='';
 function shellCommand(raw){
- let cmd=raw.trim().replace(/\s+/g,' ').replace('ping -c 4 ','ping '),key=Object.hasOwn(commandMap,cmd)?commandMap[cmd]:null,result;
- if(cmd==='clear'){historyText='';return}
- if(cmd==='help')result=Object.keys(commandMap).join('\n');
- else if(!booted())result='Linux unavailable. Use management diagnostics.';
+ const j=journal(),typed=raw.trim().replace(/\s+/g,' ').slice(0,120);
+ if(!typed)return;
+ recall=0;draft='';
+ const cmd=typed.replace(/^ping -c 4 /,'ping ').replace(/^systemctl status worker\.service$/,'systemctl status worker');
+ const key=Object.hasOwn(commandMap,cmd)?commandMap[cmd]:null;
+ j.cmds.push(typed);if(j.cmds.length>40)j.cmds.shift();
+ if(cmd==='clear'){historyText=j.screen='';return}
+ let result;
+ if(cmd==='help')result=commandGroups.map(([name,group])=>name+'\n'+Object.keys(group).join('  ·  ')).join('\n\n')+'\n\nhistory · clear · ↑ ↓ recall';
+ else if(cmd==='history')result=j.cmds.map((s,i)=>pad(i+1)+'  '+s).join('\n');
+ else if(!booted())result='Linux unavailable. Check the BMC startup trace.';
  else if(!key)result='Unsupported in the simulator. Enter help.';
  else if(key==='host')result=active;
- else if(cmd==='lscpu')result='Architecture   x86_64\nSocket(s)   2\nCPU MHz   '+(failed('limit')?'1200':'2600');
- else if(cmd==='lsblk')result='sda    100G   disk\n'+Array.from({length:4},(_,i)=>mirrorState(2*i)==='Unavailable'?'':'vd'+i+'   1.7T   disk   '+(failed('mount')&&!i?'':'/data'+i)).join('\n');
+ else if(key==='cpu')result='Architecture   x86_64\nSocket(s)   2\nCPU MHz   '+(failed('limit')?'1200':'2600');
+ else if(key==='volumes')result='sda    100G   disk\n└─sda2 100G   part   /\n'+Array.from({length:4},(_,i)=>mirrorState(2*i)==='Unavailable'?'':'vd'+i+'   1.7T   disk   '+(failed('mount')&&!i?'':'/data'+i)).filter(Boolean).join('\n');
+ else if(key==='mount0')result=failed('mount')||mirrorState(0)==='Unavailable'?'No mount at /data0':'/data0   /dev/vd0';
+ else if(key==='workerLog')result='Boot '+j.boot+' • '+sample('process',true);
  else result=sample(key,true);
- historyText=('$ '+cmd+'\n'+result+'\n\n'+historyText).slice(0,4800);
+ historyText=j.screen=('$ '+typed+'   [boot '+j.boot+']\n'+result+'\n\n'+j.screen).slice(0,6400);
+ return result;
 }
+document.addEventListener('keydown',e=>{
+ if(e.target?.id!=='cmd'||!['ArrowUp','ArrowDown'].includes(e.key))return;
+ e.preventDefault();
+ const cmds=journal().cmds;
+ if(!recall)draft=e.target.value;
+ recall=Math.max(0,Math.min(cmds.length,recall+(e.key==='ArrowUp'?1:-1)));
+ e.target.value=recall?cmds[cmds.length-recall]:draft;
+});
 function commandRun(cmd){
  shellCommand(cmd);syncUI();const el=$('cmd');if(el)el.focus();
 }
 document.addEventListener('submit',e=>{if(e.target.id==='consoleForm'){e.preventDefault();commandRun($('cmd').value)}});
 function diagnostics(){
- const tabs=actions(button('diag','Checks','',page==='diag'?'on':''),button('term','Linux','',page==='term'?'on':''),button('tickets','Tickets','work'));
- const info='<div class="small">'+active+'   /   '+(booted()?'Linux online':powerOff?'Standby':'Boot stopped')+'   •   Simulated</div>';
- if(page==='term')return tabs+info+'<form id="consoleForm"><input id="cmd" aria-label="Simulated Linux command" placeholder="Type help or a command" autocomplete="off" maxlength="120"><button class="primary">Run</button></form><pre class="console">'+safe(historyText||'Type help to see the available commands.\nNo commands run on your computer.')+'</pre><h3>Quick commands</h3>'+Object.keys(commandMap).map((cmd,i)=>button('cmd:'+i,cmd,'','chip')).join('');
- return tabs+info+'<div class="mini"><b>Management controller</b><span>'+(!livePSU(0)&&!livePSU(1)?'Offline':'Standby available')+'</span></div>'+
- button('map','Thermal view','show','wide')+(output?'<h3>'+probes[currentProbe]+'</h3><pre class="console">'+safe(output)+'</pre>'+button('probe:'+currentProbe,'Refresh reading','reset','wide'):'<p>Choose a reading. The log shows past events. Compare them with current measurements.</p>')+
+ const tabs=actions(button('diag','Checks','',page==='diag'?'on':''),button('term','Linux','',page==='term'?'on':''),button('snapshots','History'),button('tickets','Tickets','work'));
+ const j=journal();
+ const info='<div class="small">'+active+'   /   '+hostStatus()+' · Boot '+j.boot+' · Simulated</div>'+
+ (where()&&work.proof?'<p class="ok">Verification saved · '+probes[incident.post]+'</p>':'');
+ if(page==='term'){
+  historyText=j.screen;
+  return tabs+info+'<form id="consoleForm"><input id="cmd" aria-label="Simulated Linux command" placeholder="Type help or a command" autocomplete="off" spellcheck="false" maxlength="120"><button class="primary">Run</button></form><pre class="console" aria-live="polite">'+safe(j.screen||'Use ↑ and ↓ to recall commands.\nResults are abbreviated. Nothing runs on your PC.')+'</pre>'+
+  (level==='Learn'&&booted()?'<p class="small">Try df -h for space, lsblk for disks and free -h for RAM. Compare a reading before and after a change in History.</p>':'')+
+  commandGroups.map(([name,group])=>'<h3>'+name+'</h3>'+Object.keys(group).map(cmd=>button('cmd:'+Object.keys(commandMap).indexOf(cmd),cmd,'','chip')).join('')).join('');
+ }
+ return tabs+info+'<div class="mini"><b>Management controller</b><span>'+(bmcOnline()?'Available':'Offline')+'</span></div>'+
+ actions(button('startup','Startup trace'),button('map','Thermal view','show'))+
+ (output?'<h3>'+probes[currentProbe]+' · last check</h3><pre class="console">'+safe(output)+'</pre>'+button('probe:'+currentProbe,'Refresh reading','reset','wide'):'<p>Check past events against current readings. The BMC can respond on standby even when Linux is down.</p>')+
  [['Hardware & boot','log post power thermal memory disk pci firm'],['Network','link switch addr arp ping route remote name'],['Operating system','usage free space process kernel']].map(([label,keys])=>'<h3>'+label+'</h3><div class="grid">'+keys.split(' ').map(k=>button('probe:'+k,(where()&&evidence.has(k)?'✓ ':'')+probes[k],'',output&&currentProbe===k?'on':'')).join('')+'</div>').join('')+
  (incident?button('tickets','Review ticket','work','wide'):'');
+}
+function startupPanel(){
+ return actions(button('diag','Checks'),button('term','Linux'),button('snapshots','History'))+
+ '<h3>'+active+' · '+hostStatus()+'</h3><pre class="console">'+safe(bootTrace())+'</pre>'+
+ '<p>The BMC watches the server using standby power. POST tests hardware before firmware selects the boot entry. Linux starts services after loading its kernel.</p>'+
+ actions(button('probe:post','Run self-test check'),button('probe:firm','Read firmware'))+
+ '<h3>Locate on the model</h3>'+actions(button('select:bmc','BMC chip'),button('select:mgmt','Management jack'))+
+ button('power','Power & feeds','power','wide');
 }
 function sensorMap(){
  const t=temperatures();
@@ -2324,7 +2445,7 @@ function chooseResponse(id){
    let msg=actionsList[id]+' did not address this evidence.';
    cost(msg,10);note(msg);syncUI(false);return toast(level==='Assessment'?'Response rejected. Review the readings.':msg);
  }
- markAction(actionsList[id]);work.response=actionsList[id];repaired=true;output='';changePage('tickets');
+ markAction(actionsList[id]);work.response=actionsList[id];repaired=true;logTransition(work.response,id==='boot');output='';changePage('tickets');
 }
 function afterPhysical(id,action,changed){
  if(!where()||!changed)return;
@@ -2341,7 +2462,7 @@ function afterPhysical(id,action,changed){
  }
  if(missing().length)cost('Changed hardware without a complete diagnosis.',25);
  repaired=true;work.response=(action==='seat'?'Reseated ':'Replaced ')+byName(id);
- note(work.response);
+ note(work.response);logTransition(work.response);
 }
 function finish(){
  if(!where())return toast('Open the assigned server.');
@@ -2576,6 +2697,7 @@ function studyPanel(top){
   experiment:['Practice · '+practicals[trial][0],practicals[trial][1],experimentPanel],
   map:["Live readings","Thermal view",sensorMap],
   tickets:[incident?'Ticket '+pad(incident.index+1)+' · '+work.level:review?'After action':'Operations',incident?'Investigation':review?'Debrief':'Fault tickets',ticketView],
+  snapshots:['R26 • last 48 readings','Measurement history',snapshotLog],startup:['R26 • BMC','Startup trace',startupPanel],
   diag:['R26 • simulated BMC','Diagnostics',diagnostics],term:['R26 • simulated shell','Linux console',diagnostics],
   response:['Incident response','Select action',responseView],
   progress:['Local history','My progress',progressPanel],learn:['Hardware Labs 8','Learning path',coursePanel],
@@ -2594,7 +2716,7 @@ function trainAction(a,id){
  }
  if(trialAction(a,id))return true;
  switch(a){
- case 'diag':case 'term':if(scene==='hall')enter(active);changePage(a);break;
+ case 'startup':case 'snapshots':case 'diag':case 'term':recall=0;if(scene==='hall')enter(active);changePage(a);break;
  case 'learn':case 'progress':case 'dictionary':case 'response':changePage(a);break;
  case 'lesson':goLesson(id);break;
  case 'answer':if(answer===-1){
@@ -2619,8 +2741,8 @@ function trainAction(a,id){
  case 'review':if(incident){toast('Finish this attempt before opening a past debrief.');break}review=progress.results[+id];changePage('tickets');break;
  case 'map':
   if(powerOff)return toast('Start the server for live readings.');
-  output=sample('thermal');setView('compute');coverTarget=1;changePage('map');break;
- case 'probe':output=sample(id);syncUI();break;
+  currentProbe='thermal';output=sample('thermal');setView('compute');coverTarget=1;changePage('map');break;
+ case 'fresh':case 'probe':currentProbe=id;output=sample(id);changePage('diag');break;
  case 'cmd':commandRun(Object.keys(commandMap)[Number(id)]);break;
  case 'reason':work.reason=id;syncUI(false);break;
  case 'confirm':confirmStep(id);break;
@@ -2665,7 +2787,7 @@ function storagePanel(){
 }
 function advance(){
  if(!recoveryPending()||powerOff||removed.size||grip||lead)return toast('Reinstall all parts and power up the affected server before rebuilding.');
- rebuild=Math.min(100,rebuild+50);note('Mirror copy • '+rebuild+'%');output='';syncUI(false);
+ rebuild=Math.min(100,rebuild+50);note('Mirror copy • '+rebuild+'%');logTransition('Mirror copy '+rebuild+'%');output='';syncUI(false);
  toast(rebuild<100?'Protect the surviving member.':'Copy complete. Recheck drive diagnostics.');
 }
 
@@ -3413,6 +3535,7 @@ function describe(top){
   let related='';
 
   if(id==='raid'||id.startsWith('drive'))info+=button('storage','RAID pairs','parts','wide');
+  if(id==='bmc'||id==='mgmt')info+=button('startup','Back to startup trace','','wide');
   if(id==='nic')info+=button('select:riser','Inspect riser cage','','wide');
   if(id==='riser')info+=button('select:nic','Inspect network adapter','','wide');
   if(id==='sink0')info+=button('select:pipe','Inspect copper pipes','','wide');
@@ -3449,20 +3572,20 @@ function panel(top){
     let list=[['all','Whole server'],['top','Top down'],['front','Drive bays'],['rear','Rear ports'],['compute','CPU & RAM'],['cooling','Copper cooler'],['voltage','Voltage regulator'],['io','Rear assembly'],['fan','Fan bank'],['exploded','Exploded view']];
     showPanel('Camera presets','Views','<div class="grid">'+list.map(([k,a])=>button('preset:'+k,a,'',mode===k?'on':'')).join('')+'</div><p>Exploded view separates the parts visually. The server state stays the same.</p>'+button('select:ram0','Inspect a DIMM','parts','wide'),top);
   }else if(page==='power'){
-    const state=isolated?'Isolated':powerOff?'Standby':'Online';
+    const state=isolated?'Isolated':hostStatus();
     showPanel('Simulation   /   '+state,'Power & feeds',
       (where()&&!work.esd?prepare():'')+
       actions(button('powerToggle',powerOff?'Start server':'Shut down','power',!isolated?'primary':''))+
       actions(button('feeds',isolated?'Restore both feeds':'Isolate both feeds','','',powerOff?'':'disabled'))+
       (selected?button('resume','Back to '+byName(selected),'','wide'):'')+
-      benchReturn()+powerBalance()+
+      button('startup','Startup trace','','wide')+benchReturn()+powerBalance()+
       '<p>The open model is a cutaway. For this simulated internal repair, confirm the asset and maintenance window, shut down and isolate both feeds. The global feed control isolates both inputs. For individual PSU service, disconnect the selected supply’s lead in Parts. Restore both feeds and start the server after reassembly.</p>'+
       (lead?resumeLead():'')+(grip?resumeHandle():'')+
       (clipBlock()?'<div class="event">'+clipBlock()+'</div>'+[...new Set([...pendingSeat,...Object.keys(unlocked).filter(k=>unlocked[k])])].map(k=>button('select:'+k,byName(k)+' · Socket','','wide')).join(''):'')+
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.4','Controls & display',
+    showPanel('Hardware Labs   /   8.5','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -3474,11 +3597,11 @@ function panel(top){
 function syncUI(top=true){
   const hall=scene==='hall',details=!!page;
   $('app').classList.toggle('expanded',details);$('server').setAttribute('aria-pressed',String(!hall));$('hall').setAttribute('aria-pressed',String(hall));
-  $('learnNav').classList.toggle('on',['learn','lesson','flow','progress','experiment'].includes(page));$('diagNav').classList.toggle('on',['diag','term'].includes(page));
+  $('learnNav').classList.toggle('on',['learn','lesson','flow','progress','experiment'].includes(page));$('diagNav').classList.toggle('on',['diag','term','snapshots','startup'].includes(page));
   $('job').classList.toggle('on',page==='tickets');$('gear').classList.toggle('on',page==='settings');
   $('job').querySelector('i').hidden=!incident;
   $('location').textContent=hall?hallLabel():only?byName(only):active;
-  $('status').textContent=page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':incident&&incident.server===active&&!repaired?'Fault':'Online';
+  $('status').textContent=page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':!booted()?'Boot stopped':incident&&incident.server===active&&!repaired?'Fault':'Online';
   $('status').classList.toggle('warn',!hall&&(powerOff||!!(incident&&incident.server===active&&!repaired)));
   $('joystick').hidden=!hall||!(touchDevice||innerWidth<=900);
   $('aim').hidden=!hall;$('zoom').hidden=hall;$('hover').hidden=true;
@@ -3521,7 +3644,7 @@ function run(action){
     case 'close':page='';break;
     case 'hall':walk();return;
     case 'server':if(scene==='hall')enter(active);else resetCamera();return;
-    case 'select':selectPart(id,(id==='socket'&&!removed.has('cpu0'))||(id==='dimmSlot'&&!removed.has('ram0'))||id.startsWith('cpu')&&!removed.has('sink'+id.slice(3)));return;
+    case 'select':selectPart(id,(page==='startup'&&id==='bmc')||(id==='socket'&&!removed.has('cpu0'))||(id==='dimmSlot'&&!removed.has('ram0'))||id.startsWith('cpu')&&!removed.has('sink'+id.slice(3)));return;
     case 'spin':spinOn=!spinOn;break;
     case 'solo':selectPart(selected,!only);return;
     case 'refocus':selectPart(selected,!!only);return;
