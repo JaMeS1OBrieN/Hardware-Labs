@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.5 · 2U server workshop</title>
+<title>Hardware Labs 8.6 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -158,6 +158,45 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 .snap summary{font-size:13px;color:#a6f6d5;cursor:pointer;line-height:1.55}
 .snap .console{margin:8px 0}
 #cmd:focus{outline:2px solid #66edc6}
+/* Rack workspace */
+#patch{display:flex;flex:1;min-height:0}
+#patchStage{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:radial-gradient(ellipse at 50% 43%,#213c53,#0d1a26 70%,#09131d)}
+#patchHead,#patchModes,.patchLine,.patchPair,.patchHeading,.routeBox{display:flex;align-items:center;gap:8px}
+#patchHead,.patchHeading,.patchLine{justify-content:space-between}
+#patchHead{padding:14px 20px;flex-wrap:wrap}
+#patchName,.patchMeta,#patchTip,.patchLegend,.patchResult,.patchLine,#patchHelp{font:12px/1.5 var(--mono)}
+#patchName{color:#d8e6f4}
+#patchModes button,.patchHeading button{min-height:34px;padding:6px 11px;font-size:12px}
+#patchWindow{position:relative;min-height:0;flex:1;overflow:hidden}
+#patchCanvas{position:absolute;width:100%;height:100%;inset:0;touch-action:none;cursor:grab}
+#patchTip{position:absolute;pointer-events:none;z-index:1;max-width:95%;white-space:pre-line;background:#06131ff7;padding:11px 15px;border:1px solid #406881;border-radius:8px;color:#c0dbef;box-shadow:0 6px 20px #0006}
+#patchTip:first-line{color:var(--active);font-weight:bold}
+#patchZoom{position:absolute;bottom:8px;right:12px;display:grid;gap:4px}
+#patchZoom button{min-width:40px;padding:0;font:20px var(--mono);background:#102131de}
+#patchHelp{padding:10px 20px 18px;color:#a6bbce}
+#patchPanel{padding:20px clamp(14px,1.4vw,25px);width:clamp(355px,29vw,430px);overflow:auto;background:var(--panel);border-left:1px solid var(--line);scrollbar-width:thin}
+.patchOver{font:600 11px var(--mono);letter-spacing:1.6px;text-transform:uppercase;color:var(--active);margin-bottom:8px}
+.patchMeta{margin:6px 0 15px;color:#bbcfdf}
+.routeBox{padding:9px 10px;border:1px solid #324a60;background:#0b1520;gap:5px;border-radius:8px;margin-bottom:8px;flex-wrap:wrap;color:#94adc2}
+.routeBox button{border:0;background:none;color:#b1ebfa;padding:2px;min-height:26px;font:600 12px var(--mono)}
+.patchHeading{margin:13px 0 9px;border-top:1px solid #314256;padding-top:14px}
+.patchGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.patchGrid button{min-width:0;font:600 13px var(--mono);min-height:33px;padding:4px;border-radius:5px;color:#a1b5c7;background:#091620}
+.patchGrid .used{background:#304a62;color:#e4f4ff}
+.patchGrid .client{color:#ffd591;background:#563d1d;border-color:#976832}
+.patchGrid .on{outline:2px solid #63f4d0;outline-offset:-1px}
+.patchLegend{margin:9px 0 15px;font-size:11px;color:#a7bacb}
+.patchLine{border-top:1px solid #314256;padding:13px 0}
+.patchPair button{flex:1;padding:7px;min-height:38px}
+.patchResult{margin:10px 0 15px;white-space:pre-wrap;color:#ffd299}
+.patchResult:not(:empty){border-left:2px solid #ecbd75;padding:4px 9px;background:#1a2934}
+#patchPanel p{font-size:13px;line-height:1.4;margin:8px 0 12px}
+#patchPanel button:hover,#patchModes button:hover{border-color:var(--active)}
+@media(max-width:1180px){header .right span{display:none}header nav button{padding-inline:10px}}
+@media(max-width:880px){#patchName{display:none}#patchHead{justify-content:center;padding:7px 4px}#patchModes{gap:4px}#patchModes button{padding:6px 8px}#patchPanel{width:326px}#patchHelp{font-size:10px}}
+@media(max-width:710px) and (orientation:portrait){#patch{flex-direction:column}#patchPanel{width:100%;height:50%;border:0;border-top:1px solid var(--line);padding-top:12px}#patchHelp{display:none}#patchZoom{right:4px}#patchZoom button{min-width:32px;min-height:35px}}
+@media(max-width:590px){header nav button svg{display:none}header nav button{padding:6px 7px}header .right button,header #gear{width:31px;padding:4px}}
+@media(max-width:350px){header nav button{padding:4px}header .right button,header #gear{width:28px}#patchPanel{padding-inline:10px}}
 
 </style>
 </head>
@@ -172,17 +211,29 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 3v6h6 M3.3 8.8A9 9 0 1 1 4.5 17"/></symbol>
 <symbol id="i-cover" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5Zm0 5 9 5 9-5M3 13v4l9 5 9-5v-4"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
-<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h3m5 0h10"/><circle cx="13" cy="7" r="2.3"/><circle cx="8.5" cy="17" r="2.3"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h3m5 0h10"/><circle cx="13" cy="7" r="2.3"/><circle cx="8.6" cy="17" r="2.3"/></symbol>
 <symbol id="i-focus" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="4"/></symbol>
 <symbol id="i-show" viewBox="0 0 24 24"><path d="M3 12c5-9 13-9 18 0-5 9-13 9-18 0Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
 <symbol id="i-turn" viewBox="0 0 24 24"><path d="M20 20v-8a7 7 0 0 0-14 0v5m-4-4 4 5 4-5"/></symbol>
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.5</small></div>
-  <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button></nav>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.6</small></div>
+  <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button><button id="rackNav" data-action="rack" aria-pressed="false"><svg><use href="#i-views"/></svg>Rack</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
+<section id="patch" hidden aria-label="Rack patching">
+  <div id="patchStage">
+    <div id="patchHead"><strong id="patchName"></strong><div id="patchModes"></div></div>
+    <div id="patchWindow">
+      <canvas id="patchCanvas" aria-label="Interactive patch bay. Select a port or cable. The inspector also has numbered port buttons."></canvas>
+      <div id="patchTip" hidden></div>
+      <div id="patchZoom"><button data-action="rackDo:in" aria-label="Zoom into rack">+</button><button data-action="rackDo:out" aria-label="Zoom out of rack">−</button></div>
+    </div>
+    <div id="patchHelp">Drag to orbit · Scroll or pinch to zoom · Drag when zoomed to pan · Esc to leave</div>
+  </div>
+  <div id="patchPanel" role="region" aria-label="Port details and practice"></div>
+</section>
 <main id="workspace">
   <div id="stage">
     <canvas id="view" aria-label="3D server. Drag to orbit, pinch to zoom or use Parts."></canvas>
@@ -2186,8 +2237,8 @@ function temperatures(){
 }
 function rpm(i){return powerOff||removed.has('fan'+i)||matches('fan'+i)?0:temperatures()[1]>80||temperatures()[2]>80?15800:12400}
 function nicPresent(){return !bench.lever&&!['riser','missingNic'].includes(fault())&&!removed.has('riser')&&!removed.has('nic')}
-function carrier(){return nicPresent()&&!powerOff&&!['cord','disabled','switchDown'].includes(fault())}
-function pingOK(){return carrier()&&!['vlan','address','mask','duplicate'].includes(fault())}
+function carrier(){return patchLab.wired()&&nicPresent()&&!powerOff&&!['cord','disabled','switchDown'].includes(fault())}
+function pingOK(){return carrier()&&patchLab.vlan(patchLab.port())===20&&!['vlan','address','mask','duplicate'].includes(fault())}
 function booted(){return bmcOnline()&&!powerOff&&!['boot','bios','cpuBoot'].includes(fault())}
 const recoveryPending=()=>where()&&incident.kind==='media'&&repaired&&rebuild<100;
 const awaitingLock=i=>grip?.id==='drive'+i&&!!grip.action;
@@ -2210,7 +2261,7 @@ function readout(key){
  case 'link':return net+'\nSpeed   '+(carrier()?'10 Gb/s':'—')+'   CRC errors 0';
  case 'addr':return nicPresent()?net+'\ninet '+ip+'/'+mask+'   brd '+(k==='mask'?'10.20.0.15':ip.slice(0,-2)+'255')+'\nAssigned 10.20.0.14/24':net;
  case 'arp':return !nicPresent()?'No data interface': '10.20.0.15 '+(pingOK()?'dev eno1 lladdr 02:00:00:20:00:15 REACHABLE':k==='address'||k==='mask'?'no neighbour entry':'dev eno1 INCOMPLETE');
- case 'switch':return 'S1/'+(where()&&incident.kind==='vlan'&&repaired?16:18)+'   access VLAN '+(k==='vlan'?30:20)+'   '+(k==='switchDown'?'policy disabled':carrier()?'up':'no carrier')+'\nPeer S1/12   VLAN 20\nApproved spare S1/16   VLAN 20\n'+(k==='cord'?'Lead test • open pair':k==='duplicate'?'IP conflict • 10.20.0.14 seen at two MACs':'Lead test • pass');
+ case 'switch':if(!where())return patchLab.switchReading();return 'S1/'+(where()&&incident.kind==='vlan'&&repaired?16:18)+'   access VLAN '+(k==='vlan'?30:20)+'   '+(k==='switchDown'?'policy disabled':carrier()?'up':'no carrier')+'\nPeer S1/12   VLAN 20\nApproved spare S1/16   VLAN 20\n'+(k==='cord'?'Lead test • open pair':k==='duplicate'?'IP conflict • 10.20.0.14 seen at two MACs':'Lead test • pass');
  case 'ping':case 'remote':return (key==='ping'?'10.20.0.15':'10.40.0.9')+'   4 sent   '+(pingOK()&&!(key==='remote'&&k==='gateway')?'4 received • 0% loss':'0 received • 100% loss');
  case 'route':return !nicPresent()?'No data interface routes':(k==='gateway'?'':'default via '+ip.slice(0,-2)+'1 dev eno1\n')+ip.slice(0,-2)+'0/'+mask+' dev eno1 scope link';
  case 'name':return k==='resolver'?'Temporary failure in name resolution • no resolver':pingOK()?'10.20.0.15   peer.lab':'Resolver unreachable';
@@ -3442,6 +3493,357 @@ function paintTrial(data){
 </script>
 <script>
 'use strict';
+// Each free-exploration host has its own small wiring exercise. A ticket owns a
+// separate read-only topology, so practice cannot change the assessment score.
+const patchLab=(()=>{
+ const labs=new Map(),fixedRuns=[
+  [1,1,'Office 01','#579cf9'],[2,3,'Office 02','#579cf9'],[3,5,'Office 03','#579cf9'],
+  [4,7,'Office 04','#579cf9'],[5,9,'AP 01','#b9d1e4'],[6,12,'Peer · 10.20.0.15','#8bafff'],
+  [9,21,'Camera 01','#c69bff'],[10,23,'Camera 02','#c69bff'],[12,24,'Storage 01','#58caba']
+ ];
+ const fresh=()=>({port:18,exercise:'free',bad:false,result:'',verified:false});
+ function data(){
+  if(where())return {...fresh(),port:incident.kind==='vlan'&&repaired?16:18,bad:failed('cord')};
+  if(!labs.has(active))labs.set(active,fresh());
+  return labs.get(active);
+ }
+ const port=()=>data().port;
+ function vlan(n){
+  if(!n)return 0;
+  if(n===18&&(data().exercise==='move'||where()&&incident.kind==='vlan'))return 30;
+  return n===14||n===21||n===23?30:20;
+ }
+ const wired=()=>!!port()&&!data().bad;
+ const runs=()=>[...fixedRuns,[7,port(),active+' · eno1','#ffbc51']];
+ const runFor=id=>runs().find(r=>id==='p'+r[0]||r[1]&&id==='s'+r[1]||id==='host'&&r[0]===7||id==='peer'&&r[0]===6);
+ const info=id=>{
+  const r=runFor(id),n=Number(id.slice(1)),sw=id[0]==='s',p=sw?n:r?.[1];
+  const name=sw?'Switch S1 / '+pad(n):id[0]==='p'&&id!=='peer'?'Panel A / '+pad(n):id==='host'?active+' · eno1':'Peer · eno1';
+  const live=r&&(r[0]!==7||carrier());
+  const via=r?'A'+pad(r[0]):'';
+  const path=r?[r[2],via,p?'S1/'+pad(p):'Loose plug']:[name,'Empty'];
+  return {r,name,p,live,path,desc:r?path.join('  →  '):'Unpatched socket',meta:(p?'Access VLAN '+vlan(p):'No switch connection')+(r?'  ·  '+(live?'Link up':'Link down'):'')};
+ };
+ function switchReading(){
+  const d=data(),p=d.port;
+  return (p?'S1/'+p+'   access VLAN '+vlan(p)+'   '+(carrier()?'up':'no carrier'):'A07   switch end disconnected')+
+   '\nPeer S1/12   VLAN 20\nS1/16   VLAN 20   '+(p===16?'connected':'approved spare')+
+   (d.bad?'\nLead test • open pair':'');
+ }
+ let opened=false,focus='host',msg='',view;
+ const visible=()=>opened;
+ function show(){
+  if(scene==='hall')enter(active);
+  resetInputs();page='';syncUI();opened=true;focus='host';msg='';
+  $('workspace').hidden=$('toolbar').hidden=true;$('patch').hidden=false;
+  $('server').setAttribute('aria-pressed','false');$('rackNav').setAttribute('aria-pressed','true');
+  view??=makePatchView($('patchCanvas'),{runs,info,runFor,select,port});
+  view.reset();refresh(true);
+ }
+ function close(){
+  opened=false;view?.stop();$('patch').hidden=true;$('workspace').hidden=$('toolbar').hidden=false;
+  $('rackNav').setAttribute('aria-pressed','false');syncUI();
+ }
+ function select(id){focus=id;msg='';refresh(true)}
+ function changed(message){
+  const d=data();d.result='';d.verified=false;msg=message;
+  logTransition(message);historyText='';refresh(true);
+ }
+ function act(id){
+  if(!opened)return;
+  const d=data(),i=info(focus);msg='';
+  if(['xray','trace','in','out','reset','zoom'].includes(id)){view.control(id,focus);refresh();return}
+  if(id.startsWith('at-'))return select(id.slice(3));
+  if(id==='test'){
+   const res=sample('ping',true);
+   if(!where()){
+    d.result='Last ping · '+res;
+    d.verified=booted()&&pingOK()&&(d.exercise==='move'?d.port===16:d.exercise==='break'?d.port===18&&!d.bad:true);
+   }else msg=res;
+   refresh();$('patchPanel').querySelector('.patchResult')?.scrollIntoView?.({block:'nearest'});return;
+  }
+  if(incident){msg='Patching is locked during tickets. Use the ticket’s authorised actions.';refresh();return}
+  if(['free','move','break'].includes(id)){
+   labs.set(active,{...fresh(),exercise:id,bad:id==='break'});focus='host';
+   return changed(id==='free'?'Original wiring restored.':'Practice fault loaded. Test the link and ping the peer.');
+  }
+  if(id==='unplug'&&i.r?.[0]===7&&d.port){
+   const old=d.port;d.port=0;focus='p7';return changed('Disconnected A07 from S1/'+pad(old)+'. Select an empty switch port.');
+  }
+  if(id==='replace'&&!d.port&&i.r?.[0]===7){
+   d.bad=false;return changed('New Cat6A lead fitted at A07. Connect the switch end.');
+  }
+  if(id==='plug'&&!d.port&&focus[0]==='s'&&!i.r&&i.p>=1&&i.p<=24){
+   d.port=i.p;return changed('Connected A07 to S1/'+pad(d.port)+'. Run a fresh ping.');
+  }
+  msg='That port is unavailable. Only the amber A07 lead can be moved.';refresh();
+ }
+ function refresh(top=false){
+  const d=data(),i=info(focus),mine=i.r?.[0]===7,locked=!!incident;
+  const b=(id,label,cls='',attrs='')=>button('rackDo:'+id,label,'',cls,attrs);
+  const target=d.exercise==='move'?16:18;
+  $('patchName').textContent=active+'   /   Ethernet';
+  $('patchModes').innerHTML=b('trace','Isolate',view.trace?'on':'','aria-pressed="'+view.trace+'"')+b('xray','X-ray · X',view.xray?'on':'','aria-pressed="'+view.xray+'"')+b('zoom','Focus')+b('reset','Fit');
+  let action='';
+  if(locked)action='<p class="small">Read-only during tickets. Use Tickets to carry out authorised work.</p>';
+  else if(d.port&&mine)action=b('unplug','Unplug switch end','wide');
+  else if(!d.port&&mine)action=b('replace','Replace loose lead','wide');
+  else if(!d.port&&!i.r&&focus[0]==='s')action=b('plug','Connect A07 to S1/'+pad(i.p),'primary wide');
+  else action='<p class="small">'+(d.port?'Only the amber lead is editable.':'Choose an empty switch port for A07.')+'</p>';
+  const route=i.r?i.path.map((part,k)=>{
+   const destination=[mine?'host':i.r[0]===6?'peer':'','p'+i.r[0],i.p?'s'+i.p:''][k];
+   return destination?b('at-'+destination,safe(part)):'<span>'+safe(part)+'</span>';
+  }).join('<span>›</span>'):'Empty RJ45 socket';
+  const grid=Array.from({length:24},(_,j)=>{
+   const n=j+1,id='s'+n,a=info(id),label='S1/'+pad(n)+' · '+a.meta+' · '+a.desc;
+   return b('at-'+id,pad(n),(a.r?'used ':'')+(a.r?.[0]===7?'client ':'')+(focus===id?'on':''),'title="'+safe(label)+'" aria-label="'+safe(label)+'" aria-pressed="'+(focus===id)+'"');
+  }).join('');
+  const goal=d.exercise==='move'?'The peer is in VLAN 20. Move A07 to the approved spare S1/16 and verify with ping.':d.exercise==='break'?'Check the lead, fit a replacement, reconnect to S1/18 and verify with ping.':'Select a port or cable. Follow the amber path from eno1 through A07 to switch S1.';
+  const hint=!booted()?'Return to Server and restore the host before testing.':!nicPresent()?'The network adapter is unavailable.':!d.port?'The switch end is loose. Choose an empty port below Switch S1.':d.bad?'Cable tester · open pair.':vlan(d.port)!==20?'The physical link is up. Different VLANs separate these local peers.':d.exercise!=='free'&&target!==d.port?'This exercise requires S1/'+target+'.':'';
+  $('patchPanel').innerHTML='<div class="patchOver">Port inspector</div><h2>'+safe(i.name)+'</h2><div class="patchMeta">RJ45 · '+i.meta+'</div>'+
+   '<div class="routeBox">'+route+'</div>'+
+   action+'<div class="patchHeading"><b>Switch S1</b>'+b('at-host','Find eno1')+'</div><div class="patchGrid">'+grid+'</div>'+
+   '<div class="patchLegend">Filled = occupied &nbsp; · &nbsp; Amber = A07</div>'+
+   '<div class="patchLine"><b>eno1</b> <span class="'+(carrier()?'ok':'warn')+'">'+(carrier()?'10 Gb/s · link up':'Link down')+'</span><span>Peer · VLAN 20</span></div>'+
+   '<div class="patchPair">'+b('test','Ping peer','primary')+button('term','Linux console')+'</div>'+
+   '<div aria-live="polite" class="patchResult">'+safe([msg,d.result,!locked?hint:'',!locked&&d.exercise!=='free'&&d.verified&&booted()&&pingOK()?'✓ Exercise verified':''].filter(Boolean).join('\n'))+'</div>'+
+   (locked?button('tickets','Return to ticket','','wide'):'<div class="patchOver">Practice</div><p>'+goal+'</p><div class="patchPair">'+b('move','VLAN fault',d.exercise==='move'?'on':'')+b('break','Broken lead',d.exercise==='break'?'on':'')+'</div>'+b('free','Restore original wiring','wide'));
+  if(top)$('patchPanel').scrollTop=0;
+  view.draw(focus);
+ }
+ return {show,close,visible,act,data,wired,port,vlan,switchReading,info,refresh};
+})();
+
+</script>
+<script>
+'use strict';
+// Perspective projection of the rack bay. Coordinates are local to the front rail.
+// Rear trunks are visible in X-ray. Socket and cable picking share the projection.
+function makePatchView(cv,api){
+ const g=cv.getContext('2d'),tip=$('patchTip'),fingers=new Map();
+ let yaw,pitch,scale,dx,dy,xray,trace,W=cv.clientWidth,H=cv.clientHeight,unit,selected='host',hover='',hits=[],lines=[],drag,frame;
+ const limits=(v,a,b)=>Math.max(a,Math.min(v,b));
+ const pos=id=>{
+  const n=+id.slice(1);
+  if(id[0]==='p'&&id!=='peer')return [-165+(n-1)*35,-134,4];
+  if(id[0]==='s')return [-165+Math.floor((n-1)/2)*35,-54+(n%2?0:26),4];
+  return [58,id==='host'?145:56,4];
+ };
+ function project([x,y,z]){
+  const X=x*Math.cos(yaw)+z*Math.sin(yaw),Z=z*Math.cos(yaw)-x*Math.sin(yaw);
+  const Y=y*Math.cos(pitch)+Z*Math.sin(pitch),depth=Z*Math.cos(pitch)-y*Math.sin(pitch);
+  const k=unit*1050/(1050-depth);
+  return [W/2+dx+X*k,H/2+dy+Y*k,k];
+ }
+ function path(points){
+  g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
+ }
+ function poly(coords,fill,edge,width=1){
+  path(coords.map(project));g.closePath();
+  if(fill){g.fillStyle=fill;g.fill()}
+  if(edge){g.lineWidth=width;g.strokeStyle=edge;g.stroke()}
+ }
+ function face(x,y,w,h,z,c,line,lw){
+  poly([[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],c,line,lw);
+ }
+ function box(x,y,w,h,z,depth,front,side,top,line){
+  const bd=z-depth,rx=yaw>=0?x+w:x,ry=pitch>=0?y:y+h;
+  poly([[rx,y,bd],[rx,y+h,bd],[rx,y+h,z],[rx,y,z]],side,line);
+  poly([[x,ry,bd],[x+w,ry,bd],[x+w,ry,z],[x,ry,z]],top,line);
+  face(x,y,w,h,z,front,line);
+ }
+ function label(t,x,y,size,color='#e5edf5',align='left',z=3){
+  let [u,v,k]=project([x,y,z]),[a,b]=project([x+1,y,z]);
+  g.save();g.translate(u,v);g.rotate(Math.atan2(b-v,a-u));g.scale(Math.cos(yaw),1);
+  g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.font='600 '+Math.max(3,k*size)+'px "DejaVu Sans Mono", monospace';g.fillText(t,0,0);g.restore();
+ }
+ function socket(id){
+  const [x,y,z]=pos(id),a=api.info(id),isSwitch=id[0]==='s';
+  const chosen=selected===id||a.r&&a.r[0]===api.runFor(selected)?.[0];
+  const lit=hover===id||chosen;
+  const col=hover===id?'#fff':lit?'#64f5d2':'#637888';
+  if(lit){g.shadowColor=col;g.shadowBlur=12}
+  face(x-13,y-9.5,26,19,1,'#111a22',col,lit?2:1);g.shadowBlur=0;
+  face(x-10.5,y-7,21,12,2,'#01070b');face(x-5,y+4,10,3,2,'#01070b');
+  for(let i=0;i<8;i++)face(x-8+i*2.15,y-6,1.1,4,3,'#ecb95c');
+  if(id[0]!=='p'||id==='peer'){
+   g.shadowColor='#65ffc6';g.shadowBlur=a.live?7:0;
+   face(x-11.6,y-8.8,4,2.4,3,a.live?'#62ffb5':'#3e5052');g.shadowBlur=0;
+  }
+  if(isSwitch||id[0]==='p'&&id!=='peer')label(id.slice(1).padStart(2,'0'),x,y+(isSwitch&&!(+id.slice(1)%2)?15:-15),8,lit?'#81ffe3':'#d7e5ef','center');
+  const [u,v,k]=project([x,y,z]);hits.push({u,v,rx:Math.max(7,14*k*Math.cos(yaw)),ry:Math.max(6,11*k),id});
+ }
+ function plug([x,y],c){
+  box(x-9,y-6,18,12,13,10,c,'#253c52','#cbdbe8','#0c1a2688');
+  box(x-6,y-4.5,12,9,21,8,c,c,c);
+  for(let i=0;i<3;i++)face(x-6,y-4.5+i*2,12,.55,21,'#0017294a');
+ }
+ function rack(){
+  for(const s of [-1,1]){
+   let x=s<0?-277:239;
+   box(x,-211,38,422,-5,114,xray?'#366c9340':'#24394c','#122331','#38536b','#43607b');
+   for(let j=0;j<25;j++)face(x+14,-199+j*16.3,9,8,-3,'#020a11','#42586a');
+  }
+  for(const y of [-211,194])box(-239,y,478,16,-6,114,'#1b2c3d','#122331','#344b60','#384e62');
+  const devices=[[-167,65,'PANEL A','CAT 6A'],[-83,84,'S1','10G BASE-T'],[18,71,'PEER','10.20.0.15'],[106,76,active,'10.20.0.14']];
+  devices.forEach(([y,h,t,desc],i)=>{
+   const metal=i>1;
+   let grad=g.createLinearGradient(0,project([0,y,0])[1],0,project([0,y+h,0])[1]);
+   grad.addColorStop(0,metal?'#b9ccdc':'#33485c');grad.addColorStop(1,metal?'#627d92':'#142230');
+   box(-237,y,474,h,0,metal?110:52,xray?'#153b5938':grad,xray?'#0c3f5b22':'#10202c',xray?'#25476533':'#435769',xray?'#558cba':'#52697c');
+   for(const x of [-228,228])for(const yy of [y+10,y+h-10]){
+    const [u,v,k]=project([x,yy,2]);g.beginPath();g.arc(u,v,k*3.4,0,Math.PI*2);g.fillStyle='#8495a4';g.fill();
+    face(x-2,yy-.6,4,1.2,3,'#1b2a34');
+   }
+   if(metal){
+    for(let j=0;j<2;j++){
+     let x=112+j*54;
+     face(x,y+7,49,h-14,1,'#314555','#142533');
+     for(let k=0;k<8;k++)for(let q=0;q<7;q++)face(x+4+k*5.4,y+12+q*4,3.4,2.4,2,'#091520');
+     face(x+13,y+43,22,10,2,'#15222d');face(x+37,y+45,5,3,2,i===2||livePSU(j)?'#7affb8':'#555');
+    }
+    for(let j=0;j<14;j++)face(-85+j*6.5,y+14,3.4,42,1,'#223b4b');
+    face(28,y+9,60,54,1,'#253b4a','#526a7c');
+    label('NET 1',58,y+17,7,'#ddeaf4','center');label('eno1',58,y+55,6.6,'#a8cadd','center');
+    if(i===3)desc=failed('address')?'10.30.0.14':desc;
+   }
+   const col=metal&&!xray?'#112732':'#f0f7ff';
+   label(t,-218,y+h/2-6,metal?11:7.2,col);label(desc,-218,y+h/2+7,metal?9:6,col);
+  });
+  for(let n=1;n<=12;n++)socket('p'+n);
+  for(let n=1;n<=24;n++)socket('s'+n);
+  socket('peer');socket('host');
+ }
+ function cable(points,c,id,highlight,dashed=false){
+  const coords=points.map(project),w=Math.max(2,unit*(highlight?7:5.7));
+  const curve=()=>{
+   g.beginPath();g.moveTo(...coords[0].slice(0,2));
+   for(let i=1;i<coords.length-1;i++){
+    const [x,y]=coords[i],[u,v]=coords[i+1];g.quadraticCurveTo(x,y,(x+u)/2,(y+v)/2);
+   }
+   g.lineTo(...coords.at(-1).slice(0,2));
+  };
+  g.save();g.lineCap='round';g.lineJoin='round';
+  if(highlight){g.shadowColor='#58f5e1';g.shadowBlur=6}
+  curve();g.strokeStyle=highlight?'#88ffe3':'#04101bbd';g.lineWidth=w+(highlight?3:1.6);g.stroke();
+  g.shadowBlur=0;g.strokeStyle='#142337';g.lineWidth=w+.7;g.stroke();
+  g.strokeStyle=c;g.lineWidth=w;g.stroke();
+  g.save();g.translate(w*.08,w*.24);g.strokeStyle='#08152e40';g.lineWidth=w*.50;g.stroke();g.restore();
+  if(dashed)g.setLineDash([6,9]);g.translate(-w*.16,-w*.23);curve();g.lineWidth=w*.24;g.strokeStyle=dashed?'#f3ffff':'#ffffff65';g.stroke();g.restore();
+  lines.push({coords,id});
+ }
+ function render(){
+  const ratio=Math.min(2,window.devicePixelRatio||1);
+  W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;
+  if(cv.width!==Math.round(W*ratio)||cv.height!==Math.round(H*ratio)){
+   cv.width=Math.round(W*ratio);cv.height=Math.round(H*ratio);
+  }
+  g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,W,H);unit=Math.min(W/665,H/505)*scale;
+  hits=[];lines=[];rack();
+  const pick=api.runFor(selected)?.[0];
+  for(const [a,s,name,c] of api.runs().sort((a,b)=>Number(a[0]===pick)-Number(b[0]===pick))){
+   const id='p'+a,lit=a===pick,src=pos(id),dst=s?pos('s'+s):[156,15,37];
+   const [x,y]=src,[xx,yy]=dst;
+   if(trace&&pick&&!lit){
+    g.globalAlpha=.38;plug(src,c);if(s)plug(dst,c);
+    if(a===7||a===6)plug(pos(a===7?'host':'peer'),c);
+    g.globalAlpha=1;continue;
+   }
+   if(xray&&(a===7||a===6)){
+    const dest=pos(a===7?'host':'peer'),side=a===7?231:216;
+    cable([[x,y,1],[x,y,-90],[side,y,-90],[side,dest[1],-90],[side,dest[1],23],[58,dest[1],23]],c,id,lit,true);
+    plug(dest,c);
+   }else if(a===7||a===6){
+    const dest=pos(a===7?'host':'peer');plug(dest,c);
+    face(250,dest[1]-7,22,18,0,'#000911','#4f677e');
+    cable([[58,dest[1],20],[64,dest[1],48],[93,dest[1]+24,61],[247,dest[1]+25,46],[263,dest[1]+15,8],[261,dest[1],0]],c,id,lit);
+   }
+   plug(src,c);if(s)plug(dst,c);
+   const slack=52+9*(a%4);
+   cable([[x,y,20],[x,y+6,slack],[x+5,y+20,slack+9],[(x+xx)/2+7,yy-3,slack+12],[xx+6,yy+1,slack],[xx,yy,s?20:37]],c,id,lit);
+   if(!s){box(xx-8,yy-4,17,10,39,9,c,'#374f5d','#ecfdff');label('A07',xx+10,yy,8,'#ffc85e','left',40)}
+  }
+ }
+ function hit(u,v){
+  let best=Infinity,found='';
+  for(const h of hits){
+   const d=((u-h.u)/h.rx)**2+((v-h.v)/h.ry)**2;
+   if(d<best&&d<1.38){best=d;found=h.id}
+  }
+  if(found)return found;
+  best=Math.max(7,unit*6);
+  for(const {coords,id} of lines)for(let i=1;i<coords.length;i++){
+   const [x,y]=coords[i-1],a=coords[i][0]-x,b=coords[i][1]-y;
+   const t=limits(((u-x)*a+(v-y)*b)/(a*a+b*b||1),0,1),d=Math.hypot(u-x-a*t,v-y-b*t);
+   if(d<best){best=d;found=id}
+  }
+  return found;
+ }
+ function hide(){hover='';tip.hidden=true;cv.style.cursor='grab'}
+ function stop(){fingers.clear();drag=null;hide();if(frame)window.cancelAnimationFrame(frame);frame=0}
+ function reset(){stop();yaw=-.21;pitch=.135;dx=dy=0;scale=1;xray=trace=false}
+ function zoom(factor,u=W/2,v=H/2){
+  let n=limits(scale*factor,.72,5),r=n/scale;
+  dx=(dx+W/2-u)*r+u-W/2;dy=(dy+H/2-v)*r+v-H/2;scale=n;
+ }
+ function draw(id=selected){
+  selected=id;dx=limits(dx,-W*.44*scale,W*.44*scale);dy=limits(dy,-H*.44*scale,H*.44*scale);
+  if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()});
+ }
+ function control(k,id){
+  hide();
+  if(k==='reset'){yaw=-.21;pitch=.135;dx=dy=0;scale=1}
+  if(k==='xray')xray=!xray;
+  if(k==='trace')trace=!trace;
+  if(k==='in'||k==='out')zoom(k==='in'?1.3:1/1.3);
+  if(k==='zoom'){
+   dx=dy=0;scale=2.25;unit=Math.min(W/665,H/505)*scale;
+   let [u,v]=project(pos(id));dx=W/2-u;dy=H/2-v;
+  }
+  draw(id);
+ }
+ const point=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+ const gap=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])||1};
+ cv.addEventListener('pointerdown',e=>{
+  if(e.button===2)e.preventDefault();
+  cv.setPointerCapture(e.pointerId);hide();const [x,y]=point(e);fingers.set(e.pointerId,[x,y]);
+  drag={x,y,pan:e.shiftKey||e.button!==0||scale>1.3,moved:fingers.size>1,dist:fingers.size===2?gap():0};
+ });
+ cv.addEventListener('pointermove',e=>{
+  const [u,v]=point(e);
+  if(!drag&&fingers.size)return;
+  if(drag&&fingers.has(e.pointerId)){
+   fingers.set(e.pointerId,[u,v]);
+   if(fingers.size>1){let d=gap();zoom(d/(drag.dist||d));drag.dist=d;drag.moved=true}
+   else{
+    const x=u-drag.x,y=v-drag.y;if(!drag.moved&&Math.hypot(x,y)<4)return;
+    drag.moved=true;
+    if(drag.pan){dx+=x;dy+=y}else{yaw=limits(yaw+x*.006,-.91,.91);pitch=limits(pitch-y*.005,-.46,.52)}
+   }
+   drag.x=u;drag.y=v;draw();return;
+  }
+  if(e.pointerType==='touch')return;
+  const id=hit(u,v);
+  if(id!==hover){
+   hide();hover=id;draw();
+   if(id){const a=api.info(id);tip.textContent=a.name+'\n'+a.desc+'\n'+a.meta;tip.hidden=false;cv.style.cursor='pointer'}
+  }
+  if(id){tip.style.left=Math.max(4,Math.min(W-tip.offsetWidth-5,u+16))+'px';tip.style.top=Math.max(4,v+tip.offsetHeight+24>H?v-tip.offsetHeight-12:v+15)+'px'}
+ });
+ cv.addEventListener('pointerup',e=>{
+  if(drag&&!drag.moved){const id=hit(...point(e));if(id)api.select(id)}
+  fingers.delete(e.pointerId);drag=null;hide();draw();
+ });
+ cv.addEventListener('pointercancel',()=>{stop();draw()});cv.addEventListener('pointerleave',()=>{hide();draw()});
+ cv.addEventListener('contextmenu',e=>e.preventDefault());
+ cv.addEventListener('wheel',e=>{e.preventDefault();hide();zoom(Math.exp(-limits(e.deltaY,-150,150)*.002),...point(e));draw()},{passive:false});
+ window.addEventListener('resize',()=>{if(!$('patch').hidden){dx=dy=0;scale=1;draw()}});
+ reset();return {reset,draw,stop,control,get trace(){return trace},get xray(){return xray}};
+}
+
+</script>
+<script>
+'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),drawer=$('drawer'),content=$('content');
 const touchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let quality=touchDevice||innerWidth<=800?'eco':'high',engine=null;
@@ -3585,7 +3987,7 @@ function panel(top){
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.5','Controls & display',
+    showPanel('Hardware Labs   /   8.6','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -3630,6 +4032,9 @@ function walk(){
 }
 function run(action){
   const [a,id]=action.split(':');
+  if(a==='rackDo')return patchLab.act(id);
+  if(a==='rack')return patchLab.visible()?patchLab.close():patchLab.show();
+  if(patchLab.visible()){patchLab.close();if(a==='server')return}
   $('message').hidden=true;
   if(rail){rail=null;dirty=true;$('hint').textContent='Click a server to open it'}
   if(benchAction(a,id)||handleAction(a,id)||dimmAction(a,id)||trainAction(a,id))return;
@@ -3773,6 +4178,12 @@ for(let name of ['pointerup','pointercancel','lostpointercapture'])$('joystick')
 });
 window.addEventListener('keydown',e=>{
   if(['INPUT','TEXTAREA'].includes(e.target?.tagName))return;
+  if(patchLab.visible()){
+    if(e.code==='Escape')patchLab.close();
+    if(e.code==='KeyX'&&!e.repeat)patchLab.act('xray');
+    if(e.code==='Equal'||e.code==='Minus')patchLab.act(e.code==='Equal'?'in':'out');
+    return;
+  }
   keys[e.code]=true;
   if(e.code==='Escape'){
     if(!$('classic').hidden)run('backClassic');
@@ -3790,7 +4201,7 @@ canvas.addEventListener('webglcontextrestored',()=>{engine=makeRenderer(canvas,t
 function tick(t){
   requestAnimationFrame(tick);
   const dt=lastTick?Math.min(.18,(t-lastTick)/1000):.017;lastTick=t;
-  if(!engine||document.hidden||!$('classic').hidden)return;
+  if(patchLab.visible()||!engine||document.hidden||!$('classic').hidden)return;
   const w=canvas.clientWidth,h=canvas.clientHeight;
   if(!w||!h)return;
   if(w!==wide||h!==tall){
