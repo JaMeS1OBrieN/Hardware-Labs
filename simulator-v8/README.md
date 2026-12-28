@@ -1,4 +1,4 @@
-# Hardware Labs 8.5
+# Hardware Labs 8.6
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
@@ -11,6 +11,18 @@ Download **index.html** from this folder, then open the downloaded file in a des
 3. Choose **Tickets → Learn → Cooling** and start a case. Open the assigned server. Read current measurements and history in **Checks**. Return to **Tickets** to match the asset and confirm authorisation and ESD controls.
 4. Use **Parts** for service or **Other actions & escalation** for software, facilities and network decisions. For internal work the exercise requires shutdown and feed isolation through **Power**. Reassemble and restore power after service. For a failed mirror member, complete both simulated copy stages in **RAID pairs**.
 5. Repeat a relevant measurement after the change. Choose the supporting finding, write a handover and review the result. For a handover to another team, document the remaining condition.
+
+## Rack practice in V8.6
+
+Choose **Rack** in the top navigation. From the hall this opens the last server you inspected. Hover to preview a route or select a socket or cable to pin it. The numbered controls provide a second way to pick a switch port. Each exercise represents a separate training bay associated with one server. Only the amber A07 lead is editable. Other routes provide context. The panel is passive. The link readout refers to the Ethernet path through it.
+
+- Try **Isolate** and **X-ray** (X) together. The dashed run shows how the server connects to the back of panel A07. Click a route endpoint, then **Focus**. Drag to orbit, scroll or pinch to zoom, and drag while zoomed to pan. **Fit** restores the view. Esc returns to the server.
+- **VLAN fault** puts S1/18 in VLAN 30. Select **Ping peer**. The cable has carrier, yet the peer in VLAN 20 is unreachable. Choose **Unplug switch end**, select 16, connect A07, and ping again. An alternative VLAN 20 port can restore reachability but does not satisfy this exercise's approved destination.
+- **Broken lead** simulates an open pair. Unplug the switch end, replace the loose lead, reconnect at 18, then ping. Choosing **Restore original wiring** resets the selected practice bay.
+- Confirm the result in **Linux console** with `ethtool eno1`, `ip neigh` and `ping 10.20.0.15`. The NIC, switch record, simulated terminal and rack read the same link state. Keep the simulated host powered on and its NIC installed.
+- Wiring is kept per server for the session. Ticket topology is separate. During a ticket, use the ticket workflow to make authorised changes. The rack can display that ticket's original or repaired path.
+
+The bay uses perspective projection on a canvas with limited orbit and schematic cable paths. It depicts the selected network interfaces, with two local server endpoints and the remaining devices represented by labels. It does not model cable collision, automatic discovery, packet timing or real hardware. Verification uses the simulated link, expected port, address and VLAN state.
 
 ## Experiments and evidence checks
 
