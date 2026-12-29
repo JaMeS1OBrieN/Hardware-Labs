@@ -714,3 +714,108 @@ vm.runInContext(`
  console.log('PASS 13 network callouts, 19 clean paths, repair order, layered readings, CLI, scope, stale proof, escalation, scoring, review and retry');
 }
 `,ctx);
+vm.runInContext(`
+{
+ for(const mesh of ['dimmFingers','socketSprings']){
+  const strips=hardware.filter(o=>o.mesh===mesh);
+  assert.equal(strips.length,16);
+  assert.equal(meshes[mesh].indices.length,144*2*2*6);
+  assert.equal(pack(strips)[mesh].length,16*24);
+  assert(!pack(strips,false,null,true)[mesh]);
+  const vertices=meshes[mesh].vertices;
+  for(let i=2;i<vertices.length;i+=8)assert(Math.abs(vertices[i]*133-6.8)>1.3);
+ }
+ console.log('PASS 16 keyed DIMMs, 144 contacts per face, socket clearance and simplified buffers');
+ // This elective work order uses the real ticket sandbox, live inventory and socket controls.
+ const visible=id=>{
+  assert(!drawer.hidden&&content.innerHTML.includes('data-action="'+id+'"'),'Missing '+id+' on '+page);
+  click(id);
+ };
+ const startJob=()=>{
+  click('library');assert(content.innerHTML.includes('data-action="dimmJob"'));
+  click('dimmJob');assert.equal(level,'Learn');assert.equal(incident.kind,'bad');
+  assert(work.dimmJob&&!work.dimmJob.drained&&!work.dimmJob.post&&!work.dimmJob.inventory);
+  click('hall');step();assert.equal(scene,'hall');click('tickets');visible('locate');step(35);
+  assert(where()&&active===incident.server);assert.equal(capacity(),480);assert.equal(coverTarget,0);
+  click('select:'+incident.component);assert.equal(coverTarget,0);assert.equal(page,'tickets');
+  click('preset:exploded');assert.equal(coverTarget,0);
+  return incident.component;
+ };
+ const prepJob=wrong=>{
+  if(wrong){
+   click('dimmDrain');assert(!work.dimmJob.drained);
+   click('lid');assert.equal(coverTarget,0,'live work order must block opening the lid');
+  }
+  visible('confirm:asset');visible('probe:log');
+  if(wrong){click('confirm:window');click('confirm:esd')}
+  if(wrong){click('dimmDrain');assert(!work.dimmJob.drained)}
+  visible('probe:memory');assert(output.includes('480 / 512'));
+  if(!wrong){visible('confirm:window');visible('confirm:esd')}
+  assert(content.innerHTML.includes('data-action="dimmDrain"'));
+  if(wrong){click('powerToggle');assert(!powerOff)}
+  visible('dimmDrain');assert(work.dimmJob.drained);assert(readout('process').includes('drained'));
+  visible('powerToggle');assert(powerOff);visible('feeds');assert(isolated);
+  const preInspection=currentScore();
+  visible('parts');visible('select:drive0');assert.equal(selected,'drive0');visible('tickets');
+  visible('lid');step(50);assert.equal(coverTarget,1);assert.equal(currentScore(),preInspection);
+  assert.equal((dimmLayout().match(/data-action="select:ram/g)||[]).length,16);
+ };
+ const clearJob=()=>{
+  click('stop');click('abandon');assert(!incident&&!work&&!repaired);
+ };
+ const handover=()=>{
+  click('reason:'+(firstCorrect.has(incident.kind)?0:1));
+  work.text='Confirmed failed module. Replacement fitted, POST passed, 512 GiB available.';
+  click('finish');
+ };
+ const count=progress.results.length;
+ for(const first of ['post','memory','retry']){
+  const wrong=first==='retry',id=startJob(),job=work.dimmJob;
+  prepJob(wrong);
+  if(wrong){
+   const other=id==='ram0'?'ram1':'ram0';
+   click('select:'+other);step(24);openEnds();click('remove');
+   assert(!removed.size&&!repaired);assert(!unlocked[other]);
+  }
+  if(page!=='tickets')click('tickets');
+  visible('select:'+id);step(28);visible('latch:0');visible('latch:1');step(14);visible('remove');step(26);
+  assert(removed.has(id));
+  click('hall');click('server');step(35);assert(removed.has(id)&&isolated&&work.dimmJob.drained);assert.equal(coverTarget,1);
+  visible('select:'+id);visible('align:1');visible('replace');step(23);
+  visible('latch:1');visible('latch:0');step(14);visible('checkSeat');assert(!assemblyBlock());
+  visible('tickets');
+  if(wrong){click('feeds');assert(isolated,'open lid must block AC restoration')}
+  visible('lid');step(55);assert.equal(coverTarget,0);visible('feeds');
+  assert(!isolated&&powerOff);visible('powerToggle');assert(booted()&&repaired&&!work.proof);
+  assert.equal(capacity(),512);assert(!job.post&&!job.inventory);
+  if(first!=='post')visible('diag');visible('probe:'+(wrong?'memory':first));
+  assert((wrong||first==='memory')?job.inventory&&!job.post:job.post&&!job.inventory);
+  if(wrong){
+   handover();assert(incident,'inventory alone cannot close');
+   click('probe:post');assert(job.post&&job.inventory&&work.proof);
+   click('powerToggle');assert(powerOff&&!job.post&&!job.inventory&&!work.proof);
+   click('powerToggle');assert(booted());click('probe:post');
+   handover();assert(incident,'the previous boot cannot prove current capacity');
+  }
+  visible('probe:'+(first==='memory'?'post':'memory'));assert(job.inventory&&job.post&&work.proof);
+  if(page!=='tickets')visible('tickets');assert(content.innerHTML.includes('data-action="finish"'));handover();
+  assert(!incident&&review.status==='Resolved');assert(wrong?review.score<100:review.score===100);
+  assert(review.initial.some(r=>r.key==='memory'&&r.value.includes('480 / 512')));
+  assert(review.proof.includes('512 / 512')&&review.proof.includes('PASS'));
+  assert(review.dimmLog.at(-1).includes('Workload restored')&&content.innerHTML.includes('DIMM service record'));
+  if(first==='post'){
+   const retry=review.id;visible('dimmRetry:'+retry);
+   assert.equal(incident.index,retry);assert(!work.dimmJob.drained&&!work.proof);clearJob();
+  }
+ }
+ assert.equal(progress.results.length,Math.min(count+3,300));
+ // Snapshot the real pre-ticket host, then abandon the job with a module on the bench.
+ const id=startJob(),previous=work.backup,host=incident.server;
+ prepJob(false);click('select:'+id);step(28);openEnds();click('remove');step(26);assert(removed.has(id));
+ clearJob();assert.equal(active,host);assert.equal(rackState.get(host),previous);
+ assert.equal(powerOff,!!previous?.powerOff);assert.equal(isolated,!!previous?.isolated);
+ assert.deepEqual([...removed],previous?.removed||[]);assert.deepEqual(unlocked,previous?.clips||{});
+ assert.equal(progress.results.length,Math.min(count+3,300));
+ console.log('PASS guided DIMM work order, drain and slot gates, reassembly, two verification orders, stale proof and sandbox recovery');
+}
+`,ctx);
