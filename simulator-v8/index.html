@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.9 · 2U server workshop</title>
+<title>Hardware Labs 8.10 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -242,6 +242,12 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 .hlpath{display:flex;justify-content:space-between;align-items:center;margin:12px 0;font-size:12px}
 .hlpath .lit{background:#68efcc;color:#102537;padding:5px;border-radius:4px}
 #drawer[data-page=field] .wide{white-space:normal;height:auto;min-height:36px;text-align:left;line-height:1.45;padding:9px}
+.call-banner{margin:16px 0;padding:14px 15px;border:1px solid #335262;border-radius:10px;background:linear-gradient(115deg,#18333c,#12212d)}
+.call-banner b{font:600 13px var(--mono);color:var(--active)}
+.call-banner p{margin:6px 0 8px;font-size:13px}
+.call-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.call-grid button{display:flex;flex-direction:column;gap:6px;white-space:normal;padding:11px 3px;color:#c2d4e5;font-size:12px}
+.call-grid strong{font:600 12px var(--mono)}
 
 </style>
 </head>
@@ -263,7 +269,7 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.9</small></div>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.10</small></div>
   <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button><button id="rackNav" data-action="rack" aria-pressed="false"><svg><use href="#i-views"/></svg>Rack</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
@@ -2278,8 +2284,8 @@ function onJob(){return !!where()}
 const pad=n=>String(n).padStart(2,'0');
 const safe=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const where=()=>scene==='server'&&incident&&incident.server===active;
-const fault=()=>where()&&(!repaired||['watch','dispatch'].includes(incident.due))?incident.kind:'';
-const failed=k=>fault()===k;
+const fault=()=>where()&&work.call?(work.call.pending[0]||''):where()&&(!repaired||['watch','dispatch'].includes(incident.due))?incident.kind:'';
+const failed=k=>where()&&work.call?callout.live(k):fault()===k;
 function capacity(){return Object.keys(parts).filter(k=>k.startsWith('ram')&&!removed.has(k)&&!matches(k)&&!(failed('mismatch')&&incident.component===k)).length*32}
 function hasAC(i){return !isolated&&lead?.id!=='psu'+i&&!removed.has('psu'+i)&&!(failed('feed')&&incident.component==='psu'+i)}
 function livePSU(i){return hasAC(i)&&!matches('psu'+i)}
@@ -2315,10 +2321,10 @@ function readout(key){
  case 'link':return net+'\nSpeed   '+(carrier()?'10 Gb/s':'—')+'   CRC errors 0';
  case 'addr':return nicPresent()?net+'\ninet '+ip+'/'+mask+'   brd '+(k==='mask'?'10.20.0.15':ip.slice(0,-2)+'255')+'\nAssigned 10.20.0.14/24':net;
  case 'arp':return arpTable();
- case 'switch':if(!where())return patchLab.switchReading();return 'S1/'+(where()&&incident.kind==='vlan'&&repaired?16:18)+'   access VLAN '+(k==='vlan'?30:20)+'   '+(k==='switchDown'?'policy disabled':carrier()?'up':'no carrier')+'\nPeer S1/12   VLAN 20\nApproved spare S1/16   VLAN 20\n'+(k==='cord'?'Lead test • open pair':k==='duplicate'?'IP conflict • 10.20.0.14 seen at two MACs':'Lead test • pass');
- case 'ping':case 'remote':return (key==='ping'?'10.20.0.15':'10.40.0.9')+'   4 sent   '+(pingOK()&&!(key==='remote'&&k==='gateway')?'4 received • 0% loss':'0 received • 100% loss');
- case 'route':return !nicPresent()?'No data interface routes':(k==='gateway'?'':'default via '+ip.slice(0,-2)+'1 dev eno1\n')+ip.slice(0,-2)+'0/'+mask+' dev eno1 scope link';
- case 'name':return k==='resolver'?'Temporary failure in name resolution • no resolver':pingOK()?'10.20.0.15   peer.lab':'Resolver unreachable';
+ case 'switch':if(!where())return patchLab.switchReading();return 'S1/'+patchLab.port()+'   access VLAN '+(k==='vlan'?30:20)+'   '+(k==='switchDown'?'policy disabled':carrier()?'up':'no carrier')+'\nPeer S1/12   VLAN 20\n'+(patchLab.port()===16?'S1/16   connected\n':'Approved spare S1/16   VLAN 20\n')+(k==='cord'?'Lead test • open pair':k==='duplicate'?'IP conflict • 10.20.0.14 seen at two MACs':'Lead test • pass');
+ case 'ping':case 'remote':if(key==='remote'&&failed('gateway'))return '10.40.0.9   Network is unreachable';return (key==='ping'?'10.20.0.15':'10.40.0.9')+'   4 sent   '+(pingOK()?'4 received • 0% loss':'0 received • 100% loss');
+ case 'route':return !nicPresent()?'No data interface routes':(failed('gateway')?'':'default via '+ip.slice(0,-2)+'1 dev eno1\n')+ip.slice(0,-2)+'0/'+mask+' dev eno1 scope link';
+ case 'name':return failed('resolver')?'Temporary failure in name resolution • no resolver':pingOK()?'10.20.0.15   peer.lab':'Resolver unreachable';
  case 'usage':return 'CPU busy   '+(busy?'98%':'26%')+'   clock '+(k==='limit'?'1.2':'2.6')+' GHz\nPID    CPU%   COMMAND\n245    '+(busy?'96.2':'14.1')+'   '+(k==='busy'?'benchmark':'worker');
  case 'free':return '       total   used   available\nMem    '+capacity()+'Gi   '+(hot?capacity()-3:96)+'Gi   '+(hot?1:capacity()-105)+'Gi\nSwap   8Gi     '+(hot?7:0)+'Gi';
  case 'space':return 'Filesystem   Size   Use%   Mounted on\n/dev/sda2    100G   '+(k==='full'?'100':'38')+'%    /\n'+Array.from({length:4},(_,i)=>mirrorState(2*i)==='Unavailable'||i===0&&k==='mount'?'':'/dev/vd'+i+'     1.7T   31%    /data'+i).filter(Boolean).join('\n');
@@ -2334,14 +2340,14 @@ function arpTable(format='ip neigh'){
  const cache=journal().neighbours, k=fault(), rows=[];
  if(cache.peer&&k!=='address'&&k!=='mask')
   rows.push(['10.20.0.15','peer.lab',pingOK()?'02:00:00:20:00:15':'']);
- if(cache.gateway&&k!=='gateway')
+ if(cache.gateway&&!failed('gateway'))
   rows.push([k==='address'?'10.30.0.1':'10.20.0.1','gateway.lab',pingOK()?'02:00:00:20:00:01':'']);
  if(!rows.length)return 'No neighbour entries on eno1';
  const numeric=format.includes('n')&&format.startsWith('arp');
  const bsd=/^arp -[an]*a/.test(format);
  const output=rows.map(([ip,name,mac])=>{
   if(format.startsWith('ip '))return ip+' dev eno1 '+(mac?'lladdr '+mac+' REACHABLE':'INCOMPLETE');
-  const named=!numeric&&mac&&k!=='resolver';
+  const named=!numeric&&mac&&!failed('resolver');
   if(bsd)return (named?name:'?')+' ('+ip+') at '+(mac?mac+' [ether]':'<incomplete>')+' on eno1';
   return (named?name:ip).padEnd(13)+(mac?'ether  '+mac+'  C':'       <incomplete>        ')+'  eno1';
  });
@@ -2404,6 +2410,8 @@ function sample(key,os=false,format){
  const row={key,value,seq:++j.serial,boot:j.boot,source:os?'CLI':key==='switch'?'Switch':linuxOnly.includes(key)?'OS':'BMC'};
  j.samples.unshift(row);j.samples.length=Math.min(j.samples.length,48);
  if(where()){
+  if(work.call)callout.record(row);
+  else if(!repaired&&incident.required.includes(key))work.initial[key]??=row;
   if(!repaired){if(!evidence.has(key))note('Checked '+probes[key]);evidence.add(key)}
   else if(key===incident.post&&!powerOff&&!removed.size&&!assemblyBlock()&&!recoveryPending()&&
    (booted()||['dispatch','watch'].includes(incident.due))){
@@ -2447,7 +2455,7 @@ function shellCommand(raw){
  j.cmds.push(typed);if(j.cmds.length>40)j.cmds.shift();
  if(cmd==='clear'){historyText=j.screen='';return}
  let result;
- if(cmd==='help')result=commandGroups.map(([name,group])=>name+'\n'+Object.keys(group).join('  ·  ')).join('\n\n')+'\n\nhistory · clear · ↑ ↓ recall\nUse explain COMMAND for a hint, e.g. explain dig';
+ if(cmd==='help')result=commandGroups.map(([name,group])=>name+'\n'+Object.keys(group).join('  ·  ')).join('\n\n')+'\n\nhistory · clear · ↑ ↓ recall'+(incident&&level==='Assessment'?'':'\nUse explain COMMAND for a hint, e.g. explain dig');
  else if(cmd==='history')result=j.cmds.map((s,i)=>pad(i+1)+'  '+s).join('\n');
  else if(cmd.startsWith('explain ')&&!(incident&&level==='Assessment'))result=commandTip(cmd.slice(8));
  else if(!booted())result='Linux unavailable. Check the BMC startup trace.';
@@ -2549,16 +2557,16 @@ function fieldTool(cmd,j){
   if(!target||args.length>1)return 'Usage: '+op+' HOST';
   const dns=['dig','nslookup'].includes(op);
   if(dns||!/^\d+\.\d+\.\d+\.\d+$/.test(target)){
-   const answer=sample('name',true);
+   const answer=target==='peer.lab'?sample('name',true):readout('name');
    if(!answer.startsWith('10.'))return answer;
    if(target!=='peer.lab')return dns?'NXDOMAIN':target+': Name or service not known';
    if(dns)return op==='dig'?'status: NOERROR\n;; ANSWER SECTION:\npeer.lab. 60 IN A 10.20.0.15':'Server: 10.20.0.53\nName: peer.lab\nAddress: 10.20.0.15';
   }
   const remote=target==='10.40.0.9';
   if(!remote&&!['peer.lab','10.20.0.15'].includes(target))return 'Outside simulated topology';
-  if(remote&&failed('gateway'))return 'Network is unreachable';
-  const reply=sample(remote?'remote':'ping',true);
-  if(op==='ping')return reply;
+  if(remote&&failed('gateway')){if(op==='ping')sample('remote',true);return 'Network is unreachable'}
+  if(op==='ping')return sample(remote?'remote':'ping',true);
+  if(!work?.call)sample(remote?'remote':'ping',true);
   return 'traceroute to '+target+'\n'+(pingOK()?(remote?'1  10.20.0.1  0.3 ms\n2  10.40.0.9  1.2 ms':'1  10.20.0.15  0.2 ms'):'1  * * *');
  }
  if(op==='ethtool')return target?'Cannot get device settings: No such device':'Usage: ethtool eno1';
@@ -2591,6 +2599,10 @@ function fieldTool(cmd,j){
   if(!path.startsWith(home+'/'))return err('Operation not permitted');
   fs.set(path,parseInt(target,8));return '';
  }
+ if(op==='cat'&&path==='/etc/resolv.conf'&&where()&&work.call){
+  if(!evidence.has('config'))note('Read the resolver profile');
+  evidence.add('config');
+ }
  if(op==='cat')return typeof val==='string'?val:err('Is a directory');
  if(op==='cd'){
   if(typeof val!=='number')return err('Not a directory');
@@ -2620,7 +2632,7 @@ function changePage(k){page=k;syncUI()}
 function begin(index){
  if(incident)return;
  incident=cases[index];review=null;endPrompt=false;lastResolved='';events=[];evidence.clear();rebuild=0;repaired=false;output=historyText='';
- work={asset:false,esd:false,window:false,proof:'',reason:'',response:'',log:[],penalties:[],hint:false,text:'',level};
+ work={initial:{},reasonOffset:Math.floor(Math.random()*3),asset:false,esd:false,window:false,proof:'',reason:'',response:'',log:[],penalties:[],hint:false,text:'',level};
  if(scene==='server')saveRack();
  work.backup=rackState.get(incident.server);
  rackState.delete(incident.server);
@@ -2638,9 +2650,10 @@ function cost(what,points){
  if(!work.penalties.some(x=>x[0]===what))work.penalties.push([what,points]);
  return what;
 }
-function guard(physical=false){
+function guard(physical=false,network=false){
  if(!incident)return '';
  if(!where())return cost('Wrong asset. Check rack and unit before touching equipment.',20);
+ if(work.call&&!network)return cost('Power and internal service are outside this network order.',15);
  if(!work.asset)return cost('Match the rack and unit in Tickets before changes.',5);
  if(!work.window)return cost('Confirm maintenance authorisation first.',10);
  if(physical&&!work.esd)return cost('Confirm the ESD workstation before handling parts.',10);
@@ -2698,7 +2711,7 @@ function finish(){
  if(!checkReason())return;
  const text=$('reportText')?.value?.trim()||work.text.trim();
  if(text.length<18)return toast('Write a short handover describing the evidence, change and outcome.');
- const r={id:incident.index,level,score:currentScore(),notes:text.slice(0,800),response:work.response,proof:work.proof,penalties:work.penalties,checks:[...evidence].map(k=>probes[k]),date:new Date().toLocaleDateString('en-IE'),status:incident.due==='dispatch'?'Escalated':incident.due==='watch'?'Monitoring':'Resolved'};
+ const r={id:incident.index,level,initial:incident.required.map(k=>work.initial[k]).filter(Boolean),score:currentScore(),notes:text.slice(0,800),response:work.response,proof:work.proof,penalties:work.penalties,checks:[...evidence].map(k=>probes[k]),date:new Date().toLocaleDateString('en-IE'),status:incident.due==='dispatch'?'Escalated':incident.due==='watch'?'Monitoring':'Resolved'};
  progress.results.unshift(r);progress.results=progress.results.slice(0,300);
  if(shiftRun){shiftRun.scores.push(r.score);if(shiftRun.scores.length===3){progress.shifts.unshift(Math.round(shiftRun.scores.reduce((a,b)=>a+b)/3));shiftRun=null}}
  persist();review=r;lastResolved=incident.title;restoreLab();changePage('tickets');
@@ -2709,22 +2722,47 @@ function restoreLab(){
  incident=null;work=null;repaired=false;rebuild=0;evidence.clear();output=historyText='';endPrompt=false;
  if(active===id&&scene==='server'){loadRack(id);setView('all');entry=cover=1;explosion=0}
 }
+function openingReadings(rows){
+ if(!rows?.length)return '';
+ return '<details><summary>Review diagnostic readings</summary>'+rows.map(r=>
+  '<pre class="console">'+safe(stamp(r)+' · '+probes[r.key]+'\n'+r.value)+'</pre>').join('')+'</details>';
+}
+function nextOwner(c){
+ if(c.due!=='dispatch')return '';
+ const team=['feed','room'].includes(c.kind)?'Facilities':c.topic==='Network'&&c.kind!=='missingNic'?'Network Operations':
+  c.topic==='Storage'?'Storage Support':'Platform Support';
+ const risk={
+  feed:'One power path remains. Keep the surviving supply connected.',
+  room:'Several racks report hot inlet air. Include the affected row and inlet readings.',
+  switchDown:'Leave the blocked port in place. Include the switch policy state.',
+  duplicate:'Include the conflicting IP and both claims. Leave address changes to the network owner.',
+  missingNic:'Include the missing PCIe entry. Request a hardware path inspection.',
+  trend:'Attach the error counts across boots and request a module test.',
+  channel:'Include the earlier swap result and affected slot.',
+  contact:'Record the inlet, both processor temperatures and recent cooler work.',
+  bios:'Keep the host out of service pending approved firmware recovery.'
+ }[c.kind]||(c.topic==='Storage'?'Preserve the current drive order. Attach the controller and volume readings.':'Attach the event history and the latest reading. Request a diagnosis before changing parts.');
+ return '<h3>Open with '+team+'</h3><p>'+risk+' Escalation records who should act next. The underlying fault remains.</p>';
+}
 function debrief(r){
  let c=cases[r.id];
- return '<div class="summary"><b>'+r.score+' / 100</b><span>'+r.status+' · '+r.level+'</span></div><p>'+c.why+'</p><h3>Service decision</h3><div class="event">'+r.response+'\n'+c.server+'\n'+r.checks.join(' · ')+'</div><h3>Final reading</h3><pre class="console">'+safe(r.proof)+'</pre><h3>Your handover</h3><p>'+safe(r.notes)+'</p><h3>Process review</h3>'+(r.penalties.length?r.penalties.map(([reason,n])=>'<p class="warn">−'+n+'   '+safe(reason)+'</p>').join(''):'<p class="ok">No recorded process errors.</p>')+'<p class="small">Marks reflect logged actions. Your written explanation is saved for reflection and is not automatically graded.</p>'+
+ return '<div class="summary"><b>'+r.score+' / 100</b><span>'+r.status+' · '+r.level+'</span></div><p>'+c.why+'</p>'+nextOwner(c)+openingReadings(r.initial)+'<h3>Service decision</h3><div class="event">'+r.response+'\n'+c.server+'\n'+r.checks.join(' · ')+'</div><h3>Final reading</h3><pre class="console">'+safe(r.proof)+'</pre><h3>Your handover</h3><p>'+safe(r.notes)+'</p><h3>Process review</h3>'+(r.penalties.length?r.penalties.map(([reason,n])=>'<p class="warn">−'+n+'   '+safe(reason)+'</p>').join(''):'<p class="ok">No recorded process errors.</p>')+'<p class="small">Marks reflect logged actions. Your written explanation is saved for reflection and is not automatically graded.</p>'+
  (shiftRun?button('nextShift','Next shift ticket · '+(shiftRun.scores.length+1)+' / 3','','primary wide'):actions(button('again:'+c.index,'Retry'),button('library','All tickets','','primary'),button('progress','Progress')));
 }
 function ticketHome(){
+ if(review?.callout)return callout.debrief(review.callout);
  if(review)return debrief(review);
  if(shiftRun)return button('nextShift','Continue shift','','primary wide');
  let list=cases.filter(c=>filterTopic==='All'||c.topic===filterTopic);
  return '<div class="segments">'+['Learn','Practice','Assessment'].map(l=>button('difficulty:'+l,l,'',level===l?'on':'')).join('')+'</div><p>'+{Learn:'Guided checks and explanations. Start with one ticket, then try it without the guide.',Practice:'Investigate independently. An optional hint is available.',Assessment:'No coaching. Justify changes with readings and record the outcome.'}[level]+'</p>'+
  button('random','Start a random ticket','work','wide primary')+actions(button('progress','My progress'),button('shift','3-ticket shift'))+
+ '<div class="call-banner"><b>Independent assessment</b><p>Investigate a network outage. One fault can hide another. Verify the result or hand it over.</p>'+button('call:start','Start network callout','work','wide')+'</div>'+
  '<h3>Ticket library · '+list.length+'</h3>'+['All',...new Set(cases.map(c=>c.topic))].map(t=>button('category:'+t,t,'','chip '+(filterTopic===t?'on':''))).join('')+
  list.map(c=>button('scenario:'+c.index,'<span>'+pad(c.index+1)+'</span>'+c.title+(progress.results.some(r=>r.id===c.index&&r.level===level)?' ✓':''),'','wide listitem')).join('');
 }
 function ticketView(){
  if(!incident)return ticketHome();
+ if(work.call)return callout.panel();
  let c=incident,local=where(),guide=level==='Learn',help=guide||work.hint,hold=['dispatch','watch'].includes(c.due);
  let html='<div class="small">Assigned to '+c.server+' · '+level+(shiftRun?' · Shift '+(shiftRun.scores.length+1)+'/3':'')+'</div><p>'+c.title+'. '+(c.topic==='Network'?'Local peer 10.20.0.15 (peer.lab), remote service 10.40.0.9.':'Compare the incident with live readings before making changes.')+'</p>';
  if(!local)html+='<div class="event">Current location   '+(scene==='hall'?'Hall':active)+'</div>'+button('locate','Open assigned server','server','wide primary')+(scene==='server'?button('confirm:asset','Check current asset','','wide'):'');
@@ -2760,7 +2798,7 @@ function progressPanel(){
  let list=progress.results;
  return '<div class="summary"><b>'+new Set(list.map(r=>r.id)).size+' / 50</b><span>Different tickets reviewed</span></div><p>'+Object.keys(progress.lessons).length+' of 15 lesson checks passed. '+(persistent?'Progress saves in this browser.':'Browser storage unavailable. This session only.')+'</p>'+
  coach.menu(true)+trialMenu()+(progress.shifts.length?'<p>Last three-ticket shift · '+progress.shifts[0]+'/100</p>':'')+actions(button('learn','Lessons'),button('tickets','Tickets'))+
- '<h3>Average by mode</h3>'+['Learn','Practice','Assessment'].map(l=>{let a=list.filter(r=>r.level===l);return '<div class="row">'+l+' · '+a.length+'<strong>'+(a.length?Math.round(a.reduce((n,r)=>n+r.score,0)/a.length)+'/100':'—')+'</strong></div>'}).join('')+
+ callout.history()+'<h3>Average by mode</h3>'+['Learn','Practice','Assessment'].map(l=>{let a=list.filter(r=>r.level===l);return '<div class="row">'+l+' · '+a.length+'<strong>'+(a.length?Math.round(a.reduce((n,r)=>n+r.score,0)/a.length)+'/100':'—')+'</strong></div>'}).join('')+
  '<h3>Suggested revision</h3>'+([...new Set(list.filter((r,i)=>r.score<85&&list.findIndex(x=>x.id===r.id)===i).map(r=>r.id))].slice(0,3).map(i=>button('review:'+list.findIndex(r=>r.id===i),cases[i].topic+' · Review '+pad(i+1),'','wide')).join('')||'<p class="small">Attempts below 85 appear here until improved.</p>')+
  '<h3>History</h3>'+list.slice(0,30).map((r,i)=>button('review:'+i,pad(r.id+1)+' · '+cases[r.id].topic+' · '+r.level+' · '+r.score+'/100','','wide')).join('');
 }
@@ -2812,7 +2850,7 @@ const firstCorrect=new Set('limit cpuBoot loose mismatch path controller supply 
 function reasonPanel(){
  const c=incident,items=inferences[c.kind];
  if(!items)return '';
- const shift=(c.index*7+2)%3;
+ const shift=level==='Assessment'?work.reasonOffset:(c.index*7+2)%3;
  return '<h3>Which finding supports your decision?</h3>'+[0,1,2].map(n=>{const i=(n+shift)%3;return button('reason:'+i,items[i],'','wide '+(work.reason===String(i)?'on':''))}).join('');
 }
 function checkReason(){
@@ -2937,13 +2975,189 @@ const fieldNotes=[
 </script>
 <script>
 'use strict';
+// Each callout owns the normal ticket sandbox and its own measurement timeline.
+// Local connectivity, DNS and routing can fail independently.
+const callout=(()=>{
+ const local=['cord','disabled','vlan'],upper=['resolver','gateway'];
+ const variants=[...local.map(k=>[k]),...upper.map(k=>[k]),['switchDown'],['duplicate'],
+  ...local.flatMap(k=>upper.map(u=>[k,u]))];
+ const labels={
+  cord:'Open pair in the patch lead',disabled:'Host interface disabled',vlan:'Access VLAN mismatch',
+  resolver:'No resolver configured',gateway:'Default route missing',switchDown:'Switch port disabled by policy',duplicate:'Two devices claim one IP'
+ };
+ const why={
+  cord:'The switch record shows an open pair. An enabled host with no carrier cannot send a frame over that lead.',
+  disabled:'Linux reports admin DOWN. A passing lead test and an enabled switch port point back to the host setting.',
+  vlan:'Carrier was up, but the server and its peer were on different VLANs. The peer never received the local ARP request.',
+  resolver:'The host had no DNS resolver. A successful ping by address cannot prove that peer.lab resolves.',
+  gateway:'The connected subnet covers 10.20.0.15. Reaching 10.40.0.9 also needs a route beyond it.',
+  switchDown:'The lead passed its test. A policy block belongs to Network Operations. Leave the port unchanged and attach the failed peer test.',
+  duplicate:'Two hardware addresses claimed the assigned IP. Network Operations must identify both endpoints before anyone changes an address.'
+ };
+ // Alternatives within a group are equivalent observations, e.g. ip addr also reports carrier.
+ const needs={cord:['link addr','switch'],disabled:['link addr','switch'],vlan:['switch','addr','arp ping'],
+  resolver:['name config'],gateway:['route','remote'],switchDown:['link addr','switch','ping'],duplicate:['addr','switch','ping']};
+ const fixes={cable:'cord',link:'disabled',vlan:'vlan',dns:'resolver',route:'gateway'};
+ const tests={ping:'Peer IP',name:'DNS',remote:'Remote IP'};
+ const ticket=()=>work?.call;
+ const live=k=>!!(where()&&ticket()?.pending.includes(k));
+ const row=(id,label,cls='')=>button('call:'+id,label,'',cls);
+ const results=()=>progress.callouts||[];
+ const denied=msg=>{toast(msg);return false};
+ let last=-1;
+ function start(index){
+  if(incident||shiftRun)return;
+  if(index==null){
+   const pool=variants.map((_,i)=>i).filter(i=>i!==last);
+   index=pool[Math.floor(Math.random()*pool.length)];
+  }
+  const kinds=variants[index];if(!kinds)return;
+  last=index;
+  // Vary the assigned asset separately so rack and ticket numbers cannot reveal the cause.
+  const hosts=cases.filter(c=>c.topic==='Network');
+  const base=hosts[Math.floor(Math.random()*hosts.length)];
+  level='Assessment';begin(base.index);
+  incident={...base,kind:kinds[0],title:'Connectivity check failed after maintenance',due:'callout',required:[],
+   alarm:'Monitoring lost one or more connectivity checks after maintenance.',physical:false};
+  work.call={index,pending:kinds.slice(),tab:'inspect',latest:{},before:{},changes:[],selected:[],owner:'',lastKey:''};
+  changePage('tickets');
+ }
+ function record(r){
+  const t=ticket();
+  if(!t||!where())return;
+  t.latest[r.key]=r;t.lastKey=r.key;
+  if(['link','switch','addr','arp','route','name','ping','remote'].includes(r.key))t.before[r.key]??=r;
+ }
+ function enough(k){
+  return needs[k].every(group=>group.split(' ').some(p=>evidence.has(p)));
+ }
+ function apply(id){
+  const t=ticket(),k=fixes[id];
+  if(!t||!Object.hasOwn(fixes,id)||!where())return;
+  if(t.changes.includes(id))return denied('Already applied. Repeat the checks.');
+  const blocked=guard(['cable','vlan'].includes(id),true);
+  if(blocked)return denied(blocked);
+  if(!enough(k))return denied('No change made. Collect supporting readings first.');
+  if(!t.pending.includes(k)){
+   cost(actionsList[id]+' did not fit the measured fault.',10);
+   return denied('Change rejected. The readings do not support this action.');
+  }
+  t.changes.push(id);t.pending=t.pending.filter(x=>x!==k);
+  // Preserve the history, but never let a previous reading verify a later change.
+  t.latest={};t.lastKey='';t.owner='';t.tab='inspect';
+  journal().neighbours={peer:false,gateway:false};
+  note(actionsList[id]);logTransition(actionsList[id]);changePage('tickets');
+ }
+ function submit(){
+  const t=ticket();if(!where()||!t)return;
+  const blocked=guard(false,true);if(blocked)return denied(blocked);
+  const kinds=variants[t.index],refer=kinds.some(k=>k==='switchDown'||k==='duplicate');
+  const notes=($('reportText')?.value??work.text).trim().slice(0,800);
+  if(!t.owner||!t.selected.length||notes.length<18)return denied('Choose findings and an outcome. Add a short handover with evidence and next steps.');
+  const closing=t.owner==='close';
+  const required=closing?Object.keys(tests):['switch','ping'];
+  if(required.some(k=>!t.latest[k]))return denied('Collect current results for '+required.map(k=>probes[k]).join(', ')+'.');
+  if(closing&&t.pending.length){
+   cost('Tried to close while a required connectivity check was still failing.',12);
+   return denied('Still open. Compare all three results with the acceptance criteria.');
+  }
+  if(!closing&&(!refer||t.owner!=='network')){
+   cost('The handover went to the wrong owner or the issue was within the approved scope.',10);
+   return denied('Review the scope and the team responsible for these readings.');
+  }
+  if(!kinds.every(enough))return denied('Gather evidence from the host and the switch before handover.');
+  const wrong=t.selected.filter(k=>!kinds.includes(k)),miss=kinds.filter(k=>!t.selected.includes(k));
+  if(wrong.length||miss.length){
+   cost('The submitted findings did not match the recorded causes.',12);
+   return denied('Check your findings against the original evidence. Include only supported causes.');
+  }
+  const result={index:t.index,asset:active,date:new Date().toLocaleDateString('en-IE'),score:currentScore(),
+   notes,penalties:work.penalties,changes:t.changes.slice(),referred:refer,
+   readings:required.map(k=>t.latest[k]),initial:Object.values(t.before).filter(r=>!required.includes(r.key)||t.latest[r.key]!==r)};
+  progress.callouts=[result,...results()].slice(0,30);
+  persist();restoreLab();review={callout:result};changePage('tickets');
+ }
+ function act(id){
+  if(id==='start')return start();
+  if(incident&&!ticket())return;
+  if(!incident){
+   if(id.startsWith('past-')&&results()[+id.slice(5)]){
+    review={callout:results()[+id.slice(5)]};changePage('tickets');
+   }
+   if(id==='retry'&&review?.callout)start(review.callout.index);
+   return;
+  }
+  const t=ticket();if(!t||!where())return;
+  const [op,key]=id.split('-');
+  if(op==='change')return apply(key);
+  if(op==='send')return submit();
+  if(op==='read'&&Object.hasOwn(probes,key)){sample(key);syncUI(false);return}
+  if(op==='find'&&Object.hasOwn(labels,key)){
+   if(t.selected.includes(key))t.selected=t.selected.filter(k=>k!==key);else t.selected.push(key);
+  }
+  if(op==='owner'&&['close','network','platform'].includes(key))t.owner=key;
+  if(['inspect','actions','handover'].includes(id)){t.tab=id;syncUI();return}
+  syncUI(false);
+ }
+ const print=r=>'<pre class="console">'+safe(stamp(r)+' · '+probes[r.key]+'\n'+r.value)+'</pre>';
+ function overview(t){
+  return '<div class="call-grid">'+Object.entries(tests).map(([k,label])=>{
+   const r=t.latest[k],pass=r&&(k==='name'?r.value.startsWith('10.20.0.15'):r.value.includes('4 received'));
+   return row('read-'+k,label+'<strong class="'+(!r?'':pass?'ok':'warn')+'">'+(!r?'Run test':pass?'Pass':'Fail')+'</strong>');
+  }).join('')+'</div>';
+ }
+ function inspect(t){
+  const r=t.latest[t.lastKey];
+  return '<p class="small">Run a check to record its reading. After each change, repeat all three acceptance checks.</p>'+
+   '<div class="grid">'+['link','switch','addr','arp','route','log'].map(k=>row('read-'+k,probes[k],t.lastKey===k?'on':'')).join('')+'</div>'+
+   (r?print(r):'')+actions(button('term','Linux'),button('rack','Rack'),button('snapshots','History'));
+ }
+ function changes(t){
+  return '<p class="small">Use the approved profile or spare only where evidence supports it. Cable and port work require ESD controls. No host power or internal hardware work.</p>'+
+   prepare()+'<h3>Approved changes</h3>'+Object.keys(fixes).map(id=>button('call:change-'+id,(t.changes.includes(id)?'✓ ':'')+actionsList[id],'','wide',t.changes.includes(id)?'disabled':'')).join('');
+ }
+ function handover(t){
+  return '<p class="small">Confirm the asset and authorisation under Changes, even for referral. For escalation, record the switch state and failed peer test. Leave the issue open with its owner.</p>'+
+   '<h3>Which findings did you confirm?</h3>'+Object.entries(labels).map(([k,v])=>button('call:find-'+k,(t.selected.includes(k)?'✓ ':'')+v,'','wide '+(t.selected.includes(k)?'on':''),'aria-pressed="'+t.selected.includes(k)+'"')).join('')+
+   '<h3>Outcome</h3>'+Object.entries({close:'Close as restored',network:'Escalate to Network Operations',platform:'Escalate to Platform Support'}).map(([k,v])=>row('owner-'+k,v,'wide '+(t.owner===k?'on':''))).join('')+
+   '<textarea id="reportText" rows="4" maxlength="800" placeholder="Evidence, action, result and next owner" aria-label="Handover notes">'+safe(work.text)+'</textarea>'+row('send','Submit handover','wide primary');
+ }
+ function panel(){
+  const t=ticket();
+  return '<div class="small">Network assessment · '+incident.server+'</div><p>'+incident.title+'.</p>'+
+   (!where()?button('locate','Open assigned server','server','wide primary'):
+   '<div class="event">Acceptance checks\n10.20.0.15 responds · peer.lab resolves to that IP · 10.40.0.9 responds</div>'+
+   overview(t)+'<div class="segments">'+[['inspect','Checks'],['actions','Changes'],['handover','Handover']].map(([k,v])=>row(k,v,t.tab===k?'on':'')).join('')+'</div>'+
+   ({inspect,actions:changes,handover}[t.tab])(t)+
+   (t.changes.length?'<h3>Changes made</h3>'+t.changes.map(k=>'<p class="small">✓ '+actionsList[k]+'</p>').join(''):'')+
+   '<details><summary>Work order & scoring</summary><p>Assigned address 10.20.0.14/24 on VLAN 20. The approved spare port is S1/16. Network Operations owns policy and address conflicts. Platform Support owns internal hardware.</p><p>Start at 100. Read-only checks and incomplete forms cost nothing. Unsupported changes and incorrect referrals cost 10, incorrect findings or premature closure cost 12. Unauthorised work costs 5–20. Each distinct mistake counts once.</p></details>')+
+   (endPrompt?actions(button('stay','Keep working'),button('abandon','Discard attempt','','warn')):button('stop','End attempt','','wide quiet'));
+ }
+ function debrief(r){
+  return '<div class="summary"><b>'+r.score+' / 100</b><span>'+(r.referred?'Open · Network Operations':'Connectivity restored')+'</span></div>'+
+   '<p>'+safe(r.asset)+' · '+safe(r.date)+'</p>'+variants[r.index].map(k=>'<h3>'+labels[k]+'</h3><p>'+why[k]+'</p>').join('')+
+   '<h3>Actions</h3><div class="event">'+(r.changes.map(id=>actionsList[id]).join('\n')||'Escalated with no hardware changes.')+'</div>'+
+   openingReadings(r.initial)+
+   '<h3>Handover evidence</h3>'+r.readings.map(print).join('')+'<p>'+safe(r.notes)+'</p><p class="small">Notes are for review. Only recorded decisions affect your mark.</p>'+
+   (r.penalties.length?r.penalties.map(([v,n])=>'<p class="warn">−'+n+' · '+safe(v)+'</p>').join(''):'<p class="ok">No recorded process errors.</p>')+
+   actions(row('retry','Retry same faults'),row('start','New callout','primary'),button('library','All tickets'),button('progress','Progress'));
+ }
+ function history(){
+  return !results().length?'':'<details><summary>Network callouts · '+results().length+' saved</summary>'+results().map((r,i)=>row('past-'+i,safe(r.date)+' · '+(r.referred?'Referred':'Restored')+' · '+r.score+'/100','wide')).join('')+'</details>';
+ }
+ return {start,live,record,act,panel,debrief,history};
+})();
+
+</script>
+<script>
+'use strict';
 let previousLesson='';
 function studyPanel(top){
  const pages={
   guide:[coach.recap()?'Independent recall':'Guided lab',coach.title(),coach.panel],
   experiment:['Practice · '+practicals[trial][0],practicals[trial][1],experimentPanel],
   map:["Live readings","Thermal view",sensorMap],
-  tickets:[incident?'Ticket '+pad(incident.index+1)+' · '+work.level:review?'After action':'Operations',incident?'Investigation':review?'Debrief':'Fault tickets',ticketView],
+  tickets:[incident?work.call?'Independent assessment':'Ticket '+pad(incident.index+1)+' · '+work.level:review?'After action':'Operations',incident?'Investigation':review?'Debrief':'Fault tickets',ticketView],
   snapshots:['R26 • last 48 readings','Measurement history',snapshotLog],startup:['R26 • BMC','Startup trace',startupPanel],
   diag:['R26 • simulated BMC','Diagnostics',diagnostics],term:['R26 • simulated shell','Linux console',diagnostics],
   response:['Incident response','Select action',responseView],
@@ -2961,6 +3175,7 @@ function trainAction(a,id){
  if(incident&&level==='Assessment'&&['learn','lesson','answer','flow','shift','dictionary','define','classic'].includes(a)){
   toast('Coaching is paused during assessment. Finish or end the attempt to resume.');return true;
  }
+ if(work?.call&&['finish','choose','response','difficulty','hint','reason'].includes(a))return true;
  if(coach.action(a,id))return true;
  if(trialAction(a,id))return true;
  switch(a){
@@ -3704,7 +3919,7 @@ const patchLab=(()=>{
  const fresh=()=>({port:18,exercise:'free',bad:false,result:'',verified:false});
  function data(){
   if(guidedNetwork)return guidedNetwork.wiring;
-  if(where())return {...fresh(),port:incident.kind==='vlan'&&repaired?16:18,bad:failed('cord')};
+  if(where())return {...fresh(),port:incident.kind==='vlan'&&!failed('vlan')?16:18,bad:failed('cord')};
   if(!labs.has(active))labs.set(active,fresh());
   return labs.get(active);
  }
@@ -4659,7 +4874,7 @@ const opsLab=(()=>{
  }
  function draw(top){
   const title={home:'Operations lab',services:'Service path',network:'Packet journey',cable:'Copper bench',quiz:'Network checks',job:'Field order'}[view];
-  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.9',title,
+  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.10',title,
    (view==='home'?button('learn','← Learning path'):b('home','← Operations lab'))+
    (view==='home'?home():view==='services'?services():view==='network'?network():view==='cable'?cable():exercise()),top);
  }
@@ -4973,7 +5188,7 @@ function panel(top){
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.9','Controls & display',
+    showPanel('Hardware Labs   /   8.10','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -4989,8 +5204,8 @@ function syncUI(top=true){
   $('job').classList.toggle('on',page==='tickets');$('gear').classList.toggle('on',page==='settings');
   $('job').querySelector('i').hidden=!incident;
   $('location').textContent=hall?hallLabel():only?byName(only):active;
-  $('status').textContent=page==='bay'?'Practice bay':page==='guide'?'Practice model':page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':!booted()?'Boot stopped':incident&&incident.server===active&&!repaired?'Fault':'Online';
-  $('status').classList.toggle('warn',!hall&&(powerOff||!!(incident&&incident.server===active&&!repaired)));
+  $('status').textContent=page==='bay'?'Practice bay':page==='guide'?'Practice model':page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':!booted()?'Boot stopped':work?.call&&where()?'Assessment':incident&&incident.server===active&&!repaired?'Fault':'Online';
+  $('status').classList.toggle('warn',!hall&&(powerOff||!!(incident&&!work?.call&&incident.server===active&&!repaired)));
   $('joystick').hidden=!hall||!(touchDevice||innerWidth<=900);
   $('aim').hidden=!hall;$('zoom').hidden=hall;$('hover').hidden=true;
   let special=!hall&&mode!=='all';
@@ -5027,6 +5242,7 @@ function run(action){
   const [a,id]=action.split(':');
   if(page==='guide'&&!a.startsWith('guide')&&!['plus','minus','define'].includes(a))setView('all');
   if(page==='bay'&&!['bay','plus','minus'].includes(a))fit();
+  if(a==='call'){playing=false;callout.act(id);return}
   if(a==='rackDo')return patchLab.act(id);
   if(a==='rack')return patchLab.visible()?patchLab.close():patchLab.show();
   if(patchLab.visible()){patchLab.close();if(a==='server')return}
