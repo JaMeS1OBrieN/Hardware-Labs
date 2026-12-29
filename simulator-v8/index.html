@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.10 · 2U server workshop</title>
+<title>Hardware Labs 8.11 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -249,6 +249,11 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 .call-grid button{display:flex;flex-direction:column;gap:6px;white-space:normal;padding:11px 3px;color:#c2d4e5;font-size:12px}
 .call-grid strong{font:600 12px var(--mono)}
 
+.dimmMap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1.65fr repeat(4,minmax(0,1fr));gap:3px;margin:6px 0}
+.dimmMap button,.dimmMap span{font:600 11px var(--mono);padding:0;display:grid;place-items:center;min-height:44px}
+.dimmMap span{background:#242f3d;color:#abc0d0;border:1px solid #425365;border-radius:4px;text-align:center}
+.dimmMap button.on{box-shadow:inset 0 -3px var(--active)}
+
 </style>
 </head>
 <body>
@@ -269,7 +274,7 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.10</small></div>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.11</small></div>
   <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button><button id="rackNav" data-action="rack" aria-pressed="false"><svg><use href="#i-views"/></svg>Rack</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
@@ -516,6 +521,7 @@ function pack(objects,roomMode=false,alert=null,lite=false,rack=null){
   for(let o of objects){
     let mesh=o.mesh||'box',bevel=o.b||0;
     if(lite){
+      if(mesh==='dimmFingers'||mesh==='socketSprings')continue;
       if(o.mode!==5&&o.mode!==1&&Math.max(...o.s)<2.7)continue;
       if(mesh==='round')mesh='pin';
       if(mesh==='soft'&&Math.min(...o.s)<2){mesh='box';bevel=0}
@@ -537,6 +543,38 @@ Object.assign(material,{
  latch:['#a8173d',.29,.34],edgeRed:['#d12c52',.28,.35],darkRed:['#720c27',.27,.46],
  wire:['#70b5d1',.42,.26,8],foilBlue:['#28769c',.4,.32,8],eject:['#2059ab',.11,.36],
  tin:['#c9bfb1',.79,.31,3],skid:['#313237',.11,.56],blackPCB:['#122630',.09,.61,2]});
+// One shared strip per socket and per DIMM. Build both sides from the same
+// contact centres so neither row crosses the off-centre key. The normalized
+// coordinates also let measureModels frame the whole part in isolation.
+function dimmContacts(id,x,z,socket){
+ const key=socket?'socketSprings':'dimmFingers';
+ const size=socket?[3.4,2.7,133]:[1.68,4.4,133];
+ if(!meshes[key]){
+  const mesh=meshes[key]={vertices:[],indices:[]};
+  const vertex=(x,y,z)=>[x/size[0],y/size[1],z/size[2]];
+  const face=(a,b,c,d)=>{
+   if(a[0]<0)[b,d]=[d,b];
+   const n=unit(cross(sub(b,a),sub(c,a))),h=mesh.vertices.length/8;
+   for(const v of [a,b,c,d])mesh.vertices.push(...v,...n,0,0);
+   mesh.indices.push(h,h+1,h+2,h,h+2,h+3);
+  };
+  for(let f of [-1,1])for(let j=0;j<144;j++){
+   const k=j<79?5-(78-j)*.89:8.6+(j-79)*.89;
+   if(socket){
+    // A spring rises out of the sidewall, meets the land, then flares out.
+    const tip=(u,v,w)=>vertex(f*u,v,k+w*.225);
+    face(tip(1.7,-1.35,-1),tip(1.7,-1.35,1),tip(.84,.24,1),tip(.84,.24,-1));
+    face(tip(.84,.24,-1),tip(.84,.24,1),tip(1.7,1.35,1),tip(1.7,1.35,-1));
+   }else{
+    // Flat gold lands with a tapered shoulder at the top.
+    const end=(v,w)=>vertex(.84*f,v,k+w);
+    face(end(-2.2,-.29),end(1.7,-.29),end(1.7,.29),end(-2.2,.29));
+    face(end(1.7,-.29),end(2.2,-.14),end(2.2,.14),end(1.7,.29));
+   }
+  }
+ }
+ emit(key,id,[x,socket?16.95:18.75,z],size,'brass');
+}
 function fanWall(){
   block(shell,[0,6.6,174],[384,6.5,73],'titanium',1);
   for(let z of [138,209])block(shell,[0,10,z],[384,11,2],'zinc',.64);
@@ -1106,37 +1144,47 @@ function memory(){
     registration(id,[x,32.2,z],[5.3,34,133],[x<0?-42:42,94,0],[1.27,.53],[1.31,.25]);
     if(!i)registration('dimmSlot',[x,14,z],[8,9,141],ZERO,[.14,1.25],[1.1,.69]);
     let slot=i?board:'dimmSlot';
-    block(slot,[x,14,z],[8.2,8.5,141],'nylon',.82);
-    block(slot,[x,18.39,z],[3.3,.51,134],'void');
+    block(slot,[x,12.55,z],[8.2,5.6,141],'nylon',.46);
+    block(slot,[x,15.4,z],[3.4,.15,134],'void');
+    for(let f of [-1,1]){
+      block(slot,[x+f*2.85,16.75,z],[2.5,3.2,135],'nylon',.23);
+      block(slot,[x+f*2.85,18.38,z+6.8],[2.1,.12,2.7],'#f4c252');
+    }
+    block(slot,[x,17.26,z+6.8],[3.38,3.94,1.8],'resin',.16);
+    dimmContacts(slot,x,z,true);
     for(let j of [-1,1]){
       block(slot,[x,20,z+j*69.7],[8.2,19,6.7],'carbon',.78);
       const firstClip=hardware.length;
       block(board,[x,28,z+j*70],[7.8,16,5.6],clip,1.05);
       block(board,[x,35.6,z+j*69.6],[8.7,4.5,8.9],clip,1);
+      block(board,[x,35.6,z+j*65.15],[4.2,3.3,1.55],clip,.35);
+      for(let h of [0,1,2])block(board,[x,31.9+h*1.6,z+j*74],[6.4,.74,.72],clip);
       stem(board,[x,23,z+j*70],3.7,9,'titanium',X,'pin');
       textAt(board,[x,38.04,z+j*69.6],7.6,5,key,up,i%2===0?'#ffffff':'#242f39');
       for(let k=firstClip;k<hardware.length;k++)hardware[k].g=clipStart+2*i+Number(j>0);
     }
-    block(slot,[x,18.8,z+6.8],[3.6,1.34,2],'nylon');
-    if(!i)for(let f of [-1,1])seq(144,k=>block(slot,[x+f*1.5,18.66,z-65.4+k*.895+(k>78?2.45:0)],[.53,.61,.52],'brass'));
-    // Keyed edge, two faces of gold contacts, nine DRAM packages and a buffer on each board.
-    block(id,[x,34.3,z],[1.54,29.7,133.3],'card',.32);
-    block(id,[x,17.95,z-30.5],[1.54,3.2,72.1],'card');block(id,[x,17.95,z+37.3],[1.54,3.2,58.4],'card');
+    // The PCB has end cutouts for both latch noses and a bottom notch
+    // spanning z + 5.5 through z + 8.1. Only the module lifts with the user.
+    block(id,[x,26.35,z],[1.54,13.8,133.3],'card');
+    block(id,[x,35.6,z],[1.54,4.7,128.3],'card');
+    block(id,[x,43.55,z],[1.54,11.2,133.3],'card');
+    block(id,[x,17.9,z-30.575],[1.54,3.1,72.15],'card');
+    block(id,[x,17.9,z+37.375],[1.54,3.1,58.55],'card');
+    dimmContacts(id,x,z,false);
+    block(id,[x,49.47,z+6.8],[1.44,.13,3.4],'#f4c252');
     for(let f of [-1,1]){
       const axes=f>0?sideR:sideL;
-      for(let j=0;j<144;j++){
-        let zz=z-65.4+j*.895+(j>78?2.45:0);
-        block(id,[x+.83*f,18.76,zz],[.145,4.3,.565],'brass');
-      }
-      block(id,[x+1.26*f,33.6,z+5.4],[1.1,10.3,6.8],'carbon',.27);
+      for(let l of [-1,1])bar(id,[x+.83*f,23.9,z+6.8+l*2.3],[x+.83*f,20.45,z+6.8],.86,.13,'#f4c252',X);
+      if(f>0)block(id,[x+1.26,33.6,z+5.4],[1.1,10.3,6.8],'carbon',.27);
       for(let j=0;j<9;j++){
         let zz=z-58.8+j*13.46+(j>=5?8.7:0);
         block(id,[x+1.39*f,33.6,zz],[1.21,15.4,11.46],'epoxy',.28);
+        stem(id,[x+2.012*f,39.75,zz-4.14],.87,.05,'steelblue',X,'pin');
         if(f===-1||j<3)textAt(id,[x+2.036*f,34,zz],9,2.5,'R2B',axes,'#889092');
         for(let k of [-1,1])block(id,[x+.98*f,23.5,zz+k*2.6],[.51,1.45,3.4],k===1?'solder':'ceramic');
         block(id,[x+1.07*f,44.3,zz],[.61,1.94,3.28],'ceramic');
       }
-      if(f===1)mark(id,[x+2.11,34.3,z+18],73,18,sticker('32 GB    ECC   /   '+key,'2Rx4   PC4   RDIMM','HL-32R-47'+String(i).padStart(2,'0'),'#174c6e',244,82),axes);
+      if(f===1)mark(id,[x+2.11,34.3,z+18],73,18,sticker('32 GB    ECC   /   '+key,'2Rx8   PC4   RDIMM','HL-32R-47'+String(i).padStart(2,'0'),'#174c6e',244,82),axes);
       else textAt(id,[x-1,46,z-30],38,3,'HL  •  ECC  RDIMM',axes);
     }
     block(id,[x,49.26,z],[1.43,.31,131],'#7a9c6a');
@@ -2101,6 +2149,10 @@ function readings(id){
   return out;
 }
 function togglePower(){
+  if(where()&&work.dimmJob){
+    if(!work.dimmJob.drained)return cost('Move the workload to standby before shutdown.',10);
+    if(work.dimmJob.open)return 'Close the chassis before startup.';
+  }
   if(powerOff&&assemblyBlock())return assemblyBlock();
   if(powerOff&&isolated)return 'Restore both feeds before starting.';
   if(powerOff&&!livePSU(0)&&!livePSU(1))return 'Fit a working power supply first.';
@@ -2108,6 +2160,7 @@ function togglePower(){
   return note(powerOff?'Server shut down. Standby power is still present.':hostStatus()+'.');
 }
 function feeds(){
+  if(where()&&work.dimmJob&&isolated&&work.dimmJob.open)return 'Close the chassis before reconnecting power.';
   if(isolated&&assemblyBlock())return assemblyBlock();
   if(!powerOff)return 'Shut down the server before isolating its feeds.';
   bench.ready=bench.tagged=false;isolated=!isolated;logTransition(isolated?'Feeds isolated':'Feeds restored');return note(isolated?'Both feeds are isolated.':'Both feeds restored. The server is still off.');
@@ -2328,7 +2381,7 @@ function readout(key){
  case 'usage':return 'CPU busy   '+(busy?'98%':'26%')+'   clock '+(k==='limit'?'1.2':'2.6')+' GHz\nPID    CPU%   COMMAND\n245    '+(busy?'96.2':'14.1')+'   '+(k==='busy'?'benchmark':'worker');
  case 'free':return '       total   used   available\nMem    '+capacity()+'Gi   '+(hot?capacity()-3:96)+'Gi   '+(hot?1:capacity()-105)+'Gi\nSwap   8Gi     '+(hot?7:0)+'Gi';
  case 'space':return 'Filesystem   Size   Use%   Mounted on\n/dev/sda2    100G   '+(k==='full'?'100':'38')+'%    /\n'+Array.from({length:4},(_,i)=>mirrorState(2*i)==='Unavailable'||i===0&&k==='mount'?'':'/dev/vd'+i+'     1.7T   31%    /data'+i).filter(Boolean).join('\n');
- case 'process':return 'worker.service   '+(k==='worker'?'active • RSS increasing +32 GiB/h':k==='full'?'failed • /var/log full':k==='mount'||mirrorState(0)==='Unavailable'?'waiting for /data0':'active • steady');
+ case 'process':if(where()&&work.dimmJob?.drained)return 'worker.service   drained · standby host serving traffic';return 'worker.service   '+(k==='worker'?'active • RSS increasing +32 GiB/h':k==='full'?'failed • /var/log full':k==='mount'||mirrorState(0)==='Unavailable'?'waiting for /data0':'active • steady');
  case 'kernel':return k==='machine'?'mce: [Hardware Error] CPU 0 bank 4 repeated':k==='worker'?'Memory pressure • worker':k==='full'?'write failed • ENOSPC':k==='bad'?'EDAC MC0 uncorrected error':k==='missingNic'?'PCIe link training failed':'Boot complete • no new kernel errors';
  }
 }
@@ -2388,7 +2441,7 @@ function logTransition(text,start=false){
  const j=journal();
  if(start){j.boot++;j.neighbours={peer:false,gateway:false}}
  output='';
- if(where())work.proof='';
+ if(where()){work.proof='';if(work.dimmJob)clearDimmProof()}
  j.events.unshift('B'+j.boot+'  '+text+' • '+hostStatus());
  j.events.length=Math.min(16,j.events.length);
 }
@@ -2413,6 +2466,7 @@ function sample(key,os=false,format){
   if(work.call)callout.record(row);
   else if(!repaired&&incident.required.includes(key))work.initial[key]??=row;
   if(!repaired){if(!evidence.has(key))note('Checked '+probes[key]);evidence.add(key)}
+  else if(work.dimmJob)verifyDimmReading(row);
   else if(key===incident.post&&!powerOff&&!removed.size&&!assemblyBlock()&&!recoveryPending()&&
    (booted()||['dispatch','watch'].includes(incident.due))){
    work.proof=active+' · '+stamp(row)+' · '+probes[key]+'\n'+value;note('Rechecked '+probes[key]);
@@ -2492,7 +2546,7 @@ function diagnostics(){
  const tabs=actions(button('diag','Checks','',page==='diag'?'on':''),button('term','Linux','',page==='term'?'on':''),button('snapshots','History'),button('tickets','Tickets','work'));
  const j=journal();
  const info='<div class="small">'+active+'   /   '+hostStatus()+' · Boot '+j.boot+' · Simulated</div>'+
- (where()&&work.proof?'<p class="ok">Verification saved · '+probes[incident.post]+'</p>':'');
+ (where()&&work.proof?'<p class="ok">Verification saved · '+(work.dimmJob?'POST and memory':probes[incident.post])+'</p>':'');
  if(page==='term'){
   historyText=j.screen;
   return tabs+info+'<form id="consoleForm"><input id="cmd" autocapitalize="off" autocorrect="off" aria-label="Simulated Linux command" placeholder="Type help or a command" autocomplete="off" spellcheck="false" maxlength="120"><button class="primary">Run</button></form><pre class="console" aria-live="polite">'+safe(j.screen||'Use ↑ and ↓ to recall commands.\nResults are abbreviated. Nothing runs on your PC.')+'</pre>'+
@@ -2656,10 +2710,12 @@ function guard(physical=false,network=false){
  if(work.call&&!network)return cost('Power and internal service are outside this network order.',15);
  if(!work.asset)return cost('Match the rack and unit in Tickets before changes.',5);
  if(!work.window)return cost('Confirm maintenance authorisation first.',10);
+ if(work.dimmJob&&physical&&selected!==incident.component&&selected)return cost('Only the confirmed DIMM is authorised for service.',12);
  if(physical&&!work.esd)return cost('Confirm the ESD workstation before handling parts.',10);
  return '';
 }
 function confirmStep(s){
+ if(!['asset','window','esd'].includes(s))return;
  if(!where()){toast(cost('Wrong asset. Check rack and unit before touching equipment.',20));return}
  if(s!=='asset'&&!work.asset){toast('Confirm the rack and unit first.');return}
  work[s]=true;note({asset:'Asset matched',window:'Work authorised',esd:'ESD controls checked'}[s]);syncUI(false);
@@ -2707,11 +2763,17 @@ function afterPhysical(id,action,changed){
 function finish(){
  if(!where())return toast('Open the assigned server.');
  if(!repaired||powerOff||removed.size||lead||grip||recoveryPending())return toast(cost('Attempted closure with an outstanding issue.',8));
+ if(work.dimmJob&&(!work.dimmJob.post||!work.dimmJob.inventory||work.dimmJob.open||assemblyBlock()))return toast('Close the chassis and verify both POST and inventory on the current boot.');
  if(!work.proof)return toast(cost('Attempted closure without checking the outcome.',10));
  if(!checkReason())return;
  const text=$('reportText')?.value?.trim()||work.text.trim();
  if(text.length<18)return toast('Write a short handover describing the evidence, change and outcome.');
  const r={id:incident.index,level,initial:incident.required.map(k=>work.initial[k]).filter(Boolean),score:currentScore(),notes:text.slice(0,800),response:work.response,proof:work.proof,penalties:work.penalties,checks:[...evidence].map(k=>probes[k]),date:new Date().toLocaleDateString('en-IE'),status:incident.due==='dispatch'?'Escalated':incident.due==='watch'?'Monitoring':'Resolved'};
+ if(work.dimmJob){
+  work.dimmJob.drained=false;
+  note('Returned to service after POST and capacity checks. Workload restored.');
+  r.dimmLog=events.slice(-40);
+ }
  progress.results.unshift(r);progress.results=progress.results.slice(0,300);
  if(shiftRun){shiftRun.scores.push(r.score);if(shiftRun.scores.length===3){progress.shifts.unshift(Math.round(shiftRun.scores.reduce((a,b)=>a+b)/3));shiftRun=null}}
  persist();review=r;lastResolved=incident.title;restoreLab();changePage('tickets');
@@ -2746,8 +2808,8 @@ function nextOwner(c){
 }
 function debrief(r){
  let c=cases[r.id];
- return '<div class="summary"><b>'+r.score+' / 100</b><span>'+r.status+' · '+r.level+'</span></div><p>'+c.why+'</p>'+nextOwner(c)+openingReadings(r.initial)+'<h3>Service decision</h3><div class="event">'+r.response+'\n'+c.server+'\n'+r.checks.join(' · ')+'</div><h3>Final reading</h3><pre class="console">'+safe(r.proof)+'</pre><h3>Your handover</h3><p>'+safe(r.notes)+'</p><h3>Process review</h3>'+(r.penalties.length?r.penalties.map(([reason,n])=>'<p class="warn">−'+n+'   '+safe(reason)+'</p>').join(''):'<p class="ok">No recorded process errors.</p>')+'<p class="small">Marks reflect logged actions. Your written explanation is saved for reflection and is not automatically graded.</p>'+
- (shiftRun?button('nextShift','Next shift ticket · '+(shiftRun.scores.length+1)+' / 3','','primary wide'):actions(button('again:'+c.index,'Retry'),button('library','All tickets','','primary'),button('progress','Progress')));
+ return '<div class="summary"><b>'+r.score+' / 100</b><span>'+r.status+' · '+r.level+'</span></div><p>'+c.why+'</p>'+nextOwner(c)+openingReadings(r.initial)+(r.dimmLog?'<details><summary>DIMM service record</summary><div class="event">'+safe(r.dimmLog.join('\n'))+'</div></details>':'')+'<h3>Service decision</h3><div class="event">'+r.response+'\n'+c.server+'\n'+r.checks.join(' · ')+'</div><h3>Final reading</h3><pre class="console">'+safe(r.proof)+'</pre><h3>Your handover</h3><p>'+safe(r.notes)+'</p><h3>Process review</h3>'+(r.penalties.length?r.penalties.map(([reason,n])=>'<p class="warn">−'+n+'   '+safe(reason)+'</p>').join(''):'<p class="ok">No recorded process errors.</p>')+'<p class="small">Marks reflect logged actions. Your written explanation is saved for reflection and is not automatically graded.</p>'+
+ (shiftRun?button('nextShift','Next shift ticket · '+(shiftRun.scores.length+1)+' / 3','','primary wide'):actions(button((r.dimmLog?'dimmRetry:':'again:')+c.index,'Retry'),button('library','All tickets','','primary'),button('progress','Progress')));
 }
 function ticketHome(){
  if(review?.callout)return callout.debrief(review.callout);
@@ -2756,12 +2818,14 @@ function ticketHome(){
  let list=cases.filter(c=>filterTopic==='All'||c.topic===filterTopic);
  return '<div class="segments">'+['Learn','Practice','Assessment'].map(l=>button('difficulty:'+l,l,'',level===l?'on':'')).join('')+'</div><p>'+{Learn:'Guided checks and explanations. Start with one ticket, then try it without the guide.',Practice:'Investigate independently. An optional hint is available.',Assessment:'No coaching. Justify changes with readings and record the outcome.'}[level]+'</p>'+
  button('random','Start a random ticket','work','wide primary')+actions(button('progress','My progress'),button('shift','3-ticket shift'))+
+ '<div class="call-banner"><b>Guided repair · Memory</b><p>Find the server, diagnose the missing capacity and replace a failed DIMM. Check the next boot before handover.</p>'+button('dimmJob','Start DIMM repair','parts','wide primary')+'</div>'+
  '<div class="call-banner"><b>Independent assessment</b><p>Investigate a network outage. One fault can hide another. Verify the result or hand it over.</p>'+button('call:start','Start network callout','work','wide')+'</div>'+
  '<h3>Ticket library · '+list.length+'</h3>'+['All',...new Set(cases.map(c=>c.topic))].map(t=>button('category:'+t,t,'','chip '+(filterTopic===t?'on':''))).join('')+
  list.map(c=>button('scenario:'+c.index,'<span>'+pad(c.index+1)+'</span>'+c.title+(progress.results.some(r=>r.id===c.index&&r.level===level)?' ✓':''),'','wide listitem')).join('');
 }
 function ticketView(){
  if(!incident)return ticketHome();
+ if(work.dimmJob)return dimmJobPanel();
  if(work.call)return callout.panel();
  let c=incident,local=where(),guide=level==='Learn',help=guide||work.hint,hold=['dispatch','watch'].includes(c.due);
  let html='<div class="small">Assigned to '+c.server+' · '+level+(shiftRun?' · Shift '+(shiftRun.scores.length+1)+'/3':'')+'</div><p>'+c.title+'. '+(c.topic==='Network'?'Local peer 10.20.0.15 (peer.lab), remote service 10.40.0.9.':'Compare the incident with live readings before making changes.')+'</p>';
@@ -2800,7 +2864,7 @@ function progressPanel(){
  coach.menu(true)+trialMenu()+(progress.shifts.length?'<p>Last three-ticket shift · '+progress.shifts[0]+'/100</p>':'')+actions(button('learn','Lessons'),button('tickets','Tickets'))+
  callout.history()+'<h3>Average by mode</h3>'+['Learn','Practice','Assessment'].map(l=>{let a=list.filter(r=>r.level===l);return '<div class="row">'+l+' · '+a.length+'<strong>'+(a.length?Math.round(a.reduce((n,r)=>n+r.score,0)/a.length)+'/100':'—')+'</strong></div>'}).join('')+
  '<h3>Suggested revision</h3>'+([...new Set(list.filter((r,i)=>r.score<85&&list.findIndex(x=>x.id===r.id)===i).map(r=>r.id))].slice(0,3).map(i=>button('review:'+list.findIndex(r=>r.id===i),cases[i].topic+' · Review '+pad(i+1),'','wide')).join('')||'<p class="small">Attempts below 85 appear here until improved.</p>')+
- '<h3>History</h3>'+list.slice(0,30).map((r,i)=>button('review:'+i,pad(r.id+1)+' · '+cases[r.id].topic+' · '+r.level+' · '+r.score+'/100','','wide')).join('');
+ '<h3>History</h3>'+list.slice(0,30).map((r,i)=>button('review:'+i,pad(r.id+1)+' · '+(r.dimmLog?'DIMM repair':cases[r.id].topic)+' · '+r.level+' · '+r.score+'/100','','wide')).join('');
 }
 document.addEventListener('input',e=>{if(work&&e.target.id==='reportText')work.text=e.target.value});
 // Challenge the inference behind a repair separately from the service actions.
@@ -3151,13 +3215,149 @@ const callout=(()=>{
 </script>
 <script>
 'use strict';
+// Derive the prompt from the live work order, including interrupted repairs.
+// Opening the guide must never take a reading or advance an interlock.
+function dimmGuide(){
+ const job=work?.dimmJob;
+ if(!job||incident?.kind!=='bad')return '';
+ const id=incident.component,name=byName(id),host=incident.server;
+ const socket='select:'+id,mask=unlocked[id]||0;
+ const row=work.journal?.samples.find(r=>['log','memory','post'].includes(r.key));
+ function step(n,title,text,action,label,extra=''){
+  const reading=where()&&row?'<details'+(n===2||n===6||n===3&&!work.window?' open':'')+'><summary>Last reading · '+probes[row.key]+' · '+stamp(row)+'</summary><pre class="console">'+safe(row.value)+'</pre></details>':'';
+  return '<section class="nextCheck"><strong>'+n+' / 7 · '+title+'</strong>'+
+   '<progress aria-label="Memory repair stage" max="7" value="'+n+'"></progress>'+
+   '<p>'+text+'</p>'+button(action,label,'','wide primary')+extra+reading+'</section>';
+ }
+ if(!where())return step(1,'Find the server','Look for '+host+'. Match the rack sign first, then the two U positions occupied by this server. Select it in the hall and return to Tickets, or open it directly.',
+  scene==='hall'?'close':'hall',scene==='hall'?'Explore the hall':'Walk the hall',button('locate','Open assigned server','server','wide'));
+ if(!work.asset)return step(1,'Check the asset','Compare the label on the server with '+host+'. A neighbouring server can look identical.','confirm:asset','Confirm '+host);
+ if(!evidence.has('log'))return step(2,'Find the error','Read the management controller’s event log. Which memory module failed its own test twice?','probe:log','Read event log');
+ if(!evidence.has('memory'))return step(2,'Check the slot map','The log names '+name+'. Look for × in that slot. Sixteen 32 GiB modules should give 512 GiB of usable memory.','probe:memory','Read memory inventory');
+ if(!work.window)return step(3,'Confirm the work order','Only 480 GiB is usable. The missing 32 GiB and repeated test failure support replacing '+name+'. Confirm this server’s maintenance window.','confirm:window','Confirm authorisation');
+ if(!work.esd)return step(3,'Prepare for static discharge','An electrostatic discharge (ESD) can damage memory. Confirm the simulated ESD workstation before handling parts.','confirm:esd','Confirm ESD workstation');
+ if(!job.drained)return step(3,'Move the workload','Draining moves active work away from this server so it can be shut down for maintenance.','dimmDrain','Drain the workload');
+ if(!repaired&&!powerOff)return step(3,'Shut down the host','The workload has moved. Shut down the operating system before isolating the two power feeds.','powerToggle','Shut down server');
+ if(!repaired&&!isolated)return step(3,'Isolate both feeds','Standby power remains after shutdown. This training server has two power inputs. Isolate both before opening it.','feeds','Isolate both feeds');
+ if(!repaired&&!coverTarget)return step(4,'Open the chassis','Both feeds are isolated. Open the lid to reach the memory sockets.','lid','Open lid');
+ if(removed.has(id))return aligned.has(id)?
+  step(4,'Fit the replacement','The notch lines up. Choose Fit replacement for a matching 32 GiB module. The original failed its test twice.',socket,'Return to '+name):
+  step(4,'Match the notch','Compare the gap in the gold contact edge with the key in the socket. Choose the matching orientation, then Fit replacement.',socket,'Inspect the socket');
+ if(pendingSeat.has(id))return mask?
+  step(5,'Secure both ends','Lock the '+(mask===3?'rear and front clips':mask===1?'rear clip':'front clip')+' on '+name+'. Check that both ends are level before applying power.',socket,'Check clips on '+name):
+  step(5,'Check the seating','Both clips are locked. Check that the module sits level across the socket, then confirm the seating.',socket,'Inspect '+name);
+ if(!repaired){
+  const instruction=mask===3?'Both clips are open. Choose Remove component, match the notch and fit the replacement.':
+   'Open '+(mask===0?'the rear (R) and front (F) clips':mask===1?'the front (F) clip':'the rear (R) clip')+', then choose Remove component. Handle the module by its edges.';
+  return step(4,'Replace '+name,instruction+' Use View ticket to return here.',socket,'Inspect '+name);
+ }
+ if(assemblyBlock())return step(5,'Finish reassembly',assemblyBlock(),'power','Review power and assembly');
+ if(coverTarget)return step(5,'Close the chassis',name+' is seated and both clips are secure. Refit the lid to restore the airflow path.','lid','Close lid');
+ if(isolated)return step(5,'Reconnect both inputs','Restore both power feeds. The host will stay off until you start it.','feeds','Restore both feeds');
+ if(powerOff)return step(5,'Start the server','Standby power has returned. Start the server so its firmware can check the new module.','powerToggle','Start server');
+ if(!job.post)return step(6,'Verify startup','Check the power-on self-test (POST) for this boot. A pass means the server completed its startup checks.','probe:post','Read self-test result');
+ if(!job.inventory||!work.proof)return step(6,'Verify memory','Read the inventory again. Confirm that '+name+' is present and all 512 GiB are usable.','probe:memory','Recheck memory inventory');
+ return step(7,'Hand over the repair','Choose the finding below that justified replacing '+name+'. In your notes, record the original fault, the change, the self-test result and the restored capacity.','snapshots','Review recorded readings');
+}
+
+</script>
+<script>
+'use strict';
+// An optional extended version of a normal memory ticket. The same rack,
+// measurements, physical socket and report persist from dispatch to closeout.
+function beginDimmJob(retry){
+ if(incident||shiftRun)return;
+ const eligible=cases.filter(c=>c.kind==='bad');
+ const target=eligible.find(c=>c.index===retry)||eligible[Math.floor(Math.random()*eligible.length)];
+ level='Learn';
+ begin(target.index);
+ work.dimmJob={drained:false,post:false,inventory:false,open:false,proofRows:{}};
+ if(where()){cover=coverTarget=0;setView('all')}
+ changePage('tickets');
+}
+function drainDimmJob(){
+ const job=work?.dimmJob;
+ if(!job||job.drained)return;
+ const blocked=guard();
+ if(blocked)return toast(blocked);
+ if(missing().length)return toast('Compare the event log with installed memory before taking this host out of service.');
+ if(!booted())return toast('The assigned host must be online to drain it.');
+ job.drained=true;
+ note('Workload moved to the standby host. No active jobs remain.');
+ logTransition('Drain complete · standby host serving traffic');
+ syncUI();
+}
+function dimmLid(){
+ const job=work.dimmJob;
+ if(!job.open){
+  const blocked=guard();
+  if(blocked)return toast(blocked);
+  if(!work.esd)return toast('Confirm the ESD workstation in Tickets first.');
+  if(!job.drained||!isolated||!powerOff)return toast('Drain the host, shut down and isolate both feeds before opening the chassis.');
+ }else if(assemblyBlock())return toast(assemblyBlock());
+ job.open=!job.open;
+ coverTarget=Number(job.open);
+ note(job.open?'Chassis opened under isolation':'Chassis closed');
+ setView('all');changePage('tickets');
+}
+function clearDimmProof(){
+ const job=work.dimmJob;
+ job.post=job.inventory=false;job.proofRows={};work.proof='';
+}
+function verifyDimmReading(row){
+ const job=work.dimmJob;
+ if(!['post','memory'].includes(row.key)||job.open||!booted()||assemblyBlock()||removed.size||capacity()!==512)return;
+ if(row.key==='post'&&!row.value.startsWith('PASS'))return;
+ job.proofRows[row.key]=row;
+ if(row.key==='memory')job.inventory=true;else job.post=true;
+ note('Verified '+probes[row.key]+' on boot '+row.boot);
+ if(job.post&&job.inventory){
+  work.proof=active+'\n'+['post','memory'].map(k=>{
+   const r=job.proofRows[k];return stamp(r)+' · '+probes[k]+'\n'+r.value;
+  }).join('\n');
+ }
+}
+// The sign of X is shared with the 3D model. From the front, slots 4–1
+// lie to the left of each processor and 5–8 to its right.
+function dimmLayout(){
+ const target=incident.component;
+ const slot=n=>{
+  const id='ram'+n,name=byName(id).slice(5);
+  const label=removed.has(id)?'Empty':pendingSeat.has(id)?'Check clips':unlocked[id]?'Unlocked':id===target?(repaired?'Fitted':'Failed'):'Fitted';
+  return button('select:'+id,name,'',id===target?'on':'','aria-label="'+name+' · '+label+'" title="'+name+' · '+label+'"');
+ };
+ return '<h3>Socket map · front edge below</h3>'+[0,8].map((base,i)=>
+  '<div class="dimmMap">'+[3,2,1,0].map(n=>slot(base+n)).join('')+'<span>CPU '+(i+1)+'</span>'+[4,5,6,7].map(n=>slot(base+n)).join('')+'</div>'
+ ).join('')+'<p class="small">Select a slot to inspect it. Only '+byName(target)+' is approved for replacement.</p>';
+}
+function dimmJobPanel(){
+ let html='<div class="small">INC-'+(4821+incident.index-6)+' · '+incident.server+'</div>'+
+  '<p>Memory capacity dropped. The build record lists 16 × 32 GiB ECC modules. Restore 512 GiB and verify startup.</p>'+dimmGuide();
+ if(where()){
+  if(work.dimmJob.open)html+=dimmLayout();
+  if(work.proof){
+   html+='<h3>Verified on this boot</h3><pre class="console">'+safe(work.proof)+'</pre>'+reasonPanel()+
+    '<h3>Handover</h3><textarea id="reportText" aria-label="Repair handover" rows="4" maxlength="800" placeholder="Slot, evidence, work completed and final capacity">'+safe(work.text)+'</textarea>'+
+    '<p class="small">The standby host is still carrying the workload. Closing this simulated order returns the verified server to service.</p>'+
+    button('finish','Return to service and close','','wide primary');
+  }
+  html+=actions(button('diag','Checks','show'),button('parts','Parts','parts'),button('power','Power','power'));
+  if(events.length)html+='<details><summary>Service record · '+events.length+'</summary><div class="event">'+safe(events.join('\n'))+'</div></details>';
+ }
+ return html+'<p class="small">Training chassis only. The workload transfer is simulated. Follow the site and model-specific procedure on real equipment.</p>'+
+ (endPrompt?actions(button('stay','Keep working'),button('abandon','Discard attempt','','warn')):button('stop','End attempt','','wide quiet'));
+}
+
+</script>
+<script>
+'use strict';
 let previousLesson='';
 function studyPanel(top){
  const pages={
   guide:[coach.recap()?'Independent recall':'Guided lab',coach.title(),coach.panel],
   experiment:['Practice · '+practicals[trial][0],practicals[trial][1],experimentPanel],
   map:["Live readings","Thermal view",sensorMap],
-  tickets:[incident?work.call?'Independent assessment':'Ticket '+pad(incident.index+1)+' · '+work.level:review?'After action':'Operations',incident?'Investigation':review?'Debrief':'Fault tickets',ticketView],
+  tickets:[incident?work.dimmJob?'Guided repair · Memory':work.call?'Independent assessment':'Ticket '+pad(incident.index+1)+' · '+work.level:review?'After action':'Operations',incident?work.dimmJob?'Restore memory':'Investigation':review?'Debrief':'Fault tickets',ticketView],
   snapshots:['R26 • last 48 readings','Measurement history',snapshotLog],startup:['R26 • BMC','Startup trace',startupPanel],
   diag:['R26 • simulated BMC','Diagnostics',diagnostics],term:['R26 • simulated shell','Linux console',diagnostics],
   response:['Incident response','Select action',responseView],
@@ -3179,6 +3379,9 @@ function trainAction(a,id){
  if(coach.action(a,id))return true;
  if(trialAction(a,id))return true;
  switch(a){
+ case 'dimmJob':beginDimmJob();break;
+ case 'dimmRetry':beginDimmJob(+id);break;
+ case 'dimmDrain':drainDimmJob();break;
  case 'coachCheck':takeGuidedReading(id);break;
  case 'startup':case 'snapshots':case 'diag':case 'term':recall=0;if(scene==='hall')enter(active);changePage(a);break;
  case 'learn':case 'progress':case 'dictionary':case 'response':changePage(a);break;
@@ -3206,7 +3409,7 @@ function trainAction(a,id){
  case 'map':
   if(powerOff)return toast('Start the server for live readings.');
   currentProbe='thermal';output=sample('thermal');setView('compute');coverTarget=1;changePage('map');break;
- case 'fresh':case 'probe':currentProbe=id;output=sample(id);changePage('diag');break;
+ case 'fresh':case 'probe':currentProbe=id;output=sample(id);changePage(work?.dimmJob&&page==='tickets'?'tickets':'diag');break;
  case 'cmd':commandRun(Object.keys(commandMap)[Number(id)]);break;
  case 'reason':work.reason=id;syncUI(false);break;
  case 'confirm':confirmStep(id);break;
@@ -3221,6 +3424,12 @@ function trainAction(a,id){
  return true;
 }
 function service(id,action){
+ if(work?.dimmJob&&where()){
+  if(id!==incident.component)return cost('Only the confirmed DIMM is authorised for service.',12);
+  if(!work.dimmJob.open)return 'Open the isolated chassis before handling the module.';
+  if(repaired)return 'Replacement fitted. Finish the seating check and close the chassis.';
+  if(action==='reseat')return cost('The original module failed testing. Use a matching replacement.',10);
+ }
  const reason=guard(true);if(reason)return reason;
  let before=removed.has(id);
  if(incident&&!before&&!parts[id].hot&&(!isolated||!powerOff))return cost('Internal service attempted before shutdown and isolation.',15);
@@ -3285,7 +3494,7 @@ function dimmButtons(id){
  const mask=unlocked[id]||0;
  let html='<div class="dimmBox"><h3>Socket · '+byName(id)+'</h3>';
  if(removed.has(id)){
-  html+=aligned.has(id)?'<p class="ok">Notch aligned with the key. Choose the original or replacement module.</p>':'<p>Match the notch on the contact edge to the raised key in the empty socket. Which orientation fits?</p>'+actions(button('align:0','Turned end for end'),button('align:1','Notch over key'));
+  html+=aligned.has(id)?'<p class="ok">Notch aligned with the key. Choose the original or replacement module.</p>':'<p>The gold V marks the notch. Match it to the gold marks beside the raised socket key. Choose Part only to inspect the contacts, then In server to fit the module. Which orientation fits?</p>'+actions(button('align:0','Turned end for end'),button('align:1','Notch over key'));
  }else{
   html+='<p class="small">'+(pendingSeat.has(id)?'Check that both ends have latched after insertion.':'Select the two clips on the model or use these controls. Both must open before lifting.')+'</p>';
   html+=actions(...['Rear','Front'].map((name,i)=>button('latch:'+i,name+' · '+((mask&(1<<i))?'Open':'Locked'),'',mask&(1<<i)?'warn':'')));
@@ -4874,7 +5083,7 @@ const opsLab=(()=>{
  }
  function draw(top){
   const title={home:'Operations lab',services:'Service path',network:'Packet journey',cable:'Copper bench',quiz:'Network checks',job:'Field order'}[view];
-  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.10',title,
+  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.11',title,
    (view==='home'?button('learn','← Learning path'):b('home','← Operations lab'))+
    (view==='home'?home():view==='services'?services():view==='network'?network():view==='cable'?cable():exercise()),top);
  }
@@ -5071,6 +5280,10 @@ function setView(key,clear=true){
 }
 function selectPart(id,solo=false){
   if(!parts[id])return;
+  if(where()&&work.dimmJob&&!work.dimmJob.open&&!parts[id].hot){
+    toast('Internal parts are behind the lid. Follow the repair order in Tickets.');
+    return;
+  }
   selected=id;only=solo?id:'';mode='part';page='part';spinOn=false;spinPhase=0;
   if(!parts[id].hot)coverTarget=1;
   fit();syncUI();
@@ -5188,7 +5401,7 @@ function panel(top){
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.10','Controls & display',
+    showPanel('Hardware Labs   /   8.11','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -5199,6 +5412,7 @@ function panel(top){
 }
 function syncUI(top=true){
   const hall=scene==='hall',details=!!page;
+  if(where()&&work.dimmJob)coverTarget=Number(work.dimmJob.open);
   $('app').classList.toggle('expanded',details);$('server').setAttribute('aria-pressed',String(!hall));$('hall').setAttribute('aria-pressed',String(hall));
   $('learnNav').classList.toggle('on',['learn','lesson','flow','progress','experiment','guide'].includes(page));$('diagNav').classList.toggle('on',['diag','term','snapshots','startup'].includes(page));
   $('job').classList.toggle('on',page==='tickets');$('gear').classList.toggle('on',page==='settings');
@@ -5206,6 +5420,7 @@ function syncUI(top=true){
   $('location').textContent=hall?hallLabel():only?byName(only):active;
   $('status').textContent=page==='bay'?'Practice bay':page==='guide'?'Practice model':page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':!booted()?'Boot stopped':work?.call&&where()?'Assessment':incident&&incident.server===active&&!repaired?'Fault':'Online';
   $('status').classList.toggle('warn',!hall&&(powerOff||!!(incident&&!work?.call&&incident.server===active&&!repaired)));
+  if(hall&&work?.dimmJob)$('status').textContent='Find '+incident.server;
   $('joystick').hidden=!hall||!(touchDevice||innerWidth<=900);
   $('aim').hidden=!hall;$('zoom').hidden=hall;$('hover').hidden=true;
   let special=!hall&&mode!=='all';
@@ -5230,7 +5445,8 @@ function enter(id){
   rail=null;output=historyText='';
   resetInputs();if(scene==='server')saveRack();
   loadRack(id);explosion=0;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)entry=cover=1;
+  if(where()&&work.dimmJob){coverTarget=Number(work.dimmJob.open);page='tickets'}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){entry=1;cover=coverTarget}
   setView('all');syncUI();
 }
 function walk(){
@@ -5248,6 +5464,11 @@ function run(action){
   if(patchLab.visible()){patchLab.close();if(a==='server')return}
   $('message').hidden=true;
   if(rail){rail=null;dirty=true;$('hint').textContent='Click a server to open it'}
+  if(where()&&work.dimmJob){
+    if(a==='lid')return dimmLid();
+    if((a==='preset'&&id==='exploded')||['flow','map','pin','photo'].includes(a))return toast('Finish or end the repair before opening a separate cutaway view.');
+    if(['choose','response','difficulty','coachCheck'].includes(a))return;
+  }
   if(a==='bay')return rackService.act(id);
   if(a==='field'&&!(incident&&level==='Assessment')){playing=false;page='field';opsLab.act(id);syncUI(!/^(svc|probe|pin|std|undo|clear|test|next|back|[sdp][0-9]|vlan|wire|protocol)/.test(id));return}
   if(benchAction(a,id)||handleAction(a,id)||dimmAction(a,id)||trainAction(a,id))return;
@@ -5370,7 +5591,7 @@ canvas.addEventListener('pointerup',e=>{
     if(rail||Math.abs(hallEye[0])>2.3||matchMedia('(prefers-reduced-motion: reduce)').matches)enter(id);
     else{rail={id,t:0};page='';syncUI();$('hint').textContent='Opening '+id+'   /   Click again to skip'}
   }
-  else if(id==='cover'){coverTarget=1;syncUI()}
+  else if(id==='cover'){if(where()&&work.dimmJob)return dimmLid();coverTarget=1;syncUI()}
   else if(parts[id])selectPart(id);
   else if(page){page='';syncUI()}
 });
