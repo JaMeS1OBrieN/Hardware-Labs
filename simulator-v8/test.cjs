@@ -455,5 +455,85 @@ console.log('PASS startup stops, CLI and BMC parity, wrong actions, boot-specifi
  assert(!work.proof);restoreLab();
  console.log('PASS ARP aliases, cache flush, local vs routed lookup, history, VLAN, ticket evidence and host isolation');
 }
+{
+ enter(cases[0].server);step(20);assert(!incident&&booted()&&pingOK());
+ assert(!$('guideLaunch').hidden);
+ const labBench=()=>JSON.stringify([active,powerOff,isolated,[...removed],journal(),patchLab.data(),trial,trialState]);
+ const untouched=labBench();
+ click('guideResume');step(50);assert.equal(page,'guide');
+ assert(!content.innerHTML.includes('undefined'));
+ click('guideNext');assert.equal(coach.count(),0);
+ click('guidePick:drive2');assert(content.innerHTML.includes('Try again'));
+ click('guideHint');step(5);assert(!$('guidePin').hidden);
+ click('guideFit');step(3);
+ click($('guidePin').dataset.action);
+ assert(content.innerHTML.includes('Correct'));
+ click('guideNext');click('server');assert(!page);
+ click('guideResume');step(30);assert(content.innerHTML.includes('Find a memory stick'));
+ click('guidePick:ram6');click('guideNext');step(30);
+ tap(...project(bounds.drive2.p));assert(content.innerHTML.includes('Correct'));
+ click('guideNext');click('guideAnswer:0');assert(!coach.count());
+ click('guideAnswer:1');assert.equal(coach.count(),1);
+ click('guideRecall:0');click('guideAnswer:1');assert(progress.firstLabs.review[0]&&!progress.firstLabs.recall[0]);
+ click('guideAnswer:2');assert(progress.firstLabs.recall[0]&&!progress.firstLabs.review[0]);
+ let checkpoints=4;
+ for(let l=1;l<firstLabs.length;l++){
+  click('guideStart:'+l+'-0');
+  for(const [j,s] of firstLabs[l].steps.entries()){
+   step(18);assert.equal(page,'guide');assert(content.innerHTML.includes(s.ask),s.ask);
+   assert(!content.innerHTML.includes('undefined'));checkpoints++;
+   if(s.cmd){
+    coach.submit('wrong');assert(content.innerHTML.includes('Try again'));
+    if(s.independent){assert(!content.innerHTML.includes('guideExample'));click('guideHint');assert(content.innerHTML.includes('guideExample'))}
+    if(l===4&&j===0)click('guideExample');else coach.submit(s.cmd);
+    assert(content.innerHTML.includes('$ '+s.cmd));
+    if(s.cmd.startsWith('ping'))assert(content.innerHTML.includes('4 received'));
+    if(s.cmd==='arp -a')assert(content.innerHTML.includes('02:00:00:20:00:15'));
+   }else{
+    if(s.read==='arp -n')assert(content.innerHTML.includes('10.20.0.1 '));
+    if(s.read==='ip neigh')assert(content.innerHTML.includes('INCOMPLETE'));
+    if(s.read==='switch')assert(content.innerHTML.includes('VLAN 30'));
+    click('guideAnswer:'+((s.right+1)%s.choices.length));assert(content.innerHTML.includes('Try again'));
+    assert(!progress.firstLabs.passed[l+'-'+j]);
+    click('guideAnswer:'+s.right);
+    if(l===1&&j===2)assert(content.innerHTML.includes('Overload trip'));
+    if(s.move)assert(content.innerHTML.includes('S1/16   access VLAN 20'));
+   }
+   if(firstLabs[l].network){
+    click('guideHop:1');assert(content.innerHTML.includes('class="journey" open'));
+    if(l===5&&j===1)assert(content.innerHTML.includes('VLAN 30'));
+    click('guideHop:2');assert(content.innerHTML.includes('aria-pressed="true"'));
+   }
+   step(2);assert(content.innerHTML.includes('Correct'));
+   assert(progress.firstLabs.passed[l+'-'+j]);
+   assert.equal(guidedNetwork,null);assert.equal(labBench(),untouched);
+   if(j+1<firstLabs[l].steps.length)click('guideNext');
+  }
+  click('guideRecall:'+l);click('guideAnswer:'+recapCards[l][2]);assert(progress.firstLabs.recall[l]);
+ }
+ assert.equal(checkpoints,23);assert.equal(coach.count(),6);click('learn');assert(content.innerHTML.includes('All six labs complete'));
+ assert.equal(labBench(),untouched);
+ click('guideTicket');click('locate');assert.equal(incident.kind,'vlan');assert.equal(level,'Learn');
+ assert(content.innerHTML.includes('Confirm this server'));click('confirm:asset');
+ click('coachCheck:switch');assert(!evidence.size);
+ for(const k of incident.required){assert(content.innerHTML.includes('coachCheck:'+k));click('coachCheck:'+k);assert(evidence.has(k))}
+ click('confirm:window');click('confirm:esd');click('response');click('choose:vlan');
+ assert(!work.proof);click('coachCheck:ping');assert(work.proof.includes('4 received'));
+ assert(content.innerHTML.includes('Write a short handover'));click('abandon');
+ for(const c of cases){
+  level='Learn';enter(c.server);begin(c.index);click('confirm:asset');
+  for(const k of c.required){
+   assert(readFor[k]&&readFor[c.post]);assert(content.innerHTML.includes('coachCheck:'+k),c.title+' '+k);
+   click('coachCheck:'+k);assert(evidence.has(k));
+  }
+  assert(!content.innerHTML.includes('undefined'));click('abandon');
+ }
+ for(const l of ['Practice','Assessment']){
+  level=l;begin(0);click('locate');click('confirm:asset');
+  assert(!content.innerHTML.includes('coachCheck:'));click('guideResume');assert.equal(page,'tickets');
+  click('coachCheck:'+incident.required[0]);assert.equal(evidence.size,0);click('abandon');
+ }
+ console.log('PASS 23 guided tasks, 6 recall cards, real model picking, hints, resume, CLI sandbox isolation, all 50 ticket prompts and assessment isolation');
+}
 `,ctx);
 console.log(frames,'simulated frames without exceptions');
