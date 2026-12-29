@@ -1,4 +1,4 @@
-# Hardware Labs 8.6
+# Hardware Labs 8.6.1
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
@@ -11,6 +11,17 @@ Download **index.html** from this folder, then open the downloaded file in a des
 3. Choose **Tickets → Learn → Cooling** and start a case. Open the assigned server. Read current measurements and history in **Checks**. Return to **Tickets** to match the asset and confirm authorisation and ESD controls.
 4. Use **Parts** for service or **Other actions & escalation** for software, facilities and network decisions. For internal work the exercise requires shutdown and feed isolation through **Power**. Reassemble and restore power after service. For a failed mirror member, complete both simulated copy stages in **RAID pairs**.
 5. Repeat a relevant measurement after the change. Choose the supporting finding, write a handover and review the result. For a handover to another team, document the remaining condition.
+
+## ARP practice in V8.6.1
+
+Open **Checks → Linux**. In the simulated terminal, run `arp -a` or `arp -n` to see the local peer. Try `ip neigh show` for the neighbour state. The cache starts with a local lookup. Each server and ticket has its own cache.
+
+1. Run `ip neigh flush dev eno1` in the lab. Check `arp -n` for an empty table.
+2. Run `ping 10.20.0.15` then `arp -a`. On healthy wiring, the local peer now has a MAC address.
+3. Run `ping 10.40.0.9` then `arp -n`. The table shows the local gateway at 10.20.0.1 for that remote destination.
+4. Try **Rack → VLAN fault**, ping the peer again and compare `ip neigh show` before and after the repair.
+
+This simplified IPv4 model tracks lookups for the peer and gateway and updates their resolution status from lab conditions. It omits cache ageing and retry timers. Cache commands affect only the simulator.
 
 ## Rack practice in V8.6
 
