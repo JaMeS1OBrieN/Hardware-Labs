@@ -592,3 +592,46 @@ vm.runInContext(`
  console.log('PASS service path fault injection, NAT and PAT mappings, all 15 applied lesson panels');
 }
 `,ctx);
+vm.runInContext(`
+{
+ const act=k=>click('bay:'+k),patch=k=>click('rackDo:'+k),s=rackService.state;
+ const led=id=>rackService.sceneData('high').shift[groupOf[id]*4+3];
+ click('rack');patch('access');assert(carrier()&&!pingOK());
+ patch('v20');assert(!pingOK());patch('inspect');patch('at-s12');patch('v20');assert(!pingOK());
+ patch('at-s18');patch('replace');patch('unplug');assert.equal(patchLab.port(),18);
+ patch('v20');assert(pingOK());assert(!patchLab.data().verified);patch('test');assert(patchLab.data().verified);
+ assert.equal(patchLab.vlan(12),20);assert(shellCommand('ping 10.20.0.15').includes('4 received'));
+ patch('v30');assert(!patchLab.data().verified);assert(shellCommand('ip link').includes('LOWER_UP'));assert(!pingOK());
+ patch('policy');assert(!carrier());patch('refer');assert(!patchLab.data().verified);
+ patch('inspect');assert(sample('switch').includes('policy disabled'));patch('replace');patch('unplug');
+ assert.equal(patchLab.port(),18);patch('refer');assert(patchLab.data().verified&&!carrier());
+ assert(shellCommand('ethtool eno1').includes('NO-CARRIER'));patch('free');assert(pingOK());
+ const hostState=()=>JSON.stringify([active,powerOff,isolated,lead,grip,bench,journal(),patchLab.data(),[...removed]]);
+ const before=hostState();
+ act('open');assert.equal(page,'bay');assert(!patchLab.visible());act('move');step();
+ for(const [g,id,x] of [['fan0','nic',133],['fan1','mgmt',-19]]){
+  const plug=rackService.objects.find(o=>o.id===g&&o.p[0]===x&&o.s[0]===13);
+  assert(plug&&hardware.some(o=>o.id===id&&o.p[0]===plug.p[0]&&o.p[1]===plug.p[1]&&o.s[0]===19));
+ }
+ assert(Object.values(pack(rackService.objects)).every(arr=>arr.every(Number.isFinite)));
+ act('out');act('stop');assert(s().on&&!s().out);
+ act('permit');act('lead0');assert(s().connected[0]);act('tag');act('stop');act('lead0');step(8);
+ assert.equal(led('cord0'),-1);assert.equal(led('mgmt'),0);
+ act('lead1');act('lead2');act('lift');assert(!s().lift);assert.equal(led('mgmt'),2);
+ act('lead3');act('out');assert(!s().out);act('lift');act('out');assert(!s().out);step(24);
+ act('out');step(8);const z=rackService.sceneData('high').shift[groupOf.board*4+2];assert(z<0&&z>-724);
+ act('lead0');act('start');act('in');assert(s().out&&!s().on&&!s().connected[0]);step(20);
+ assert.equal(rackService.sceneData('high').shift[groupOf.board*4+2],-724);
+ act('in');act('lead0');assert(!s().connected[0]);step(25);
+ for(let i=0;i<3;i++)act('lead'+i);
+ step(10);act('start');assert(!s().on);act('lead3');step(10);act('start');assert(s().on&&!s().done);
+ act('verify');assert(s().done);
+ act('loss');act('escalate');assert(!s().done);act('trace');act('swap');assert(!s().done&&content.innerHTML.includes('420 W'));
+ act('escalate');assert(s().done);
+ act('common');act('trace');act('survives');act('route');assert.equal(s().source[1],0);
+ act('predict');act('route');act('verify');assert(!s().done);act('stop');act('route');act('verify');assert(!s().done);
+ act('start');act('verify');assert(s().done);click('close');assert.equal(hostState(),before);
+ click('scenario:0');act('open');assert.notEqual(page,'bay');click('abandon');
+ console.log('PASS VLAN permissions, no-swap escalation, independent paths, power indication, four plugs, supported rail travel and return, ticket isolation');
+}
+`,ctx);
