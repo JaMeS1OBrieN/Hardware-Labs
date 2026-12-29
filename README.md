@@ -1,12 +1,14 @@
 # Hardware Labs
 
+**[Visit the Hardware Labs website](https://james1obrien.github.io/Hardware-Labs/)** · [Open the 3D simulator](https://james1obrien.github.io/Hardware-Labs/simulator-v8/)
+
 Learn how a server works by taking one apart in a browser, following its cables and investigating faults. The project includes an offline **3D training simulator** and **RackSentry**, a Python tool that reads health metrics from your computer.
 
 ## Try the simulator
 
 [Download the training build](https://github.com/JaMeS1OBrieN/Hardware-Labs/raw/refs/heads/v8-training/simulator-v8/index.html) · [Read the simulator guide](https://github.com/JaMeS1OBrieN/Hardware-Labs/blob/v8-training/simulator-v8/README.md) · [View the training files](https://github.com/JaMeS1OBrieN/Hardware-Labs/tree/v8-training/simulator-v8)
 
-Save `index.html`, then open the downloaded file in a current desktop browser with WebGL 2 and graphics acceleration enabled. If GitHub shows the HTML source, use **Download raw file**. The simulator runs offline. It needs no account, installer, Python or server.
+To use the simulator offline, save `index.html`, then open the downloaded file in a current desktop browser with WebGL 2 and graphics acceleration enabled. If GitHub shows the HTML source, use **Download raw file**. The simulator runs offline. It needs no account, installer, Python or server.
 
 ### Your first five minutes
 
