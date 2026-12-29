@@ -1,0 +1,594 @@
+// Run with Node 18+ in this directory. No browser or external libraries required.
+// This tests handlers against synthetic DOM events, independently of GPU rendering.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const path=require('node:path');
+const src=__dirname,html=fs.readFileSync(path.join(src,'index.html'),'utf8');
+const read=f=>fs.readFileSync(path.join(src,f),'utf8');
+const noop=()=>{};
+class El{
+  constructor(id){
+    this.id=id;this.hidden=['classic','message','drawer'].includes(id);this.style={};this.dataset={};this.classList={toggle:noop};
+    this.events={};this.width=390;this.height=844;this.clientWidth=390;this.clientHeight=722;this.innerHTML='';this.textContent='';
+  }
+  getContext(){return new Proxy({},{get:(_,k)=>k==='createLinearGradient'?()=>({addColorStop:noop}):noop})}
+  addEventListener(k,f){(this.events[k]??=[]).push(f)}
+  emit(k,event={}){for(const f of this.events[k]||[])f(event)}
+  setAttribute(k,v){this[k]=v}
+  setPointerCapture(){}
+  querySelector(){return this.badge??=new El('badge')}
+  getBoundingClientRect(){return this.id==='joystick'?{width:100,height:100,left:10,top:570}:{left:0,top:56,width:this.clientWidth,height:this.clientHeight}}
+}
+const el=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],new El(m[1])]));
+const doc=new El('document'),win=new El('window');doc.getElementById=k=>{if(k==='reportText'||k==='cmd')return null;assert(el[k],k);return el[k]};
+doc.createElement=k=>new El(k);let frames=0;
+let rackFrame;
+win.cancelAnimationFrame=()=>{rackFrame=null};
+const ctx=vm.createContext({renderRackFrame:()=>{const f=rackFrame;rackFrame=null;if(f)f()},winKey:code=>win.emit('keydown',{code}),localStorage:{getItem:()=>null,setItem:(key,v)=>JSON.parse(v)},document:doc,window:win,innerWidth:390,innerHeight:844,navigator:{maxTouchPoints:5},console,assert,matchMedia:q=>({matches:q.includes('coarse')}),requestAnimationFrame:f=>{if(f.name!=="tick"){rackFrame=f;return 1}},setTimeout:noop,clearTimeout:noop,stubEngine:(cam,state)=>{
+  assert(cam.view.every(Number.isFinite)&&cam.proj.every(Number.isFinite)&&state.shift.every(Number.isFinite));
+  assert.equal(state.shift.length,488);frames++;
+}});
+const text=process.argv[2]?fs.readFileSync(process.argv[2],'utf8'):html;
+const scripts=[...text.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)];
+assert(scripts.length>=8);
+for(const [,file,inline] of scripts){
+  let s=file?read(file):inline;
+  if(s.includes('function makeRenderer('))s+='\nmakeRenderer=()=>stubEngine;';
+  vm.runInContext(s,ctx,{filename:file||'inline.js'});
+}
+vm.runInContext(`
+const step=(n=1)=>{for(let k=0;k<n;k++)tick(lastTick+55)};
+const event=(x,y,n=1)=>({pointerId:n,clientX:x,clientY:y,pointerType:'touch',button:0});
+const fire=(k,...args)=>canvas.emit('pointer'+k,event(...args));
+const tap=(x,y)=>{fire('down',x,y);fire('up',x,y)};
+const click=(s)=>document.emit('click',{target:{closest:()=>({dataset:{action:s}})}});
+assert(touchDevice);assert.equal(quality,'eco');step(50);assert.equal(cover,1);assert.equal(entry,1);
+assert.equal(Object.keys(parts).length,57);assert.deepEqual(Object.keys(parts).filter(k=>!catalog[k]),[]);
+assert(groupNames.length<=128);assert(ty+trow<=atlas.height);assert(hardware.length>15000);
+for(let f of Object.values(meshes)){assert(f.indices.every(k=>k>=0&&k<f.vertices.length/8));assert(f.vertices.every(Number.isFinite))}
+for(let data of [pack(hardware),pack(hardware,false,null,true),pack(room,true)])for(let a of Object.values(data))assert(a.every(Number.isFinite));
+console.log('PASS geometry, UV atlas, indices and full / mobile buffers');
+const project=p=>{let v=sub(p,viewCam.eye),q=dot(v,viewCam.f);
+  return [canvas.clientWidth*(1+dot(v,viewCam.r)*viewCam.s/viewCam.aspect/q)/2,56+canvas.clientHeight*(1-dot(v,viewCam.u)*viewCam.s/q)/2]};
+function checkfit(b){
+ for(let i=0;i<8;i++){
+  const p=add(b.p,b.s.map((s,k)=>(i>>k&1?.5:-.5)*s));
+  const [x,y]=project(p);
+  assert(x>0&&x<canvas.clientWidth&&y>56&&y<canvas.clientHeight+56,'Frame '+mode+' '+only+' '+[x,y,canvas.clientWidth,canvas.clientHeight]);
+ }
+}
+checkfit(pose.all);
+const origDist=distance;fire('down',110,303,7);fire('down',240,303,8);fire('move',280,303,8);step();
+assert(distance<origDist);fire('up',280,303,8);fire('up',110,303,7);
+assert.equal(selected,'');assert.equal(pointers.size,0);
+let origAng=orbital;fire('down',70,254);fire('move',176,280);fire('up',176,280);step();assert.notEqual(orbital,origAng);
+click('reset');step();tap(...project(bounds.sink0.p));step();assert.equal(selected,'sink0');assert.equal(page,'part');
+click('solo');step();assert.equal(only,'sink0');let old=distance;
+click('plus');step();assert(distance<old);
+click('close');step();assert.equal(only,'sink0');tap(150,222);step();assert.equal(page,'part');
+click('reset');step();assert.equal(only,'');
+console.log('PASS phone tap-to-inspect, pinch, orbit, release, isolate, zoom and reset');
+for(let [w,h] of [[320,518],[390,722],[393,356],[844,295],[532,295],[1180,720],[1480,902]]){
+  canvas.clientWidth=w;canvas.clientHeight=h;
+  click('reset');step();checkfit(pose.all);
+  for(let k of Object.keys(pose)){click('preset:'+k);step(26);checkfit(pose[k])}
+  for(let id in parts){
+    click('select:'+id);step();assert.equal(selected,id);
+    if(!only)click('solo');step();assert.equal(only,id);checkfit(soloBox[id]);
+  }
+}
+console.log('PASS all camera presets and 57 isolated models at 7 phone / desktop sizes');
+canvas.clientWidth=390;canvas.clientHeight=722;click('hall');step();
+const before=hallEye.slice();$('joystick').emit('pointerdown',event(60,571,22));step(7);
+assert(hallEye[2]<before[2]);let oldYaw=yaw;fire('down',240,270,24);fire('move',285,279,24);step(3);
+assert(yaw!==oldYaw);fire('up',285,279,24);$('joystick').emit('pointercancel',event(60,571,22));assert.deepEqual(stick,[0,0]);
+let selectedFace='';
+for(let x=14;x<378&&!selectedFace;x+=15)for(let y=150;y<625&&!selectedFace;y+=27){selectedFace=pickHere(x,y);if(selectedFace)tap(x,y)}
+step(54);assert(selectedFace);assert.equal(scene,'server');assert.equal(active,selectedFace);
+click('hall');step();window.emit('keydown',{code:'KeyW'});const oldZ=hallEye[2];step(3);assert(oldZ>hallEye[2]);window.emit('blur');assert.deepEqual(keys,{});
+let pt=[0,1.65,0];for(let j=0;j<20;j++)navStep(pt,0,0,1,.05,false);assert(pt[0]<.7);
+console.log('PASS touch walking and look together, cancellation, rack picking, keyboard and collision');
+click('diag');click('map');step();assert.equal(page,'map');click('reset');
+assert.equal(cases.length,50);assert.equal(modules.length,15);
+function openEnds(){click('latch:0');click('latch:1');step(14)}
+function lockEnds(){step(23);click('latch:1');click('latch:0');step(14);click('checkSeat')}
+function raiseCage(){
+ click('lever');step(16);assert(bench.lever);
+}
+function lockCage(){
+ click('lever');step(16);assert(!bench.lever);
+}
+function liftCooler(){
+ click('station');
+ for(const k of [4,3,2,1]){click('bolt:'+k);step(8)}
+ step(8);click('remove');step(26);assert(removed.has(selected));
+}
+function refitCooler(){
+ click('interface:clean');click('interface:fresh');click('reseat');step(26);
+ for(const k of [1,2,3,4]){click('bolt:'+k);step(8)}
+ step(9);assert(!removed.has(selected));assert(!bench.loose[+selected.slice(-1)]);
+}
+function resolveCase(s){
+ click('locate');step(28);
+ assert.equal(incident,s);
+ assert.equal(active,s.server);assert(where());
+ for(let k of s.required){click('diag');click('probe:'+k);assert(output&&evidence.has(k),s.kind+' '+k+' '+output)}
+ click('tickets');for(let k of ['asset','window','esd'])click('confirm:'+k);
+ if(s.physical){
+    if(!parts[s.component].hot){click('power');click('powerToggle');click('feeds');assert(isolated)}
+    const id=s.component,psu=id.startsWith('psu'),handle=handleIds.includes(id);
+    click('select:'+id);step();
+    if(psu||handle){click(psu?'lead':'handle');step(14)}
+    if(id==='riser')raiseCage();
+    if(id.startsWith('ram'))openEnds();
+    click('remove');step(22);assert(removed.has(id));
+    click('hall');click('server');step(33);assert(removed.has(id));
+    click('select:'+id);
+    if(handle)click(id.startsWith('fan')?'orient:rear':'orient:rails');
+    if(id.startsWith('ram'))click('align:1');
+    click(s.due==='seat'?'reseat':'replace');step(22);
+    if(psu||handle){assert(!repaired);click(psu?'lead':'handle');step(17)}
+    if(id==='riser'){assert(!repaired);click('feeds');assert(isolated);lockCage()}
+    if(id.startsWith('ram'))lockEnds();
+    assert(!removed.size);
+    if(isolated){click('power');click('feeds');click('powerToggle')}
+    if(s.kind==='media'){click('storage');assert(recoveryPending());click('rebuild');assert(!work.proof);click('rebuild');assert(!recoveryPending())}
+ }else{click('response');click('choose:'+s.due)}
+ assert(repaired,s.kind);assert(!work.proof);
+ click('diag');click('probe:'+s.post);assert(work.proof,s.kind+' no verification '+output);
+ click('tickets');click('reason:'+(firstCorrect.has(s.kind)?0:1));work.text='Evidence and final state checked for '+s.kind;click('finish');assert(!incident,s.kind);
+ assert.equal(review.score,100,s.kind+JSON.stringify(review.penalties));assert(!powerOff);
+}
+for(let l of ['Learn','Practice','Assessment']){
+ click('library');click('difficulty:'+l);
+ for(let c of cases){click('scenario:'+c.index);resolveCase(c);click('library')}
+ console.log('PASS 50 completed tickets with verification in '+l)
+}
+click('shift');let topics=new Set();for(let i=0;i<3;i++){topics.add(incident.topic);resolveCase(incident);if(i!==2)click('nextShift')}
+assert.equal(topics.size,3);assert.equal(progress.shifts[0],100);click('library');
+click('scenario:6');click('locate');click('confirm:asset');click('confirm:window');click('select:ram0');click('remove');assert(!removed.size);assert(currentScore()<100);click('confirm:esd');click('remove');assert(!removed.size);
+click('powerToggle');click('feeds');openEnds();click('remove');click('align:1');click('replace');lockEnds();assert(work.penalties.some(x=>x[0].includes('Wasted')));assert(!repaired);click('stop');click('abandon');
+for(let kind of ['feed','supply','media']){
+ let c=cases.find(x=>x.kind===kind);click('scenario:'+c.index);click('locate');for(let k of ['asset','window','esd'])click('confirm:'+k);
+ click('select:'+(kind==='media'?'drive2':'psu1'));click('remove');assert(!removed.size);assert.equal(currentScore(),75);click('stop');click('abandon');
+}
+let v=cases.find(x=>x.kind==='vlan');click('scenario:'+v.index);click('locate');
+click('term');for(let cmd of Object.keys(commandMap)){shellCommand(cmd);assert(!historyText.includes('undefined'))}
+assert(!pingOK());click('probe:switch');click('confirm:asset');click('confirm:window');click('confirm:esd');click('choose:route');assert(!repaired);
+click('choose:vlan');assert(pingOK());click('finish');assert(incident);shellCommand('ping 10.20.0.15');assert(work.proof);click('abandon');
+click('progress');click('library');click('difficulty:Learn');click('learn');
+for(let i=0;i<modules.length;i++){click('lesson:'+i);click('answer:1');assert(progress.missed[i]);click('lesson:'+i);click('answer:0');assert(progress.lessons[i])}
+for(let k of Object.keys(paths)){click('flow:'+k);click('play');step(55);assert.equal(pathStep,1);click('prev');assert.equal(pathStep,0);click('next');assert.equal(pathStep,1)}
+click('reset');click('dictionary');click('close');step(50);
+console.log('PASS shift, ESD, unnecessary replacement, redundancy, CLI, VLAN, closeout, 15 lessons and 7 system paths');
+
+click('power');click('powerToggle');click('feeds');click('select:cpu0');click('remove');assert(!removed.size);
+click('select:sink0');liftCooler();click('select:cpu0');click('remove');step(26);assert.equal(removed.size,2);
+click('select:sink0');click('reseat');assert(removed.has('sink0'));click('select:cpu0');click('reseat');step(25);click('select:sink0');refitCooler();
+assert(!removed.size);click('power');click('feeds');click('powerToggle');click('lid');step(55);assert.equal(cover,0);
+click('lid');step(55);assert.equal(cover,1);click('settings');click('quality:ultra');step();assert.equal(quality,'ultra');
+console.log('PASS CPU and heatsink order, cover animation, graphics setting');
+click('select:fan1');click('solo');step();assert.equal(only,'fan1');click('spin');step(4);assert(spinPhase>0);click('spin');
+const phase=spinPhase;step(4);assert.equal(spinPhase,phase);
+click('reset');click('power');click('powerToggle');click('feeds');click('select:ram0');step();click('remove');assert(!removed.size);
+click('latch:0');step(21);click('remove');assert(!removed.size);
+assert(getScene('high',distance).shift[4*clipStart]<-.6);assert.equal(getScene('high',distance).shift[4*clipStart+4],0);
+click('latch:1');step(21);click('remove');step(26);
+const state=getScene('high',distance);
+assert(state.shift[4*clipStart]<-.6);assert(state.shift[4*clipStart+4]>.6);assert(Math.abs(state.shift[4*clipStart+8])<1e-6);
+assert(Math.hypot(...sub(target,add(bounds.ram0.p,catalog.ram0.dir)))<1e-6);
+click('align:0');click('reseat');assert(removed.has('ram0'));click('align:1');click('reseat');step(28);
+click('feeds');assert(isolated);click('latch:1');click('latch:0');click('feeds');assert(isolated);
+click('checkSeat');step(20);assert(!clipBlock());assert.equal(getScene('high',distance).shift[4*clipStart+4],0);
+console.log('PASS fan rotation, matching latch pair, camera follows removed DIMM');
+click('select:nic');click('station');click('remove');assert(!removed.size);
+click('select:riser');click('remove');assert(!removed.size);raiseCage();click('remove');step(22);
+click('select:nic');click('remove');step(22);assert.equal(removed.size,2);
+click('select:riser');click('reseat');assert(removed.has('riser'));
+click('select:nic');click('reseat');step(22);click('select:riser');click('reseat');step(26);lockCage();assert(!removed.size);
+click('select:sink0');liftCooler();assert.deepEqual(displacement("pipe"),displacement("sink0"));refitCooler();
+click("hall");rail={id:"B03 / U19–20",t:.91};step();const moving=getScene("high",900);assert(moving.shift[4]<0);assert(moving.shift[8]>1.5);step(60);assert.equal(active,"B03 / U19–20");assert.equal(rail,null);console.log("PASS riser order, cooler movement, rack hinge and extension");
+// Service regressions. Use delegated actions, including attempts that bypass hidden buttons.
+canvas.clientWidth=1280;canvas.clientHeight=740;
+click('reset');step(50);
+const origin=active;
+for(let id of handleIds){
+ const fan=id.startsWith('fan'),i=handleIds.indexOf(id),j=4*(handleStart+i);
+ const rig=hardware.filter(o=>o.g===handleStart+i);
+ assert(rig.length>=10&&rig.every(o=>o.id===id));
+ click('select:'+id);step(2);
+ if(fan){
+   click('handle');assert(!grip);assert($('gripTarget').hidden);
+   click('powerToggle');click('handle');assert(!grip);
+   click('feeds');step(2);assert(isolated);
+ }
+ assert(!$('gripTarget').hidden,id);
+ assert(content.innerHTML.includes('data-action="handle"'));
+ click('remove');assert(!removed.size);
+ click('handle');step(1);
+ const opening=getScene('high',distance).shift;
+ assert(opening[j]>0&&opening[j]<hingeSpec(id).angle);
+ assert.equal(opening[j+3],groupOf[id]);
+ click('remove');assert(!removed.size);step(18);
+ assert(Math.abs(getScene('high',distance).shift[j]-hingeSpec(id).angle)<1e-5);
+ click('select:'+ (fan?'drive0':'drive'+(Number(id.slice(5))^1)));
+ click('handle');assert.equal(grip.id,id);
+ click('select:'+id);click('lid');assert(coverTarget);
+ click('remove');step(28);assert(removed.has(id));assert($('gripTarget').hidden);
+ assert.deepEqual(displacement(id),catalog[id].dir);
+ click('handle');assert.equal(grip.id,id);
+ click(fan?'orient:front':'orient:tilt');click('replace');assert(removed.has(id));
+ click(fan?'orient:rear':'orient:rails');click('reseat');assert(!removed.size);
+ click('handle');assert(grip);step(26);
+ if(fan){
+   click('feeds');assert(isolated);click('powerToggle');assert(powerOff);
+ }else{
+   assert.equal(health(Number(id.slice(5))),'Unlatched');
+   assert.equal(mirrorState(Number(id.slice(5))&~1),'Degraded');
+ }
+ click('handle');step(25);assert(!grip);
+ assert.equal(getScene('high',distance).shift[j],0);
+ if(fan){click('feeds');click('powerToggle');assert(!powerOff)}
+}
+console.log('PASS all 15 handle rigs, on-model targets, wrong orientation, premature pulls and locks, unlatched reads');
+click('select:psu0');click('remove');assert(!removed.size);
+click('lead');step(18);assert(!hasAC(0)&&hasAC(1));assert(readout('power').includes('420 W'));assert.equal(watts(1),420);assert.equal(watts(0),0);assert(powerBalance().includes('Redundancy lost'));
+assert.equal(getScene('high',distance).shift[4*groupOf.cord0+3],-1);
+click('select:psu1');click('lead');click('remove');assert(!removed.size&&hasAC(1));
+click('select:psu0');click('remove');step(22);click('lead');assert(removed.has('psu0')&&!hasAC(0));
+click('reseat');step(22);assert(!hasAC(0));click('hall');click('server');step(46);
+assert(!hasAC(0)&&lead.action==='reseat');
+click('select:psu0');click('lead');step(20);assert(!lead&&hasAC(0));
+assert.equal(getScene('high',distance).shift[4*groupOf.cord0+3],0);
+assert(!readout('power').includes('420 W'));assert.equal(watts(1),210);assert.equal(watts(0),210);assert(powerBalance().includes('Load shared'));
+click('powerToggle');click('feeds');click('select:sink0');liftCooler();
+click('feeds');assert(isolated);refitCooler();click('feeds');click('powerToggle');assert(!powerOff);
+console.log('PASS single lead, load transfer, standby and internal reassembly protections');
+const media=cases.find(t=>t.kind==='media');
+enter(media.server);step(55);
+click('select:drive6');click('handle');step(14);assert(grip);
+click('scenario:'+media.index);assert(!grip);step(53);
+click('select:'+media.component);click('handle');assert(!grip);
+for(let k of ['asset','window','esd'])click('confirm:'+k);
+click('select:'+media.component);click('handle');assert(!grip);
+for(let k of media.required)click('probe:'+k);
+click('select:drive2');click('handle');assert(!grip);
+click('select:'+media.component);click('handle');step(16);click('remove');step(22);
+click('orient:rails');click('replace');step(22);assert(!repaired&&!recoveryPending());
+click('rebuild');click('probe:disk');assert(!rebuild&&!work.proof);
+click('hall');click('server');step(55);assert.equal(grip.action,'replace');
+click('select:'+media.component);click('handle');step(17);assert(repaired&&recoveryPending());
+click('rebuild');click('select:drive2');click('handle');assert(!grip);
+click('probe:disk');assert(!work.proof);click('rebuild');click('probe:disk');assert(work.proof);
+click('abandon');assert.equal(grip.id,'drive6');click('select:drive6');click('handle');assert(!grip);
+enter(origin);step(52);assert(!grip&&!lead&&!powerOff&&!removed.size);
+console.log('PASS work-order gates, mirror protection, deferred repair, rack state and same-rack sandbox restore');
+click('select:riser');click('lever');assert(!bench.lever);
+click('powerToggle');click('feeds');click('lever');assert(!bench.lever);
+click('station');raiseCage();assert.equal($('tool0').dataset.action,'lever');
+click('remove');step(25);click('select:loom');click('plug:0');assert(!bench.plugs);
+click('tagPair');step();assert.equal($('tool1').dataset.action,'plug:1');
+click('plug:0');step(16);assert(pathOpen(0)&&!pathOpen(5));
+click('select:raid');click('remove');assert(!removed.has('raid'));
+click('select:loom');click('plug:1');step(16);click('select:raid');click('remove');step(24);
+assert(removed.has('raid'));click('hall');click('server');step(52);assert.equal(bench.plugs,3);
+click('select:loom');click('plug:0');assert.equal(bench.plugs,3);
+click('select:raid');click('reseat');step(25);
+click('select:riser');click('reseat');assert(removed.has('riser'));
+click('select:loom');click('plug:1');click('plug:0');step(18);
+click('select:riser');click('reseat');step(25);click('lid');assert(coverTarget);lockCage();
+click('select:sink1');step();click('bolt:1');assert.equal(bench.loose[1],0);
+assert.equal($('tool3').dataset.action,'bolt:4');
+liftCooler();click('interface:fresh');click('reseat');assert(removed.has('sink1'));
+refitCooler();click('feeds');click('powerToggle');assert(!powerOff&&!removed.size);
+console.log('PASS cold preparation, two cable paths, cage lock, both coolers and premature actions');
+const benchSnapshot=()=>JSON.stringify([active,powerOff,isolated,[...removed],grip,lead,bench,unlocked,[...pendingSeat],rebuild,[...evidence],events,readout('disk'),readout('power'),readout('thermal'),readout('memory')]);
+const pristine=benchSnapshot();
+const tryLab=i=>{click('learn');assert(content.innerHTML.includes('experiment:'+i));click('experiment:'+i);step(32);assert.equal(page,'experiment');assert.equal(trial,i)};
+const vary=k=>{click('vary:'+k);step(2);assert(!content.innerHTML.includes('undefined'))};
+function verifyCheck(key,correct){
+ const m=trialModel();assert.equal(m.check.key,key);
+ const data=getScene('high',distance);paintTrial(data);
+ for(const [id,value] of Object.entries(m.marks))assert.equal(data.shift[groupOf[id]*4+3],value);
+ click('judge:'+((correct+1)%3));assert(!progress.practicals[key]);assert(content.innerHTML.includes('Try again'));
+ click('judge:'+correct);assert(progress.practicals[key]);assert(content.innerHTML.includes('Correct.'));
+ assert.equal(benchSnapshot(),pristine);
+}
+tryLab(0);click('judge:1');assert.equal(trialCount(0),0);
+vary(0);assert.equal(trialModel().rows[1][1],'10100111');assert.equal(trialModel().rows[2][1],'10100110');verifyCheck('0-0',1);
+vary(7);vary(3);assert.equal(trialState.bits,129);assert.equal(trialModel().rows[2][1],'Blocked');verifyCheck('0-1',0);
+vary(0);vary(7);assert.equal(trialState.bits,0);
+tryLab(1);vary('fail');vary('copy');assert.equal(trialState.copy,-1);
+vary('fit');vary('copy');vary('copy');assert.equal(trialState.copy,50);verifyCheck('1-0',2);
+vary('second');vary('copy');assert.equal(trialState.copy,50);assert.equal(trialModel().rows[2][1],'Unavailable');
+click('experiment:1');vary('fail');vary('fit');for(let n=0;n<4;n++)vary('copy');
+assert.equal(trialState.copy,100);vary('second');assert.equal(trialModel().rows[2][1],'1.92 TB');verifyCheck('1-1',0);
+tryLab(2);vary('B');vary('980');assert.equal(trialModel().bars[0][1],980);
+assert.equal(trialModel().check.answers[1],'120 W');verifyCheck('2-0',1);
+vary('1400');assert.equal(trialModel().rows[2][1],'Overload trip');verifyCheck('2-1',2);
+vary('A');assert.equal(trialModel().rows[2][1],'No input');vary('A');vary('B');assert.equal(trialModel().bars[1][1],700);
+tryLab(3);vary(1);assert.equal(trialModel().rows[0][1],'35 / 35 °C');verifyCheck('3-0',1);
+vary(2);assert.equal(trialModel().marks.fan2,5);verifyCheck('3-1',0);
+vary(3);assert.equal(trialModel().check.right,2);assert.equal(trialModel().marks.sink0,104);
+click('progress');assert(content.innerHTML.includes('8 / 8 checks'));assert.equal(benchSnapshot(),pristine);
+for(let i=0;i<4;i++){click('lesson:'+practicals[i][2]);assert(content.innerHTML.includes('experiment:'+i))}
+click('reset');click('powerToggle');click('experiment:0');assert.notEqual(page,'experiment');assert(powerOff);click('powerToggle');
+click('difficulty:Assessment');click('scenario:0');click('locate');const live=benchSnapshot();
+click('experiment:2');click('vary:A');click('judge:1');assert.notEqual(page,'experiment');assert.equal(benchSnapshot(),live);
+click('abandon');console.log('PASS four experiment views, eight checks, retries, transitions, fault isolation and assessment guard');
+{
+click('difficulty:Learn');
+function openFault(k){
+ click('scenario:'+cases.find(c=>c.kind===k).index);click('locate');step(28);
+ for(const key of ['asset','window','esd'])click('confirm:'+key);
+}
+for(const k of ['cpuBoot','bios','boot']){
+ openFault(k);click('startup');
+ assert(!booted()&&bmcOnline());assert(bootTrace().includes('STOP'));assert(!bootTrace().includes('Linux started'));
+ assert(shellCommand('ipmitool sensor').includes('unavailable'));assert.equal(journal().samples.length,0);
+ assert.equal(evidence.size,0);click('choose:'+incident.due);assert(!repaired);
+ for(const p of incident.required)click('probe:'+p);
+ click('choose:'+incident.due);assert(repaired&&!work.proof);
+ click('snapshots');assert(!work.proof);
+ if(k==='boot'){
+  assert.equal(journal().boot,2);assert(bootTrace().includes('Linux started'));
+  assert.equal(shellCommand('hostname'),active);assert(!work.proof);
+ }else assert(!booted());
+ click('fresh:post');assert(work.proof.includes(active));assert.equal(page,'diag');
+ click('snapshots');assert(content.innerHTML.includes(k==='boot'?'Earlier':'Unchanged'));
+ click('abandon');
+}
+openFault('worker');click('probe:free');const low=output;
+assert.equal(shellCommand('free -h'),low);assert.equal(shellCommand('systemctl status worker.service'),readout('process'));
+click('diag');assert.equal(currentProbe,'free');assert.equal(output,low);
+click('choose:service');click('snapshots');assert(!work.proof);
+shellCommand('history');shellCommand('help');shellCommand('top');assert(!work.proof);
+assert.notEqual(shellCommand('free -h'),low);assert(work.proof.includes('CLI'));
+click('snapshots');assert(content.innerHTML.includes('Earlier'));click('powerToggle');assert(!work.proof&&powerOff);
+assert.equal(hostStatus(),'Standby');
+const portStatus=()=>getScene('high',200).shift[groupOf.mgmt*4+3];
+assert.equal(portStatus(),0);click('startup');click('select:bmc');assert.equal(only,'bmc');click('startup');click('select:mgmt');assert.equal(only,'');
+assert(bootTrace().includes('waiting for start'));
+assert(shellCommand('free -h').includes('unavailable'));assert(sample('post').includes('Standby'));
+click('feeds');assert(!bmcOnline());assert.equal(portStatus(),2);assert(sample('log').includes('No standby'));assert(!work.proof);
+click('powerToggle');assert(powerOff);click('feeds');click('powerToggle');assert(booted());
+assert(sample('log').includes('Shutdown'));assert.equal(journal().boot,2);
+click('snapshots');assert(!work.proof);click('fresh:free');assert(work.proof.includes('boot 2'));
+click('abandon');
+openFault('mount');assert(shellCommand('findmnt /data0').includes('No mount'));
+assert(!shellCommand('lsblk').includes('/data0'));assert(!shellCommand('df -h').includes('/data0'));
+assert(!evidence.has('disk'));click('choose:mount');assert(!repaired);
+click('probe:disk');click('choose:mount');assert(shellCommand('findmnt /data0').includes('/dev/vd0'));
+assert(!work.proof);assert(shellCommand('df -h').includes('/data0'));assert(work.proof);
+click('abandon');
+openFault('rotor');click('probe:thermal');assert.equal(shellCommand('sensors'),output);
+assert.equal(shellCommand('ipmitool sensor'),output);assert(output.includes('Fan 3   0 RPM'));
+click('hall');click('server');click('term');assert(historyText.includes('ipmitool sensor'));
+shellCommand('<b>test</b>');click('term');assert(content.innerHTML.includes('&lt;b&gt;test'));
+const field={id:'cmd',value:'draft'};
+const arrow=key=>document.emit('keydown',{target:field,key,preventDefault:()=>{}});
+arrow('ArrowUp');assert.equal(field.value,'<b>test</b>');arrow('ArrowDown');assert.equal(field.value,'draft');
+shellCommand('clear');assert(!historyText);assert(shellCommand('history').includes('sensors'));
+const original=active;enter(cases.find(c=>c.server!==original).server);click('term');
+assert(!historyText.includes('ipmitool sensor'));enter(original);click('term');assert(historyText.includes('ipmitool sensor'));
+for(let i=0;i<55;i++)shellCommand('sensors');
+assert.equal(journal().cmds.length,40);assert.equal(journal().samples.length,48);click('abandon');
+click('term');assert(!historyText.includes('ipmitool sensor'));
+console.log('PASS startup stops, CLI and BMC parity, wrong actions, boot-specific proof, history limits, recall and isolation');
+}
+{
+ assert(!incident);enter(cases[0].server);
+ const host=active,pc=$('patchCanvas'),panel=$('patchPanel');
+ const rackButton=k=>click('rackDo:'+k);
+ pc.clientWidth=1024;pc.clientHeight=680;
+ click('rack');assert(patchLab.visible()&&$('workspace').hidden);renderRackFrame();
+ assert.equal(patchLab.port(),18);assert.equal(patchLab.info('s18').path[1],'A07');
+ assert(panel.innerHTML.includes('S1/18'));
+ // Projected socket centres at the initial desktop view.
+ pc.emit('pointermove',{clientX:666,clientY:56+306,pointerType:'mouse'});
+ assert($('patchTip').textContent.includes('Switch S1 / 18'));
+ pc.emit('pointerdown',event(520,56+306));pc.emit('pointerup',event(520,56+306));
+ assert(panel.innerHTML.includes('Switch S1 / 12'));
+ assert.equal(patchLab.port(),18);rackButton('unplug');assert.equal(patchLab.port(),18);
+ rackButton('at-host');rackButton('trace');winKey('KeyX');renderRackFrame();
+ assert.equal(($('patchModes').innerHTML.match(/aria-pressed="true"/g)||[]).length,2);
+ rackButton('zoom');renderRackFrame();rackButton('reset');renderRackFrame();
+ rackButton('move');assert(carrier()&&!pingOK());assert(sample('switch').includes('VLAN 30'));
+ assert(shellCommand('ip link').includes('LOWER_UP'));assert(shellCommand('ip neigh').includes('INCOMPLETE'));
+ rackButton('test');assert(!patchLab.data().verified);
+ rackButton('unplug');assert.equal(patchLab.port(),0);
+ assert(!carrier()&&shellCommand('ethtool eno1').includes('NO-CARRIER'));
+ assert(sample('switch').includes('disconnected'));renderRackFrame();
+ rackButton('at-s12');rackButton('plug');assert.equal(patchLab.port(),0);
+ rackButton('at-s2');rackButton('plug');rackButton('test');assert(pingOK()&&!patchLab.data().verified);
+ rackButton('unplug');rackButton('at-s16');rackButton('plug');
+ assert(!patchLab.data().verified);rackButton('test');
+ assert(patchLab.data().verified&&panel.innerHTML.includes('Exercise verified'));
+ assert(shellCommand('ping 10.20.0.15').includes('4 received'));
+ rackButton('break');assert(!carrier()&&!pingOK());assert(readout('switch').includes('open pair'));
+ rackButton('unplug');rackButton('at-s18');rackButton('plug');assert(!carrier());
+ rackButton('unplug');rackButton('replace');assert(!carrier());
+ rackButton('at-s18');rackButton('plug');rackButton('test');assert(patchLab.data().verified);
+ pc.clientWidth=364;pc.clientHeight=323;renderRackFrame();
+ rackButton('unplug');click('term');assert.equal(page,'term');assert(!patchLab.visible());
+ assert(shellCommand('ping 10.20.0.15').includes('100% loss'));
+ enter(cases[1].server);assert(carrier()&&pingOK());enter(host);assert(!carrier());
+ begin(0);assert(carrier());click('rack');rackButton('unplug');assert(carrier());click('tickets');
+ assert(!patchLab.visible());restoreLab();assert(!carrier());
+ click('rack');rackButton('free');winKey('Escape');assert(!patchLab.visible());assert(carrier());
+ const vc=cases.find(t=>t.kind==='vlan');enter(vc.server);begin(vc.index);
+ click('rack');rackButton('move');assert(carrier()&&!pingOK());assert.equal(patchLab.port(),18);
+ repaired=true;assert.equal(patchLab.port(),16);assert(pingOK());click('server');restoreLab();
+ console.log('PASS rack picking, hover, X-ray, focus, isolation, VLAN and cable repairs, blocked ports, CLI, per-host and ticket boundaries');
+}
+{
+ enter(cases[0].server);assert(booted()&&pingOK());
+ const host=active;
+ click('term');
+ assert(content.innerHTML.includes('arp -a')&&content.innerHTML.includes('ip neigh show'));
+ assert(shellCommand('help').includes('arp -n'));
+ const ip='10.20.0.15',mac='02:00:00:20:00:15';
+ shellCommand('ping '+ip);
+ for(const cmd of ['arp','arp -a','arp -n','arp -an','arp -na','arp -a -n','ip neigh','ip neigh show','ip neighbor show dev eno1','ip n']){
+  const result=shellCommand(cmd);
+  assert(result.includes(mac)&&result.includes('eno1'),cmd+" "+result);
+  assert.equal(journal().samples[0].value,result);assert.equal(journal().samples[0].key,'arp');
+ }
+ assert(shellCommand('arp -a').includes('peer.lab ('+ip+')'));
+ assert(shellCommand('arp -n').includes(ip));
+ assert(shellCommand('arp   -an').includes('? ('+ip+')'));
+ assert(shellCommand('arp bogus').includes('Unsupported'));
+ shellCommand('ip neigh flush dev eno1');
+ assert(shellCommand('arp -a').includes('No neighbour'));assert(sample('arp').includes('No neighbour'));
+ shellCommand('ping 10.40.0.9');
+ const gateway=shellCommand('arp -n');assert(gateway.includes('10.20.0.1 ')&&!gateway.includes('10.40.0.9')&&!gateway.includes(ip));
+ shellCommand('ping -c 4 '+ip);assert(shellCommand('ip neigh show').includes(mac));
+ click('rack');click('rackDo:move');click('term');shellCommand('ping '+ip);
+ assert(shellCommand('arp -a').includes('<incomplete>'));
+ assert(shellCommand('ip neigh').includes('INCOMPLETE'));
+ assert(!shellCommand('arp -n').includes(mac));
+ click('rack');click('rackDo:free');click('term');shellCommand('ping '+ip);
+ assert(shellCommand('arp -a').includes(mac));
+ shellCommand('ip neigh flush dev eno1');enter(cases[1].server);shellCommand('ping '+ip);
+ enter(host);assert(shellCommand('arp -a').includes('No neighbour'));
+ const ticket=cases.find(t=>t.kind==='vlan');enter(ticket.server);begin(ticket.index);
+ assert(shellCommand('arp -a').includes('<incomplete>'));assert(evidence.has('arp'));
+ assert(!work.proof);restoreLab();
+ console.log('PASS ARP aliases, cache flush, local vs routed lookup, history, VLAN, ticket evidence and host isolation');
+}
+{
+ enter(cases[0].server);step(20);assert(!incident&&booted()&&pingOK());
+ assert(!$('guideLaunch').hidden);
+ const labBench=()=>JSON.stringify([active,powerOff,isolated,[...removed],journal(),patchLab.data(),trial,trialState]);
+ const untouched=labBench();
+ click('guideResume');step(50);assert.equal(page,'guide');
+ assert(!content.innerHTML.includes('undefined'));
+ click('guideNext');assert.equal(coach.count(),0);
+ click('guidePick:drive2');assert(content.innerHTML.includes('Try again'));
+ click('guideHint');step(5);assert(!$('guidePin').hidden);
+ click('guideFit');step(3);
+ click($('guidePin').dataset.action);
+ assert(content.innerHTML.includes('Correct'));
+ click('guideNext');click('server');assert(!page);
+ click('guideResume');step(30);assert(content.innerHTML.includes('Find a memory stick'));
+ click('guidePick:ram6');click('guideNext');step(30);
+ tap(...project(bounds.drive2.p));assert(content.innerHTML.includes('Correct'));
+ click('guideNext');click('guideAnswer:0');assert(!coach.count());
+ click('guideAnswer:1');assert.equal(coach.count(),1);
+ click('guideRecall:0');click('guideAnswer:1');assert(progress.firstLabs.review[0]&&!progress.firstLabs.recall[0]);
+ click('guideAnswer:2');assert(progress.firstLabs.recall[0]&&!progress.firstLabs.review[0]);
+ let checkpoints=4;
+ for(let l=1;l<firstLabs.length;l++){
+  click('guideStart:'+l+'-0');
+  for(const [j,s] of firstLabs[l].steps.entries()){
+   step(18);assert.equal(page,'guide');assert(content.innerHTML.includes(s.ask),s.ask);
+   assert(!content.innerHTML.includes('undefined'));checkpoints++;
+   if(s.cmd){
+    coach.submit('wrong');assert(content.innerHTML.includes('Try again'));
+    if(s.independent){assert(!content.innerHTML.includes('guideExample'));click('guideHint');assert(content.innerHTML.includes('guideExample'))}
+    if(l===4&&j===0)click('guideExample');else coach.submit(s.cmd);
+    assert(content.innerHTML.includes('$ '+s.cmd));
+    if(s.cmd.startsWith('ping'))assert(content.innerHTML.includes('4 received'));
+    if(s.cmd==='arp -a')assert(content.innerHTML.includes('02:00:00:20:00:15'));
+   }else{
+    if(s.read==='arp -n')assert(content.innerHTML.includes('10.20.0.1 '));
+    if(s.read==='ip neigh')assert(content.innerHTML.includes('INCOMPLETE'));
+    if(s.read==='switch')assert(content.innerHTML.includes('VLAN 30'));
+    click('guideAnswer:'+((s.right+1)%s.choices.length));assert(content.innerHTML.includes('Try again'));
+    assert(!progress.firstLabs.passed[l+'-'+j]);
+    click('guideAnswer:'+s.right);
+    if(l===1&&j===2)assert(content.innerHTML.includes('Overload trip'));
+    if(s.move)assert(content.innerHTML.includes('S1/16   access VLAN 20'));
+   }
+   if(firstLabs[l].network){
+    click('guideHop:1');assert(content.innerHTML.includes('class="journey" open'));
+    if(l===5&&j===1)assert(content.innerHTML.includes('VLAN 30'));
+    click('guideHop:2');assert(content.innerHTML.includes('aria-pressed="true"'));
+   }
+   step(2);assert(content.innerHTML.includes('Correct'));
+   assert(progress.firstLabs.passed[l+'-'+j]);
+   assert.equal(guidedNetwork,null);assert.equal(labBench(),untouched);
+   if(j+1<firstLabs[l].steps.length)click('guideNext');
+  }
+  click('guideRecall:'+l);click('guideAnswer:'+recapCards[l][2]);assert(progress.firstLabs.recall[l]);
+ }
+ assert.equal(checkpoints,23);assert.equal(coach.count(),6);click('learn');assert(content.innerHTML.includes('All six labs complete'));
+ assert.equal(labBench(),untouched);
+ click('guideTicket');click('locate');assert.equal(incident.kind,'vlan');assert.equal(level,'Learn');
+ assert(content.innerHTML.includes('Confirm this server'));click('confirm:asset');
+ click('coachCheck:switch');assert(!evidence.size);
+ for(const k of incident.required){assert(content.innerHTML.includes('coachCheck:'+k));click('coachCheck:'+k);assert(evidence.has(k))}
+ click('confirm:window');click('confirm:esd');click('response');click('choose:vlan');
+ assert(!work.proof);click('coachCheck:ping');assert(work.proof.includes('4 received'));
+ assert(content.innerHTML.includes('Write a short handover'));click('abandon');
+ for(const c of cases){
+  level='Learn';enter(c.server);begin(c.index);click('confirm:asset');
+  for(const k of c.required){
+   assert(readFor[k]&&readFor[c.post]);assert(content.innerHTML.includes('coachCheck:'+k),c.title+' '+k);
+   click('coachCheck:'+k);assert(evidence.has(k));
+  }
+  assert(!content.innerHTML.includes('undefined'));click('abandon');
+ }
+ for(const l of ['Practice','Assessment']){
+  level=l;begin(0);click('locate');click('confirm:asset');
+  assert(!content.innerHTML.includes('coachCheck:'));click('guideResume');assert.equal(page,'tickets');
+  click('coachCheck:'+incident.required[0]);assert.equal(evidence.size,0);click('abandon');
+ }
+ console.log('PASS 23 guided tasks, 6 recall cards, real model picking, hints, resume, CLI sandbox isolation, all 50 ticket prompts and assessment isolation');
+}
+`,ctx);
+console.log(frames,'simulated frames without exceptions');
+vm.runInContext(`
+{
+ const go=id=>click('field:'+id),has=s=>assert(content.innerHTML.includes(s),s+' missing from '+content.innerHTML.slice(0,200));
+ level='Learn';click('learn');has('Operations lab');go('home');
+ for(let mode=0;mode<3;mode++){
+  go('mode'+mode);
+  for(let i=0;i<14;i++){
+   go(i===13?'quiz':'job'+i);
+   if(mode===1){go('hint');go('pick1');has('Review')}
+   if(mode===2)assert(!content.innerHTML.includes('Technician handbook'));
+   for(let j=0;j<(i===13?13:7);j++)go('pick0');
+   has(mode===1?(i===13?'92 / 100':'86 / 100'):'100 / 100');
+   go('home');
+  }
+ }
+ go('job7');go('pick1');assert(!content.innerHTML.includes('Your choice'));
+ for(let i=1;i<7;i++)go('pick0');has('Your choice');has('86 / 100');go('home');
+ go('network');has('255.255.255.192');go('next');has('Who has 10.20.0.1');go('next');has('ARP reply');
+ go('next');has('TTL 64');go('next');has('63');go('p24');go('next');has('Who has 10.20.0.78');
+ go('vlan');go('next');go('next');has('Timeout');go('wire');go('next');has('no carrier');
+ go('wire');go('vlan');go('s7');has('10.20.0.15');go('protocol');go('next');go('next');go('next');has('TCP 51000');
+ go('home');go('cable');go('test');has('open');
+ for(const [i,map] of [[0,'01234567'],[1,'25034167']]){
+  go('std'+i);for(const n of map)go('pin'+n);go('test');has('Continuity passed');
+ }
+ go('std0');for(const n of '10234567')go('pin'+n);go('test');has('Check pin 1');
+ console.log('PASS 13 operations orders and network checks in three modes, feedback, packet state, binary controls, wire maps');
+ go('home');click('server');enter('B01 / U01–02');
+ const sh=s=>shellCommand(s);
+ for(const cmd of ['ip addr','ip link','ip route','ip neigh','arp -a','arp -n','ping peer.lab','traceroute 10.40.0.9','nslookup peer.lab','dig peer.lab','ethtool eno1','lsblk','lspci','dmidecode','dmesg','journalctl','top','free -h','df -h','cat /etc/hostname','pwd']){
+  const out=sh(cmd);assert(out&&!/Unsupported|unavailable|Unknown check/.test(out),cmd+' '+out);
+ }
+ assert(sh('explain chmod').includes('owner'));assert(sh('dig unknown.lab').includes('NXDOMAIN'));
+ sh('mkdir notes');sh('chmod 700 notes');assert(sh('ls -l').includes('drwx------'));sh('cd notes');
+ assert.equal(sh('pwd'),'/home/tech/notes');sh('cd ..');sh('chmod 600 notes');assert(sh('cd notes').includes('Permission denied'));
+ assert(sh('cat /etc/missing').includes('No such file'));assert(sh('mkdir /etc/test').includes('denied'));
+ enter('B02 / U01–02');assert(!sh('ls').includes('notes'));
+ for(const [kind,cmd,needle] of [['gateway','traceroute 10.40.0.9','unreachable'],['resolver','dig peer.lab','no resolver'],['vlan','traceroute 10.40.0.9','* * *'],['boot','journalctl','unavailable']]){
+  const c=cases.find(x=>x.kind===kind);enter(c.server);begin(c.index);assert(sh(cmd).includes(needle),kind);click('abandon');
+ }
+ console.log('PASS shell coverage, permissions, path and host isolation, gateway, DNS, VLAN and boot faults');
+}
+`,ctx);
+vm.runInContext(`
+{
+ const go=id=>click('field:'+id);
+ click('learn');go('home');go('services');
+ for(const [key,expected] of [['trunk','169.254'],['lease','pool is empty'],['dns','Lookup timed out'],['route','No default route'],['pat','198.51.100.3'],['tcp','Reset received']]){
+  go('svc'+key);go('probe');assert(content.innerHTML.includes(expected),key);go('svc'+key);
+ }
+ go('probe');assert(content.innerHTML.includes('41002')&&content.innerHTML.includes('SYN-ACK'));
+ for(let i=0;i<15;i++){goLesson(i);assert(content.innerHTML.includes('On shift'))}
+ console.log('PASS service path fault injection, NAT and PAT mappings, all 15 applied lesson panels');
+}
+`,ctx);
