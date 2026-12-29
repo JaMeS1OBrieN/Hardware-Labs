@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.6.1 · 2U server workshop</title>
+<title>Hardware Labs 8.7 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -197,6 +197,46 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 @media(max-width:710px) and (orientation:portrait){#patch{flex-direction:column}#patchPanel{width:100%;height:50%;border:0;border-top:1px solid var(--line);padding-top:12px}#patchHelp{display:none}#patchZoom{right:4px}#patchZoom button{min-width:32px;min-height:35px}}
 @media(max-width:590px){header nav button svg{display:none}header nav button{padding:6px 7px}header .right button,header #gear{width:31px;padding:4px}}
 @media(max-width:350px){header nav button{padding:4px}header .right button,header #gear{width:28px}#patchPanel{padding-inline:10px}}
+/* Beginner practice stays optional and leaves the model available to explore. */
+#guideLaunch{position:absolute;right:18px;top:15px;z-index:2;background:#123934f5;border-color:#488f80;color:#95ffdf;box-shadow:0 3px 14px #0003}
+#guideLaunch:after{content:'→';font-size:16px}
+#guidePin{position:absolute;z-index:3;transform:translate(-50%,-50%);background:#123d3be6;color:#e3fff6;border:2px solid #acffe9;width:42px;height:42px;border-radius:50%;font:24px/1 var(--font);padding:0;box-shadow:0 0 0 7px #65ffcc35,0 4px 14px #0008}
+.guideMenu{padding:14px 15px 11px;background:linear-gradient(125deg,#183a3b,#112932);border-radius:11px;border:1px solid #335d5e}
+.guideMenu p{margin:8px 0 10px;color:#dfedf2}
+.guideTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.guideTop span{color:#92e2cc;font:600 12px var(--mono)}
+.guideTop .quiet{padding:3px 0;min-height:32px}
+.guideList summary{cursor:pointer;color:#a8ddff;margin:12px 0;font-weight:600}
+.guideQ{font-size:16px;line-height:1.42;letter-spacing:-.25px;font-weight:650;margin:15px 0 10px}
+.guideFeedback,.guideHint{padding:11px 13px;border-radius:7px;line-height:1.5;margin:10px 0}
+.guideFeedback b{display:block;font-size:13px;margin-bottom:3px}
+.guideFeedback.good{background:#123a33;color:#c5f9e9}
+.guideFeedback.retry{background:#3a2f20;color:#ffdead}
+.guideHint{background:#193248;color:#cfeaff}
+.guideMeters{padding:9px 13px;background:#0b1821;border:1px solid #2d4758;border-radius:9px;margin:12px 0}
+.guideMeters .row{padding:6px 0}
+.guideMeters .row:last-child{border:none}
+.guideMeters>strong{font-size:12px;color:#75efcf}
+.guideRoute{display:flex;align-items:center;justify-content:space-between;gap:3px;color:#acc9d8;font:13px var(--mono);margin:12px 0}
+.guideRoute span{background:#203847;padding:7px;border-radius:5px;color:#d9ecf8}
+#guideForm{display:flex;gap:6px;margin:9px 0}
+#guideCmd{min-width:0;flex:1;background:#081318;border:1px solid #416070;color:#d5ffe8;font:14px var(--mono);padding:9px;border-radius:8px;user-select:text}
+#drawer[data-page=guide] button.wide{text-align:left;justify-content:flex-start}
+#drawer[data-page=guide] button.primary{justify-content:center;text-align:center}
+.guideRead{font-size:12px;line-height:1.5}
+@media(min-width:1000px){#drawer[data-page=guide],#drawer[data-page=learn]{width:clamp(370px,30vw,460px)}}
+@media(max-width:675px) and (orientation:portrait){#drawer[data-page=guide]{height:57%}#guideLaunch{right:10px;top:36px;font-size:12px;min-height:36px;padding:6px 10px}.guideQ{font-size:15px}}
+.nextCheck{background:#122c32;border:1px solid #30575c;border-radius:10px;padding:12px 14px;margin:12px 0}
+.nextCheck>strong{color:#8debd9}
+.nextCheck p{font-size:13px;margin:6px 0 9px}
+.nextCheck details{margin:8px 0 2px}
+.nextCheck .console{max-height:150px;padding:8px;font-size:12px}
+
+.journey{border:1px solid #33505f;border-radius:9px;padding:10px 12px;margin:12px 0;background:#0b1c28}
+.journey summary{font-weight:600;color:#a9defe}
+.hopRow{margin-top:11px;display:flex;align-items:center;gap:4px;justify-content:space-between}
+.hopRow button{min-width:0;font:600 12px var(--mono);padding:6px;min-height:36px;flex:1}
+.journey p{font-size:13px;margin:10px 0 0}
 
 </style>
 </head>
@@ -218,7 +258,7 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.6.1</small></div>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.7</small></div>
   <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button><button id="rackNav" data-action="rack" aria-pressed="false"><svg><use href="#i-views"/></svg>Rack</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
@@ -240,6 +280,8 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
     <div id="benchTargets" hidden><button id="tool0" hidden></button><button id="tool1" hidden></button><button id="tool2" hidden></button><button id="tool3" hidden></button></div>
     <button id="gripTarget"  hidden data-action="handle" aria-label="Toggle service handle"></button>
     <div id="clipTargets"  hidden><button id="clip0" data-action="latch:0">R</button><button id="clip1" data-action="latch:1">F</button></div>
+    <button id="guideLaunch" data-action="guideResume" hidden>Start here</button>
+    <button id="guidePin" aria-label="Select highlighted part" hidden>◎</button>
     <div id="trace" hidden aria-hidden="true"></div>
     <div id="label"><strong id="location"></strong><span id="status"></span></div>
     <div id="zoom"><button data-action="plus" aria-label="Zoom in">+</button><button data-action="minus" aria-label="Zoom out">−</button></div>
@@ -2294,11 +2336,13 @@ function arpTable(format='ip neigh'){
  if(!bsd&&format.startsWith('arp'))output.unshift('Address      HWtype HWaddress          Flags Iface');
  return output.join('\n');
 }
+let guidedNetwork=null;
 const records=new Map();
+const newJournal=()=>({boot:1,neighbours:{peer:true,gateway:false},events:[],samples:[],cmds:[],screen:'',serial:0});
 function journal(){
- const fresh=()=>({boot:1,neighbours:{peer:true,gateway:false},events:[],samples:[],cmds:[],screen:'',serial:0});
- if(where())return work.journal??=fresh();
- if(!records.has(active))records.set(active,fresh());
+ if(guidedNetwork)return guidedNetwork.journal;
+ if(where())return work.journal??=newJournal();
+ if(!records.has(active))records.set(active,newJournal());
  return records.get(active);
 }
 function bmcOnline(){return livePSU(0)||livePSU(1)}
@@ -2589,14 +2633,14 @@ function ticketView(){
  let html='<div class="small">Assigned to '+c.server+' · '+level+(shiftRun?' · Shift '+(shiftRun.scores.length+1)+'/3':'')+'</div><p>'+c.title+'. '+(c.topic==='Network'?'Local peer 10.20.0.15 (peer.lab), remote service 10.40.0.9.':'Compare the incident with live readings before making changes.')+'</p>';
  if(!local)html+='<div class="event">Current location   '+(scene==='hall'?'Hall':active)+'</div>'+button('locate','Open assigned server','server','wide primary')+(scene==='server'?button('confirm:asset','Check current asset','','wide'):'');
  else{
- html+=actions(button('diag','Checks','show','primary'),button('term','Linux'),button('parts','Parts','parts'));
+ html+=guidedTicket()+actions(button('diag','Checks','show','primary'),button('term','Linux'),button('parts','Parts','parts'));
  html+=benchReturn();
  if(lead)html+=resumeLead();
  if(grip)html+=resumeHandle();
  if(!repaired){
  if(level==='Practice'&&!work.hint)html+=button('hint','Show one hint','','wide');
  if(help)html+='<div class="event">'+c.advice+(guide?'\n'+c.required.map(k=>(evidence.has(k)?'✓ ':'○ ')+probes[k]).join('\n'):'')+'</div>';
- if(guide&&!missing().length)html+='<p>'+c.why+'</p><p class="ok">'+actionsList[c.due]+(c.physical?' · '+byName(c.component):'')+'</p>'+(c.physical?button('select:'+c.component,'Find '+byName(c.component),'focus','wide'):'');
+ if(guide&&!missing().length)html+='<details><summary>Explain the evidence and suggested action</summary><p>'+c.why+'</p><p class="ok">'+actionsList[c.due]+(c.physical?' · '+byName(c.component):'')+'</p>'+(c.physical?button('select:'+c.component,'Find '+byName(c.component),'focus','wide'):'')+'</details>';
  html+=prepare()+'<h3>Take action</h3>'+actions(button('parts','Service a part'),button('power','Power','power'))+button('response','Other actions & escalation','','wide');
  }else if(recoveryPending())html+='<div class="event">Replacement installed. The mirror is still rebuilding.</div>'+button('storage','Check RAID pairs','parts','primary wide');
  else if(powerOff||removed.size)html+=button('power','Reassemble and restore power','power','primary wide');
@@ -2619,7 +2663,7 @@ function responseView(){
 function progressPanel(){
  let list=progress.results;
  return '<div class="summary"><b>'+new Set(list.map(r=>r.id)).size+' / 50</b><span>Different tickets reviewed</span></div><p>'+Object.keys(progress.lessons).length+' of 15 lesson checks passed. '+(persistent?'Progress saves in this browser.':'Browser storage unavailable. This session only.')+'</p>'+
- trialMenu()+(progress.shifts.length?'<p>Last three-ticket shift · '+progress.shifts[0]+'/100</p>':'')+actions(button('learn','Lessons'),button('tickets','Tickets'))+
+ coach.menu(true)+trialMenu()+(progress.shifts.length?'<p>Last three-ticket shift · '+progress.shifts[0]+'/100</p>':'')+actions(button('learn','Lessons'),button('tickets','Tickets'))+
  '<h3>Average by mode</h3>'+['Learn','Practice','Assessment'].map(l=>{let a=list.filter(r=>r.level===l);return '<div class="row">'+l+' · '+a.length+'<strong>'+(a.length?Math.round(a.reduce((n,r)=>n+r.score,0)/a.length)+'/100':'—')+'</strong></div>'}).join('')+
  '<h3>Suggested revision</h3>'+([...new Set(list.filter((r,i)=>r.score<85&&list.findIndex(x=>x.id===r.id)===i).map(r=>r.id))].slice(0,3).map(i=>button('review:'+list.findIndex(r=>r.id===i),cases[i].topic+' · Review '+pad(i+1),'','wide')).join('')||'<p class="small">Attempts below 85 appear here until improved.</p>')+
  '<h3>History</h3>'+list.slice(0,30).map((r,i)=>button('review:'+i,pad(r.id+1)+' · '+cases[r.id].topic+' · '+r.level+' · '+r.score+'/100','','wide')).join('');
@@ -2714,7 +2758,7 @@ function glossary(text){
 function lessonFor(id){return /^ram|^dimm/.test(id)?5:/^drive|loom|raid/.test(id)?6:/^psu/.test(id)?7:/^fan/.test(id)?12:/^cpu|^sink|^pipe|^socket/.test(id)?4:/^nic/.test(id)?8:/bmc|mgmt/.test(id)?11:/coil|vrm|fet|cap|resistor/.test(id)?3:/slot|riser/.test(id)?13:/battery|chipset/.test(id)?9:2}
 function coursePanel(){
  const done=Object.keys(progress.lessons).length;
- return trialMenu()+'<p>Start with the model, investigate a fault, then test yourself without prompts.</p>'+actions(button('lesson:'+Math.max(0,modules.findIndex((m,i)=>!progress.lessons[i])),done===15?'Review':'Continue','focus','primary'),button('progress','Progress'))+'<progress max="15" value="'+done+'"></progress><p class="small">'+done+' of 15 knowledge checks passed</p>'+modules.map(([title],i)=>button('lesson:'+i,'<span>'+pad(i+1)+'</span>'+title+(progress.lessons[i]?' ✓':progress.missed[i]?' ↻':''),'','wide listitem')).join('')+button('dictionary','Glossary','','wide');
+ return coach.menu()+'<h3>Full lessons</h3>'+actions(button('lesson:'+Math.max(0,modules.findIndex((m,i)=>!progress.lessons[i])),done===15?'Review':'Continue','focus','primary'),button('progress','Progress'))+'<progress max="15" value="'+done+'"></progress><p class="small">'+done+' of 15 knowledge checks passed</p>'+modules.map(([title],i)=>button('lesson:'+i,'<span>'+pad(i+1)+'</span>'+title+(progress.lessons[i]?' ✓':progress.missed[i]?' ↻':''),'','wide listitem')).join('')+button('dictionary','Glossary','','wide')+trialMenu();
 }
 function lessonPanel(){
  let [title,id,body,task,q,...rest]=modules[lessonIndex],ans=rest.slice(0,3),pos=(lessonIndex*7+1)%3;
@@ -2781,6 +2825,7 @@ function traceMarkers(cam,w,h){
 let previousLesson='';
 function studyPanel(top){
  const pages={
+  guide:[coach.recap()?'Independent recall':'Guided lab',coach.title(),coach.panel],
   experiment:['Practice · '+practicals[trial][0],practicals[trial][1],experimentPanel],
   map:["Live readings","Thermal view",sensorMap],
   tickets:[incident?'Ticket '+pad(incident.index+1)+' · '+work.level:review?'After action':'Operations',incident?'Investigation':review?'Debrief':'Fault tickets',ticketView],
@@ -2801,8 +2846,10 @@ function trainAction(a,id){
  if(incident&&level==='Assessment'&&['learn','lesson','answer','flow','shift','dictionary','define','classic'].includes(a)){
   toast('Coaching is paused during assessment. Finish or end the attempt to resume.');return true;
  }
+ if(coach.action(a,id))return true;
  if(trialAction(a,id))return true;
  switch(a){
+ case 'coachCheck':takeGuidedReading(id);break;
  case 'startup':case 'snapshots':case 'diag':case 'term':recall=0;if(scene==='hall')enter(active);changePage(a);break;
  case 'learn':case 'progress':case 'dictionary':case 'response':changePage(a);break;
  case 'lesson':goLesson(id);break;
@@ -3418,8 +3465,9 @@ function changeTrial(k){
  return '';
 }
 function bitCount(n){return n.toString(2).split('1').length-1}
-function trialModel(){
- const s=trialState,marks={},rows=[],controls=[],bars=[];
+function trialModel(){return experimentModel(trial,trialState)}
+function experimentModel(trial,s){
+ const marks={},rows=[],controls=[],bars=[];
  let note='',check=null;
  const ask=(j,q,answers,right,why)=>{check={key:trial+'-'+j,q,answers,right,why}};
  const ctl=(k,label,on=false)=>controls.push([k,label,on]);
@@ -3518,8 +3566,9 @@ function trialAction(a,id){
  }
  syncUI(false);return true;
 }
-function paintTrial(data){
- const marks=trialModel().marks;
+function paintTrial(data){applyExperiment(data,trial,trialState)}
+function applyExperiment(data,trial,trialState){
+ const marks=experimentModel(trial,trialState).marks;
  for(const [id,value] of Object.entries(marks))data.shift[4*groupOf[id]+3]=value;
  data.shift[4*groupOf.cover+3]=-1;
  for(const i of [0,1])data.shift[4*groupOf['cord'+i]+3]=trial===2&&marks['psu'+i]===5?-1:0;
@@ -3539,6 +3588,7 @@ const patchLab=(()=>{
  ];
  const fresh=()=>({port:18,exercise:'free',bad:false,result:'',verified:false});
  function data(){
+  if(guidedNetwork)return guidedNetwork.wiring;
   if(where())return {...fresh(),port:incident.kind==='vlan'&&repaired?16:18,bad:failed('cord')};
   if(!labs.has(active))labs.set(active,fresh());
   return labs.get(active);
@@ -3880,6 +3930,389 @@ function makePatchView(cv,api){
 </script>
 <script>
 'use strict';
+// Each checkpoint has a task, a hint and a response for each choice.
+// A snapshot is reproducible on replay and never operates the user's bench.
+const firstLabs=[
+ {title:'Find your way around',goal:'Identify three parts by what they do.',lesson:2,steps:[
+ {view:'all',part:'fan2',group:'fan',intro:'A server is a computer that does work for other computers. This one has seven fans in a row. They move air through the case.',
+  ask:'Select any fan on the model.',hint:'Look for a row of matching black housings with red handles, just behind the drives.',
+  why:'Each fan pushes air past hot parts. The metal fins farther back help transfer heat into that moving air.'},
+ {view:'compute',part:'ram5',group:'ram',intro:'A running program needs a temporary workspace. That is RAM. A stick of RAM is called a DIMM.',
+  ask:'Find a memory stick beside a processor cooler.',hint:'Look for thin parallel boards standing on edge, beside the large blocks of metal fins.',
+  why:'The board holds memory chips. The server loses the contents of ordinary RAM when it loses power.'},
+ {view:'front',part:'drive2',group:'drive',intro:'A saved file needs somewhere to stay when power goes off. Here, solid-state drives (SSDs) fit into trays at the front.',
+  ask:'Select a drive tray.',hint:'There are eight bays. Look for an orange release on a front tray.',
+  why:'The drive holds persistent data. Its carrier lets a technician handle the drive as one unit.'},
+ {view:'all',ask:'A server restarts. Where should a saved report still be?',choices:['In RAM','On storage','In the fans'],right:1,
+  wrong:['RAM holds the working copy only while powered. Which part keeps files when power is off?','','Fans move air. Which part holds persistent data?'],
+  hint:'Think about the part in the removable front tray.',why:'Storage keeps the saved file. An unsaved change that existed only in RAM could be lost.'}
+ ]},
+ {title:'Lose one power feed',goal:'Predict whether the server will stay online.',lesson:7,trial:2,view:'rear',steps:[
+ {intro:'A power supply unit (PSU) turns incoming power into power the server can use. Two supplies share a 420 watt load. Each can supply up to 1,100 watts.',
+  ask:'Feed A is the power input to supply A. It is about to fail. How much must B deliver to keep the server running?',choices:['210 W','1,100 W','420 W'],right:2,
+  wrong:['210 W is B’s share while A is helping. The server still needs both shares.','1,100 W is the limit. The server only draws what it needs.',''],
+  hint:'Add the two current outputs. The workload stays the same.',why:'B can take the full 420 W because that is below its 1,100 W limit.',after:{feeds:2},effect:'Simulated loss of feed A'},
+ {state:{feeds:2},ask:'The host is still online. What protection has it lost?',choices:['It cannot survive losing B','It has lost half its files','It has twice the capacity'],right:0,
+  wrong:['','The readings describe power. Nothing here reports a disk failure.','Only B is delivering power now. What would happen if that stopped?'],
+  hint:'Count how many supplies still deliver power.',why:'One working supply keeps the host up. There is no second working supply to take over.'},
+ {state:{demand:1400},intro:'Both feeds are restored. A heavier job now draws 1,400 W.',ask:'What will happen if feed A drops now?',choices:['B will take 1,400 W','The simulated host will trip','The load will fall to 700 W'],right:1,
+  wrong:['B is rated at 1,100 W. Compare that with the whole demand.','','700 W was the share per unit. The job still needs 1,400 W.'],
+  hint:'Subtract 1,100 from 1,400. Can one supply cover the difference?',after:{demand:1400,feeds:2},effect:'Same fault at higher load',
+  why:'One supply falls 300 W short. This model trips. Check capacity under the actual load before relying on redundancy.'}
+ ]},
+ {title:'Protect the last copy',goal:'Restore a mirrored pair without losing the source.',lesson:6,view:'front',trial:1,steps:[
+ {intro:'RAID 1 keeps the same data on two drives. Bays 3 and 4 each hold one full 1.92 TB copy.',ask:'How much unique data fits in this pair?',choices:['3.84 TB','1.92 TB','0.96 TB'],right:1,
+  wrong:['Adding the capacities counts the same data twice.','','Each member holds the whole volume. You do not need to halve one member again.'],
+  hint:'Imagine two identical copies of the same book.',why:'The pair holds 1.92 TB of unique data before overhead. Deleting a file also deletes it from both copies, so keep a separate backup.'},
+ {state:{copy:-1},intro:'Bay 4 has failed. The volume is still readable. In this example you have permission to replace the failed drive.',ask:'Which member do you replace?',choices:['Bay 3','Both drives','Bay 4'],right:2,
+  wrong:['Bay 3 is the only full copy. Removing it would take the volume offline.','That would remove the last good copy too. Identify the failed bay first.',''],
+  hint:'Protect the row marked Complete.',after:{copy:0},effect:'Blank drive installed',why:'Bay 3 is the source. A blank drive in bay 4 still needs a copy of the data.'},
+ {state:{copy:50},intro:'The replacement is halfway through its rebuild.',ask:'If bay 3 fails now, can the whole volume be read?',choices:['No, the copy is incomplete','Yes, both drives are fitted'],right:0,
+  wrong:['','An installed drive can still be missing data. Check the percentage copied.'],hint:'A complete copy must contain every block.',why:'Half the data is missing from bay 4. Protect the working member until the rebuild finishes.'},
+ {state:{copy:100},intro:'The controller reports the rebuild has finished.',ask:'Which reading confirms that the mirror is protected again?',choices:['Both trays are fitted','The volume is readable','Both members have complete copies'],right:2,
+  wrong:['Fitted trays tell you nothing about the data on them.','The volume was also readable with one failed drive.',''],hint:'Compare the two member rows.',why:'Both members are complete. A readable volume alone would not have proved that redundancy was restored.'}
+ ]},
+ {title:'Investigate overheating',goal:'Separate an airflow problem from a local fault.',lesson:4,trial:3,view:'compute',steps:[
+ {intro:'The inlet is where air enters a server. RPM means revolutions per minute. A fan at zero RPM is reporting no rotation.',
+  ask:'Which reading would help distinguish a warm aisle from one hot server?',choices:['The neighbouring server’s inlet','Drive capacity','The rack number alone'],right:0,
+  wrong:['','Drive capacity measures storage. Look for another temperature to compare.','The address identifies the machine. You still need a comparison reading.'],
+  hint:'Look for a second machine breathing the same air.',why:'Nearby servers share room conditions. A neighbour gives you a useful comparison.'},
+ {state:{heat:1},intro:'Both processors (CPUs) are hot. Compare the two inlet temperatures with the normal 21 °C example.',
+  ask:'Where would you investigate first?',choices:['Replace CPU 1','Shared cooling or hot air returning to the inlets','Change the network cable'],right:1,
+  wrong:['One CPU cannot explain both machines receiving hot air.','','The cable carries data. What do the two inlet readings have in common?'],
+  hint:'Both machines are taking in 35 °C air.',why:'Two hot inlets suggest a shared problem. Report both readings to the team responsible for cooling.'},
+ {state:{heat:2},view:'fan',ask:'New case. The inlets are normal. Which clue points to a local airflow problem?',choices:['Other fans are running faster','CPU 2 is warm','Fan 3 reports zero RPM'],right:2,
+  wrong:['Several fans speeding up can be a response to heat. Look for an outlier.','A hot processor is the symptom. Which sensor suggests a cause?',''],
+  hint:'Compare fan 3 with the other fans.',why:'Zero RPM singles out fan 3. Check its commanded spin test before deciding the fan needs replacement.'},
+ {state:{heat:3},ask:'One processor is unusually hot. Fans are spinning. What should you check next?',choices:['CPU 1 cooler contact and recent service','Both power feeds','Aisle cooling only'],right:0,
+  wrong:['','The measurements show a temperature difference between processors. Look for a local path for that heat.','Both inlet readings are normal. A shared cause fits less well.'],
+  hint:'Heat has to travel from the processor into its own cooler.',why:'A local heat-transfer issue fits these readings. Review the cooler history and escalate for a specialist check.'}
+ ]},
+ {title:'Read an ARP table',goal:'Connect an IP address to a local hardware address.',lesson:8,view:'rear',network:true,steps:[
+ {intro:'Your server is 10.20.0.14. A peer is another machine on the same local network. Ping sends a test and counts the replies.',
+  ask:'Ping the peer at 10.20.0.15.',cmd:'ping 10.20.0.15',accept:['ping -c 4 10.20.0.15'],
+  hint:'Type ping, a space, then 10.20.0.15. You can also use the example button.',why:'Four replies came back. To send the local frames, the server first learned the peer’s Ethernet address.'},
+ {intro:'ARP is how a device looks up a local IPv4 neighbour’s hardware address (MAC). The cache is a short list of those lookups.',
+  ask:'Display the neighbour table.',before:['ping 10.20.0.15'],cmd:'arp -a',accept:['arp','arp -n','arp -an','ip neigh','ip neigh show'],
+  hint:'Use arp -a. The option starts with a dash.',why:'The address with six colon-separated pairs is a MAC address. The name eno1 identifies the network interface used.'},
+ {intro:'Now try 10.40.0.9, a machine on another network. The gateway is the local router that forwards the traffic.',
+  ask:'Ping the remote machine.',before:['ping 10.20.0.15'],cmd:'ping 10.40.0.9',accept:['ping -c 4 10.40.0.9'],
+  hint:'The remote IP begins with 10.40.',why:'The remote machine replied. Look at which new address appeared locally.'},
+ {before:['ping 10.20.0.15','ping 10.40.0.9'],read:'arp -n',ask:'Why is 10.20.0.1 in the table instead of 10.40.0.9?',choices:['The remote server changed IP','The gateway is the next local hop','The peer is offline'],right:1,
+  wrong:['The remote target still has its original address. Think about the first device the frame reaches.','','The local peer still has a separate entry. Which device forwards traffic between networks?'],
+  hint:'ARP resolves addresses on the local link.',why:'The server sends the frame to the gateway’s MAC. The IP packet inside still targets 10.40.0.9.'}
+ ]},
+ {title:'Fix a missing connection',goal:'Use evidence to repair a VLAN mismatch.',lesson:8,view:'rear',network:true,steps:[
+ {intro:'After maintenance, the local peer stops responding. The network interface is called eno1. Check the physical link first.',
+  ask:'Read the link with ethtool eno1.',cmd:'ethtool eno1',accept:['ip link','ip addr','ip a'],hint:'Use the interface name eno1. The last character is the number one.',
+  why:'LOWER_UP means the physical link is up. It cannot tell you whether the two machines share a local network.'},
+ {intro:'A VLAN groups switch ports into a logical network. Devices on different access VLANs cannot hear each other’s local ARP requests here.',
+  before:['ping 10.20.0.15'],read:'ip neigh',ask:'The link is up, but ARP says INCOMPLETE. What should you compare next?',choices:['The switch ports and VLANs','The number of SSDs','The CPU coolers'],right:0,
+  wrong:['','The server is running. Storage capacity cannot explain the missing local reply.','There is no sign of overheating. Check where the frames can travel.'],
+  hint:'The cable has a signal. Which setting separates two sets of ports?',why:'INCOMPLETE means the lookup has no MAC address yet. Check the switch record before deciding why.'},
+ {read:'switch',intro:'The amber cable runs through patch panel A07. Only moving it to the approved spare is authorised in this simulation.',
+  ask:'Which switch port should receive the cable?',choices:['S1/12','S1/18','S1/16'],right:2,
+  wrong:['Port 12 is already occupied by the peer. Keep that connection intact.','Port 18 is the current VLAN 30 port. The peer is on VLAN 20.',''],
+  hint:'Find a spare in the same VLAN as port 12.',why:'S1/16 is the approved spare in VLAN 20. The example cable has moved. You still need to verify the repair.',move:true},
+ {fixed:true,ask:'Verify the repair by pinging the original peer.',cmd:'ping 10.20.0.15',accept:['ping -c 4 10.20.0.15'],independent:true,
+  hint:'The peer’s IP address is 10.20.0.15. Use ping followed by that address.',why:'Four replies confirm that the peer is reachable again. Your handover can record the symptom, VLAN change and successful retest.'}
+ ]}
+];
+
+// Fresh prompts use different conditions from the worked examples.
+const recapCards=[
+ ['After a power cut, the saved file is intact but the last few edits are missing. Where were the unsaved changes most likely held?',['The fan module','The network cable','RAM'],2,'Ordinary RAM needs power. Saving writes the changes to persistent storage.'],
+ ['A host draws 980 W and has two 1,100 W supplies. One feed fails. How much capacity is left on the working supply?',['120 W','490 W','1,220 W'],0,'One supply remains. Subtract the entire 980 W load from its 1,100 W limit.'],
+ ['Both mirror drives show Complete. Someone deletes a folder. What could restore the earlier version?',['The other live member','A separate backup from before deletion','A blank replacement drive'],1,'The mirror applies the deletion to both members. Recovery needs an independent earlier copy.'],
+ ['The neighbouring inlet is 21 °C. Only this machine’s inlet is 34 °C. What should you check first?',['Replace both CPUs','Declare a room-wide outage','Look for local recirculation or a blocked intake'],2,'One inlet is warmer than the next one. Check the local airflow path before blaming a shared system.'],
+ ['A fresh ARP cache has just one entry after a successful ping across a router. Which MAC address would you expect?',['The local gateway’s','The remote server’s','The DNS server’s'],0,'The gateway receives the first Ethernet frame and routes the packet onwards.'],
+ ['A second server reports NO-CARRIER after a move. Which check comes first?',['Change its IP address','Check both cable ends and port state','Flush the name cache'],1,'NO-CARRIER means the physical link is missing. Confirm the cable path and port state first.']
+];
+
+</script>
+<script>
+'use strict';
+// Beginner activities reuse the experiment and shell models. Each worked
+// example is reconstructed from its step, so resuming never mutates a live lab.
+const coach=(()=>{
+ const saved=progress.firstLabs??={passed:{},review:{},recall:{},cursor:null};
+ let lab=0,index=0,hop=-1,passed=false,hinted=false,feedback='',attempt='',part='',reading='',reviewing=false;
+ const unit=()=>firstLabs[lab],step=()=>unit().steps[index];
+ const complete=i=>firstLabs[i].steps.every((_,j)=>saved.passed[i+'-'+j]);
+ const count=()=>firstLabs.filter((_,i)=>complete(i)).length;
+ const pending=()=>firstLabs.findIndex((_,i)=>!complete(i));
+ const route=()=>{
+  const [a,b]=Array.isArray(saved.cursor)?saved.cursor:[-1,-1];
+  if(firstLabs[a]?.steps[b]&&!saved.passed[a+'-'+b])return [a,b];
+  const n=pending();
+  return n<0?[0,0]:[n,firstLabs[n].steps.findIndex((_,j)=>!saved.passed[n+'-'+j])];
+ };
+ function nextRecall(){
+  const review=recapCards.findIndex((_,i)=>complete(i)&&saved.review[i]&&!saved.recall[i]);
+  return review>=0?review:recapCards.findIndex((_,i)=>complete(i)&&!saved.recall[i]);
+ }
+ function menu(short=false){
+  const n=count(),[a,b]=route(),done=n===firstLabs.length,quiz=nextRecall(),repeat=Object.keys(saved.review).filter(i=>complete(i)).length;
+  let html='<div class="guideMenu"><div class="guideTop"><b>First steps</b><span>'+n+' / 6 labs</span></div>'+
+   '<progress max="6" value="'+n+'"></progress>'+
+   (!done?'<p>'+unitText(a)+'</p>'+button('guideStart:'+a+'-'+b,(b?'Resume · ':n?'Next · ':'Start here · ')+firstLabs[a].title,'focus','wide primary'):'<p>All six labs complete. Try a new situation without prompts.</p>')+
+   (quiz>=0?button('guideRecall:'+quiz,(repeat?'Revisit a tricky topic':'Check your recall')+' · '+Object.keys(saved.recall).length+'/6','','wide'):'')+
+   (done?button('guideTicket','Try a network ticket','work','wide '+(quiz<0?'primary':'')):'')+'</div>';
+  if(!short)html+='<details class="guideList"><summary>Choose a beginner lab</summary>'+firstLabs.map((m,i)=>button('guideStart:'+i+'-0',m.title+(complete(i)?' ✓':''),'','wide')).join('')+'</details>';
+  return html;
+ }
+ function unitText(a){return firstLabs[a].goal+' One step at a time, with hints if you get stuck.'}
+ function allowed(){
+  if(incident||shiftRun){toast('Finish or end the ticket or shift first. Your progress is saved.');return false}
+  if(scene==='hall')enter(active);
+  if(!booted()||removed.size||assemblyBlock()||lead||grip){toast('Finish reassembly and start the host before opening a guided lab.');return false}
+  return true;
+ }
+ function place(){
+  selected='';only='';coverTarget=1;entry=1;
+  setView(reviewing?'all':step().view||unit().view||'all');
+  if(!reviewing&&unit().network)selected='nic';
+ }
+ function start(a,b=0,recap=false){
+  if(!firstLabs[a]?.steps[b]||!allowed()||recap&&!complete(a))return;
+  lab=a;index=b;hop=-1;reviewing=recap;passed=hinted=false;feedback=part=attempt=reading='';
+  if(!recap){saved.cursor=[a,b];persist()}
+  place();page='guide';syncUI();
+ }
+ function record(ok,text,choice=''){
+  if(passed)return;
+  feedback=text;attempt=String(choice);passed=ok;
+  if(!ok){saved.review[lab]=true;delete saved.recall[lab]}
+  else if(reviewing){saved.recall[lab]=true;delete saved.review[lab]}
+  else {
+   saved.passed[lab+'-'+index]=true;
+   saved.cursor=index+1<unit().steps.length?[lab,index+1]:null;
+  }
+  persist();syncUI();
+  content.querySelector('.guideFeedback')?.scrollIntoView?.({block:'nearest'});
+ }
+ function pick(id){
+  if(page!=='guide'||passed||reviewing)return;
+  const s=step();
+  if(!s.part){toast('Use the panel to try this step. Drag the model to look around.');return}
+  if(!parts[id]){toast('Try a part on the model, or use the choices in the panel.');return}
+  const ok=id.startsWith(s.group);
+  const clue=id.startsWith('fan')?'This moves air.':id.startsWith('drive')?'This stores saved data.':id.startsWith('ram')?'This holds temporary data.':id.startsWith('sink')?'These fins carry heat away from a processor.':parts[id].desc.split('. ')[0]+'.';
+  if(ok){part=selected=id;dirty=true}
+  record(ok,ok?byName(id)+' · '+s.why:byName(id)+' · '+clue+' Try again.',id);
+ }
+ function network(command){
+  const s=step(),old=historyText,oldRecall=recall,oldDraft=draft;
+  // Redirect both readings and writes for the duration of this synchronous call.
+  guidedNetwork={journal:newJournal(),wiring:{port:s.fixed||s.move&&passed?16:18,bad:false,exercise:lab===5?'move':'free'}};
+  try{
+   for(const c of s.before||[])shellCommand(c);
+   return command==='switch'?sample('switch'):shellCommand(command);
+  }finally{guidedNetwork=null;historyText=old;recall=oldRecall;draft=oldDraft}
+ }
+ function submit(raw){
+  if(page!=='guide'||reviewing||passed||!step().cmd)return;
+  const cmd=raw.trim().replace(/\s+/g,' '),s=step();
+  if(!cmd)return toast('Type a command or ask for a hint.');
+  if(![s.cmd,...(s.accept||[])].includes(cmd)){
+   const wrong=cmd.startsWith('ping')&&s.cmd.startsWith('ping')?'Check the destination address. A local peer and a remote server test different paths.':s.cmd==='arp -a'?'Look up the cached IP and MAC addresses. A ping alone only counts replies.':s.cmd==='ethtool eno1'?'Look at the physical interface first. A failed ping has several possible causes.':'Use ping to test whether a reply comes back.';
+   record(false,wrong);return;
+  }
+  reading='$ '+cmd+'\n'+network(cmd);
+  record(true,s.why);
+ }
+ function exercise(){
+  const s=step();
+  return {bits:0,copy:100,source:true,demand:420,feeds:3,heat:0,...s.state,...(passed?s.after:null)};
+ }
+ function journey(){
+  if(!unit().network||reviewing)return '';
+  const routed=lab===4&&index>1,blocked=lab===5&&!step().fixed&&!(step().move&&passed);
+  const nodes=lab===4?(routed?['Server','Gateway','Remote']:['Server','Switch','Peer']):['Server',blocked?'S1/18':'S1/16','Peer'];
+  const notes=routed?[
+   'The destination 10.40.0.9 is outside this server’s local network. The route points to 10.20.0.1.',
+   'ARP supplies the local gateway’s MAC address. The Ethernet frame goes to the gateway. The IP packet still names the remote host.',
+   'The gateway routes the packet onwards. The final host’s MAC address is outside the server’s local link.'
+  ]:blocked?[
+   'The NIC has a physical link to the switch. The server still needs a local MAC address for 10.20.0.15.',
+   'The switch keeps this ARP broadcast inside VLAN 30. The peer port belongs to VLAN 20.',
+   'The request never reaches the peer. The server is left waiting for a MAC address.'
+  ]:[
+   'To reach 10.20.0.15, the server first checks its ARP cache. If the mapping is missing it broadcasts a request.',
+   'The switch forwards that request to other ports in VLAN 20. The peer sees its own IP address.',
+   'The peer replies with its MAC address. The server can now send a unicast frame to that peer.'
+  ];
+  return '<details class="journey" '+(hop>=0?'open':'')+'><summary>Follow the '+(routed?'packet':'ARP request')+'</summary><div class="hopRow">'+
+   nodes.map((name,i)=>(i===0?'':blocked&&i===2?'<b class="warn">×</b>':'<b>→</b>')+
+    button('guideHop:'+i,name,'',(Math.max(0,hop)===i?'on':''),'aria-pressed="'+(Math.max(0,hop)===i)+'"')).join('')+
+   '</div><p aria-live="polite">'+notes[Math.max(0,hop)]+'</p></details>';
+ }
+ function evidenceBox(){
+  const s=step();
+  if(unit().network){
+   const output=reading||(s.read?network(s.read):'');
+   const p=s.fixed||passed&&s.move?16:18;
+   return (lab===5?'<div class="guideRoute"><span>eno1</span> → <span>A07</span> → <span>S1/'+p+'</span></div>':'')+
+    (output?'<pre class="console guideRead">'+safe(output)+'</pre>':'');
+  }
+  if(unit().trial===undefined)return '';
+  const m=experimentModel(unit().trial,exercise());
+  return '<div class="guideMeters">'+(passed&&s.effect?'<strong>'+s.effect+'</strong>':'')+
+   m.rows.map(([k,v])=>'<div class="row">'+k+'<strong>'+v+'</strong></div>').join('')+
+   m.bars.map(([name,v,max,u])=>'<div class="row">'+name+'<strong>'+v+u+'</strong></div><progress aria-label="'+name+'" max="'+max+'" value="'+v+'"></progress>').join('')+'</div>';
+ }
+ function after(){
+  if(reviewing){
+   const n=nextRecall();
+   return (n>=0?button('guideRecall:'+n,'Next question','','wide primary'):'')+button('learn','Back to learning','','wide');
+  }
+  if(index+1<unit().steps.length)return button('guideNext','Next step','','wide primary');
+  const n=pending();
+  return '<h3>Lab complete</h3>'+(n>=0?button('guideStart:'+n+'-0','Next · '+firstLabs[n].title,'','wide primary'):button('guideTicket','Try a network ticket','work','wide primary'))+
+   button('guideRecall:'+lab,'Try a fresh question','','wide')+button('lesson:'+unit().lesson,'Read the full lesson','','wide');
+ }
+ function panel(){
+  const m=unit(),s=step(),r=recapCards[lab],choices=reviewing?r[1]:s.choices;
+  let html='<div class="guideTop">'+button('learn','All labs','parts','quiet')+'<span>'+(reviewing?'Recall · '+(Object.keys(saved.recall).length)+' / 6':'Step '+(index+1)+' of '+m.steps.length)+'</span></div>';
+  if(!reviewing)html+='<progress max="'+m.steps.length+'" value="'+(index+Number(passed))+'"></progress>'+
+   (s.intro&&!passed?'<p>'+glossary(s.intro)+'</p>':'')+evidenceBox();
+  html+='<div class="guideQ">'+(reviewing?r[0]:s.ask)+'</div>';
+  if(feedback)html+='<div role="status" class="guideFeedback '+(passed?'good':'retry')+'"><b>'+(passed?'Correct':'Try again')+'</b> '+safe(feedback)+'</div>';
+  if(passed)return html+journey()+after();
+  if(choices)html+=choices.map((t,i)=>button('guideAnswer:'+i,t,'','wide '+(attempt===String(i)?'warn':''))).join('');
+  else if(s.part){
+   html+='<p class="small">Tap the model or choose a part below.</p>'+[
+    ['ram5','Memory stick'],['drive2','Drive tray'],['fan2','Cooling fan']
+   ].map(([k,v])=>button('guidePick:'+k,v,'','wide '+(attempt===k?'warn':''))).join('');
+  }else if(s.cmd){
+   html+='<form id="guideForm"><input aria-label="Practise a Linux command" id="guideCmd" placeholder="Type a command" maxlength="96" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary">Run</button></form>';
+   if(!s.independent||hinted)html+=button('guideExample','Run '+s.cmd,'','wide');
+  }
+  if(!reviewing)html+=(hinted?'<p class="guideHint">'+s.hint+'</p>':button('guideHint',s.part?'Show me on the model':'Give me a hint','focus','wide quiet'));
+  else if(feedback)html+=button('guideStart:'+lab+'-0','Practise this lab again','','wide');
+  return html+(!reviewing&&unit().network&&(hinted||feedback)?journey():'');
+ }
+ function action(a,id){
+  if(!a.startsWith('guide'))return false;
+  if(incident||shiftRun){toast('Finish the open ticket or shift first.');return true}
+  if(a==='guideResume'){start(...route());return true}
+  if(a==='guideStart'){const [l,i]=String(id).split('-').map(Number);start(l,i);return true}
+  if(a==='guideRecall'){start(+id,0,true);return true}
+  if(a==='guideTicket'){
+   const ticket=cases.find(t=>t.kind==='vlan');
+   if(!ticket)return true;
+   level='Learn';begin(ticket.index);return true;
+  }
+  if(page!=='guide')return true;
+  const s=step(),r=recapCards[lab];
+  if(a==='guideHop'&&/^[012]$/.test(id)){hop=+id;syncUI(false);return true}
+  if(a==='guideFit'){place();syncUI(false);return true}
+  if(a==='guideNext'&&passed&&!reviewing){start(lab,index+1);return true}
+  if(passed)return true;
+  if(a==='guideHint'&&!reviewing){
+   hinted=true;saved.review[lab]=true;delete saved.recall[lab];persist();
+   if(s.part){place();selected=s.part;dirty=true}
+   syncUI(false);$('content').querySelector('.guideHint')?.scrollIntoView?.({block:'nearest'});
+  }
+  if(a==='guidePick')pick(id);
+  if(a==='guideExample'&&!reviewing&&s.cmd&&(!s.independent||hinted))submit(s.cmd);
+  if(a==='guideAnswer'&&(reviewing||s.choices)){
+   const i=Number(id);if(!(reviewing?r[1]:s.choices)[i])return true;
+   const ok=i===(reviewing?r[2]:s.right);
+   record(ok,reviewing?r[3]:ok?s.why:s.wrong[i],i);
+  }
+  return true;
+ }
+ function paint(data){
+  if(page!=='guide'||reviewing)return;
+  const s=step();
+  if(unit().network)data.shift[4*groupOf.nic+3]=0;
+  if(unit().trial!==undefined){
+   const state=exercise();
+   applyExperiment(data,unit().trial,state);
+  }
+  if(s.part&&(hinted||passed))data.shift[4*groupOf[part||s.part]+3]=3;
+ }
+ function marker(cam,w,h){
+  const el=$('guidePin');
+  el.hidden=true;
+  if(page!=='guide'||reviewing||!step().part||!hinted||passed)return;
+  const id=step().part,vec=sub(add(bounds[id].p,displacement(id)),cam.eye),z=dot(vec,cam.f);
+  if(z<=0)return;
+  const x=w*.5*(1+dot(vec,cam.r)*cam.s/cam.aspect/z),y=h*.5*(1-dot(vec,cam.u)*cam.s/z);
+  if(x<0||x>w||y<0||y>h)return;
+  el.style.left=clamp(x,22,w-22)+'px';el.style.top=clamp(y,22,h-22)+'px';
+  el.dataset.action='guidePick:'+id;el.setAttribute('aria-label','Select '+byName(id));
+  el.hidden=passed;
+ }
+ return {menu,panel,pick,submit,paint,marker,action,count,pending,title:()=>unit().title,recap:()=>reviewing};
+})();
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='guideForm')return;
+ e.preventDefault();coach.submit($('guideCmd').value);
+});
+
+</script>
+<script>
+'use strict';
+// Each prompt explains what a reading can distinguish. The check uses the
+// normal sampling and verification gates. Practice and Assessment never see it.
+const readFor={
+ log:'Read the event time. An old warning can describe a problem that has already cleared.',
+ post:'The power-on self-test happens before Linux. Find the first stage that stopped.',
+ firm:'Compare the boot entry, clock and processor settings with the reported symptom.',
+ thermal:'Compare both processors, incoming air and fan speed. Look for an outlier or a shared pattern.',
+ power:'Check incoming AC, then outgoing DC. A supply without input cannot deliver output.',
+ memory:'Compare installed memory with the expected total. Look for a missing slot or an error count.',
+ disk:'A mirror has two copies. Identify which members are still readable before touching any drive.',
+ pci:'The host lists detected add-in cards here. If a device is absent, software settings alone may not explain it.',
+ link:'LOWER_UP means there is a physical link. NO-CARRIER means there is no signal. DOWN (admin) means the interface is disabled.',
+ switch:'Compare the host port with the peer port. Check each VLAN number, port policy and the lead test.',
+ addr:'Compare the current address and the number after the slash with the assigned values. Both matter.',
+ arp:'A local peer needs a MAC address. INCOMPLETE means the lookup has no reply yet. Compare the switch ports next.',
+ ping:'This checks a nearby machine by IP. Four replies out of four means all four tests succeeded.',
+ route:'Look for a route to the local network and a default gateway for other networks.',
+ remote:'Compare this with the local ping. If only the remote test fails, investigate how traffic leaves this network.',
+ name:'This asks the name service for an address. Compare it with the result of pinging the address directly.',
+ usage:'Compare processor load with the busiest process. A busy host can still be healthy.',
+ free:'Look at available memory. Running low can stop a program even when all memory sticks work.',
+ space:'Look for a full filesystem. A disk can be healthy and have no free space.',
+ process:'Read the service state and the last error. Check whether a missing resource stopped the program.',
+ kernel:'Look for recent messages involving the affected hardware. Corroborate them with a second reading.'
+};
+function guidedTicket(){
+ if(!where()||level!=='Learn'||work.level!=='Learn')return '';
+ const c=incident,need=missing(),verify=repaired&&!work.proof;
+ const block=(title,body,control='')=>'<section class="nextCheck"><strong>'+title+'</strong><p>'+body+'</p>'+control+'</section>';
+ if(!work.asset)return block('Match the server','Compare '+c.server+' with the label on the model. The first code is the rack. U identifies its position.',button('confirm:asset','Confirm this server','','wide primary'));
+ if(repaired&&(recoveryPending()||powerOff||removed.size||lead||grip))return '';
+ if(!repaired&&(powerOff||removed.size||lead||grip||pendingSeat.size))return block('Service in progress','Finish the current operation before interpreting any new measurements. Check the power panel for unfinished steps.',button('power','Review power and assembly','','wide'));
+ const sampleRow=journal().samples.find(row=>c.required.includes(row.key));
+ const last=sampleRow&&!repaired?'<details open><summary>Last check · '+probes[sampleRow.key]+'</summary><pre class="console">'+safe(sampleRow.value)+'</pre></details>':'';
+ if(need.length||verify){
+  const k=verify?c.post:need[0];
+  return block(verify?'Verify the outcome':'Collect evidence · '+(c.required.length-need.length+1)+' / '+c.required.length,
+   (verify?'Take a fresh reading after the decision. ':'')+readFor[k],
+   button('coachCheck:'+k,'Run '+probes[k],'show','wide primary')+last);
+ }
+ if(repaired)return block('Write a short handover','Describe the symptom, what you changed or escalated, and what the final reading showed. Select the finding that explains your decision below.');
+ if(!work.window)return block('Check permission','You have collected the requested readings. Confirm the virtual maintenance window before making a change.',button('confirm:window','Check work authorisation','','wide primary')+last);
+ if(!work.esd&&(c.physical||['clear','cable','vlan'].includes(c.due)))return block('Protect the hardware','Static electricity can damage parts. Confirm the simulated anti-static workstation before handling equipment.',button('confirm:esd','Confirm ESD workstation','','wide primary')+last);
+ return block('Make a decision','Compare the readings. Which explanation accounts for all of them?',last+
+  (c.physical?button('select:'+c.component,'Inspect '+byName(c.component),'focus','wide primary'):button('response','Choose a response','','wide primary')));
+}
+function takeGuidedReading(k){
+ if(!where()||work.level!=='Learn'||level!=='Learn'||page!=='tickets'||!work.asset)return;
+ const expected=repaired?incident.post:missing()[0];
+ if(k!==expected||!readFor[k])return;
+ currentProbe=k;output=sample(k);
+ if(!repaired&&!evidence.has(k)||repaired&&!work.proof)toast(output);
+ syncUI();
+}
+
+</script>
+<script>
+'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),drawer=$('drawer'),content=$('content');
 const touchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let quality=touchDevice||innerWidth<=800?'eco':'high',engine=null;
@@ -4023,7 +4456,7 @@ function panel(top){
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.6.1','Controls & display',
+    showPanel('Hardware Labs   /   8.7','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -4035,18 +4468,25 @@ function panel(top){
 function syncUI(top=true){
   const hall=scene==='hall',details=!!page;
   $('app').classList.toggle('expanded',details);$('server').setAttribute('aria-pressed',String(!hall));$('hall').setAttribute('aria-pressed',String(hall));
-  $('learnNav').classList.toggle('on',['learn','lesson','flow','progress','experiment'].includes(page));$('diagNav').classList.toggle('on',['diag','term','snapshots','startup'].includes(page));
+  $('learnNav').classList.toggle('on',['learn','lesson','flow','progress','experiment','guide'].includes(page));$('diagNav').classList.toggle('on',['diag','term','snapshots','startup'].includes(page));
   $('job').classList.toggle('on',page==='tickets');$('gear').classList.toggle('on',page==='settings');
   $('job').querySelector('i').hidden=!incident;
   $('location').textContent=hall?hallLabel():only?byName(only):active;
-  $('status').textContent=page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':!booted()?'Boot stopped':incident&&incident.server===active&&!repaired?'Fault':'Online';
+  $('status').textContent=page==='guide'?'Practice model':page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':!booted()?'Boot stopped':incident&&incident.server===active&&!repaired?'Fault':'Online';
   $('status').classList.toggle('warn',!hall&&(powerOff||!!(incident&&incident.server===active&&!repaired)));
   $('joystick').hidden=!hall||!(touchDevice||innerWidth<=900);
   $('aim').hidden=!hall;$('zoom').hidden=hall;$('hover').hidden=true;
   let special=!hall&&mode!=='all';
   $('restore').hidden=!special;
   $('hint').textContent=hall?($('joystick').hidden?'WASD to walk  ·  Drag to look  ·  Click a server':''):special?'':touchDevice?'Tap a part  ·  Drag to orbit  ·  Pinch to zoom':'Click a part   /   Drag to orbit   /   Scroll to zoom';
-  if(hall)$('toolbar').innerHTML=button('server','Last server','server')+button('turn','Turn','turn')+button('tickets','Tickets','work')+button('reset','Reset','reset');
+  $('guideLaunch').hidden=hall||details||special||!!incident||!!shiftRun||powerOff||coach.pending()<0;
+  $('guideLaunch').textContent=progress.firstLabs.cursor||coach.count()?'Resume lab':'Start here';
+  $('guidePin').hidden=true;
+  if(page==='guide'){
+   $('restore').hidden=true;
+   $('hint').textContent='Drag to rotate  ·  Scroll to zoom';
+   $('toolbar').innerHTML=button('learn','Labs','parts')+button('guideFit','Refocus','focus')+button('server','Explore','server');
+  }else if(hall)$('toolbar').innerHTML=button('server','Last server','server')+button('turn','Turn','turn')+button('tickets','Tickets','work')+button('reset','Reset','reset');
   else $('toolbar').innerHTML=button('parts','Parts','parts',page==='parts'?'on':'')+button('views','Views','views',page==='views'?'on':'')+
     button('lid',coverTarget?'Close lid':'Open lid','cover')+button('power','Power','power',page==='power'?'on':'')+button('reset','Reset','reset');
   panel(top);dirty=true;needFit=true;
@@ -4068,6 +4508,7 @@ function walk(){
 }
 function run(action){
   const [a,id]=action.split(':');
+  if(page==='guide'&&!a.startsWith('guide')&&!['plus','minus','define'].includes(a))setView('all');
   if(a==='rackDo')return patchLab.act(id);
   if(a==='rack')return patchLab.visible()?patchLab.close():patchLab.show();
   if(patchLab.visible()){patchLab.close();if(a==='server')return}
@@ -4184,6 +4625,7 @@ function cancelPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pair=n
 canvas.addEventListener('pointerup',e=>{
   const p=pointers.get(e.pointerId);cancelPointer(e);
   if(!p||p.moved||p.button!==0||Math.hypot(e.clientX-p.sx,e.clientY-p.sy)>9)return;
+  if(page==='guide'){coach.pick(pickHere(e.clientX,e.clientY));return}
   if(only){page=page==='part'?'':'part';syncUI();return}
   if(page==='experiment'){toast('Drag to rotate. Use the experiment controls to change the readings.');return}
   const id=pickHere(e.clientX,e.clientY);
@@ -4292,6 +4734,7 @@ function tick(t){
     }
   }
   if(page==='experiment'&&scene==='server')paintTrial(data);
+  coach.paint(data);coach.marker(viewCam,w,h);
   if(page==='map'&&scene==='server'&&!powerOff)applyMap(data);
   benchOverlay(viewCam,w,h);handleOverlay(viewCam,w,h);clipOverlay(viewCam,w,h);traceMarkers(viewCam,w,h);engine(viewCam,data);dirty=false;$('busy').hidden=true;
 }
