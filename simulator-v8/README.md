@@ -1,10 +1,22 @@
-# Hardware Labs 8.9
+# Hardware Labs 8.10
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
 ## Start
 
 Download **index.html** from this folder, then open the downloaded file in a desktop browser with WebGL 2 and hardware acceleration. No package installation, web server, account or network is required. The HTML contains its own JavaScript, styling and models.
+
+## Independent network assessment
+
+Choose **Tickets → Start network callout**. The report gives you an asset and a symptom. The assignment changes between attempts. The 13 possible scenarios include six with two faults and two requiring referral without a swap. The 50 original tickets are still available below this exercise.
+
+1. Open the assigned server. Use **Checks**, **Linux** or the read-only **Rack** view. The three top buttons run distinct tests. Peer IP checks local reachability, DNS checks the name of that peer and Remote IP checks the routed path. The current readings and past measurements belong to this assignment.
+2. Open **Changes**. Match the rack and unit and confirm authorisation. An approved lead or port change also needs ESD controls. The work order does not cover power or internal parts. In a paired fault, either evidence-supported change can come first.
+3. Repeat the checks after each change. For example, an IP ping can recover while the name lookup still fails. Review **History** to compare earlier measurements. Results from before the last change cannot close the ticket.
+4. Under **Handover**, choose every confirmed finding, record the outcome and write a short note. For a referral, capture the switch record and a failed peer test. Include the unresolved risk and its owner. A successful referral leaves the fault open.
+5. The debrief shows the supporting readings, actions and deductions. Free text is saved for reflection. It is not marked. Retry the same faults or draw a different callout. **My progress** keeps the last 30 callouts separate from the 50-ticket score when browser storage is available.
+
+The simulator models a small IPv4 network. Its pass criteria cover ICMP and a DNS lookup. They do not prove that a web application is healthy. Escalations and changes stay inside the simulation.
 
 ## Operations lab
 
@@ -48,7 +60,7 @@ Try `chmod 600 notes` and repeat `cd notes`. A directory needs execute permissio
 
 The browser exercises are simulations. The new rack lifecycle orders are decision drills. They do not model lifting, disposal, rail fitting or optical handling as physical actions. Packet traces cover selected IPv4 paths and do not emulate a full switch operating system. Assessment is for self-study. Local scores are editable.
 
-**Roadmap.** Validate direct file opening and sustained performance on a Ryzen 5 5600X, Radeon RX 6650 XT and 16 GB RAM. Test touch devices and assistive technology. Next connect the independent network bench to live ticket state, add media custody sequences, and validate learning outcomes with supervised novice trials.
+**Roadmap.** Validate direct file opening and sustained performance on a Ryzen 5 5600X, Radeon RX 6650 XT and 16 GB RAM. Test touch devices and assistive technology. Future work includes media custody sequences and supervised novice trials.
 
 ## Your first lab
 
@@ -178,6 +190,8 @@ In Linux enter `help`, use the arrow keys to recall commands, or choose a quick 
 Airflow, power, boot, data, heat, storage and network paths illustrate concepts. They are not CFD, circuit or packet simulations. Sensor colours use example readings. Small soldered devices are representative examples. The lid is a cutaway for study. Safety preparation, authorisation, cable handling and service motions are simplified. Follow your site's authorised procedure and the exact equipment manual when working on actual systems.
 
 ## Tests
+
+The network callout tests exercise all 13 variants across 19 clean completion paths, plus unsupported changes, stale checks, repeat deductions, referral ownership, saved reviews and retries. The original tickets also check that the debrief retains the required observations and identifies unresolved escalations.
 
 The beginner suite covers the 23 checkpoints, all six follow-up questions, model picking, resume, wrong answers, isolated terminal readings, network path steps, and the guided evidence sequence for all 50 tickets.
 
