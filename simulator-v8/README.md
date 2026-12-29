@@ -1,10 +1,54 @@
-# Hardware Labs 8.7
+# Hardware Labs 8.8
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
 ## Start
 
 Download **index.html** from this folder, then open the downloaded file in a desktop browser with WebGL 2 and hardware acceleration. No package installation, web server, account or network is required. The HTML contains its own JavaScript, styling and models.
+
+## Operations lab
+
+Start with **Learn → Operations lab → Technician handbook**. The first six guided labs teach recognition. The 15 lessons connect each part to a symptom, a check and a safe next action. Use **Tickets** for the 50 simulated incidents with equipment state, evidence, work controls and handover. This is independent training on fictional equipment. It cannot confer service authorisation.
+
+### A first network shift
+
+1. Open **Subnet calculator & packet journey**. Read the weights above the eight switches. The last byte of 14 is 00001110 because 8 + 4 + 2 = 14. At /26 the block size is 64. Predict whether .78 is reachable directly from .14. Step through the broadcast, reply and forwarding table. Check why the router's hardware address accompanies the peer's IP address.
+2. Select /24. Check which MAC address changes. Remove the cable and repeat. Restore it, switch the access VLAN and repeat. Explain why a link light alone cannot verify the path. This isolated exercise assigns a router to the first usable address of each subnet. It does not configure the 3D server.
+3. In **DHCP to web service**, renew once with all services healthy. Block the trunk, then test again. Restore it before switching off DNS. Contrast a link-local address with a working numeric ping. Compare two clients sharing one address with two clients using one-to-one translation. Stop the listener and explain why ping alone cannot close a web incident.
+4. In **Terminate and test copper**, match the far-end standard. Select the eight conductors in numbered order. Swap two and inspect the wire map. Repeat for both standards. Real cable certification also measures signal quality.
+5. Take **Network checks**, then use **Rack** and **Checks → Linux** to investigate a real-time simulation of a mispatched host.
+
+### Field orders
+
+Choose Learn for worked reasoning, Practice for hints or Assessment for a delayed review. This choice applies to decision drills. Tickets has its own mode selector. The 13 orders cover memory, mirrored storage, redundant power, heat, optical links, access VLANs, broken copper, failed startup, missing boot entries, retirement, installation, removal and cable tracing. Each has seven decisions from matching identifiers to accepting a handover. An assessment records decisions without executing them. Incorrect or hinted steps earn no first-choice credit. Review the recommended action at the end. Missed drills become due after one day. Clean attempts double the prior interval up to 30 days. Review markers use local browser storage when available. Moving the file or restricting storage can reset progress.
+
+### Shell practice
+
+Use **Checks → Linux**. Try `help` or `explain ip route`. Command hints are suppressed during assessed incidents.
+
+| Goal | Examples |
+| --- | --- |
+| Identify a link and next hop | `ip addr`, `ip link`, `ip route`, `ip neigh`, `arp -a`, `arp -n`, `ethtool eno1` |
+| Separate address, path and name | `ping peer.lab`, `ping 10.20.0.15`, `traceroute 10.40.0.9`, `nslookup peer.lab`, `dig peer.lab` |
+| Inspect inventory and events | `lsblk`, `lspci`, `dmidecode`, `dmesg`, `journalctl` |
+| Compare load and capacity | `top`, `free -h`, `df -h` |
+| Practise file access | `pwd`, `ls`, `mkdir notes`, `chmod 700 notes`, `ls -l`, `cd notes`, `cd ..`, `cat /etc/hostname` |
+
+Try `chmod 600 notes` and repeat `cd notes`. A directory needs execute permission to traverse it. Restore 700. Files live only in the simulated host session. Names, packet timings, routes and command options are intentionally bounded. No shell, actual network or physical devices are accessed.
+
+## V8.8 release plan and acceptance
+
+| Phase | Acceptance check |
+| --- | --- |
+| 1. Preserve and isolate | Rebuild the supplied baseline, compare with the training branch, retain the original exercises and exclude private media from every public file including embedded labs. |
+| 2. Teach safe service | Each of 15 lessons has an on-shift example. All 50 tickets finish in each mode. Wrong assets, missing evidence and unsafe actions are blocked or penalised. |
+| 3. Investigate networks and Linux | Changing prefix, cable, VLAN, lease, resolver, route, translation and listener changes the appropriate trace. Shell checks reflect host faults and per-host permissions. |
+| 4. Practise independently | All 13 orders and 13 network questions support three modes. Assessment defers corrections. Errors trigger a review and shorter interval. |
+| 5. Verify distribution | Each HTML file embeds scripts, styling, model and classic exercises. No installation, CDN, account or server is required. Pass bundle regressions and offline browser smoke tests. Manually open each downloaded file on the target desktop and check navigation, saves, frame pacing and touch controls before classroom deployment. |
+
+The browser exercises are simulations. The new rack lifecycle orders are decision drills. They do not model lifting, disposal, rail fitting or optical handling as physical actions. Packet traces cover selected IPv4 paths and do not emulate a full switch operating system. Assessment is for self-study. Local scores are editable.
+
+**Roadmap.** Validate direct file opening and sustained performance on a Ryzen 5 5600X, Radeon RX 6650 XT and 16 GB RAM. Test touch devices and assistive technology. Next connect the independent network bench to live ticket state, add hands-on rail and media custody sequences, and validate learning outcomes with supervised novice trials.
 
 ## Your first lab
 

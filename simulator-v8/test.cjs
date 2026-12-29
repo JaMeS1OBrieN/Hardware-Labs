@@ -537,3 +537,58 @@ console.log('PASS startup stops, CLI and BMC parity, wrong actions, boot-specifi
 }
 `,ctx);
 console.log(frames,'simulated frames without exceptions');
+vm.runInContext(`
+{
+ const go=id=>click('field:'+id),has=s=>assert(content.innerHTML.includes(s),s+' missing from '+content.innerHTML.slice(0,200));
+ level='Learn';click('learn');has('Operations lab');go('home');
+ for(let mode=0;mode<3;mode++){
+  go('mode'+mode);
+  for(let i=0;i<14;i++){
+   go(i===13?'quiz':'job'+i);
+   if(mode===1){go('hint');go('pick1');has('Review')}
+   if(mode===2)assert(!content.innerHTML.includes('Technician handbook'));
+   for(let j=0;j<(i===13?13:7);j++)go('pick0');
+   has(mode===1?(i===13?'92 / 100':'86 / 100'):'100 / 100');
+   go('home');
+  }
+ }
+ go('job7');go('pick1');assert(!content.innerHTML.includes('Your choice'));
+ for(let i=1;i<7;i++)go('pick0');has('Your choice');has('86 / 100');go('home');
+ go('network');has('255.255.255.192');go('next');has('Who has 10.20.0.1');go('next');has('ARP reply');
+ go('next');has('TTL 64');go('next');has('63');go('p24');go('next');has('Who has 10.20.0.78');
+ go('vlan');go('next');go('next');has('Timeout');go('wire');go('next');has('no carrier');
+ go('wire');go('vlan');go('s7');has('10.20.0.15');go('protocol');go('next');go('next');go('next');has('TCP 51000');
+ go('home');go('cable');go('test');has('open');
+ for(const [i,map] of [[0,'01234567'],[1,'25034167']]){
+  go('std'+i);for(const n of map)go('pin'+n);go('test');has('Continuity passed');
+ }
+ go('std0');for(const n of '10234567')go('pin'+n);go('test');has('Check pin 1');
+ console.log('PASS 13 operations orders and network checks in three modes, feedback, packet state, binary controls, wire maps');
+ go('home');click('server');enter('B01 / U01–02');
+ const sh=s=>shellCommand(s);
+ for(const cmd of ['ip addr','ip link','ip route','ip neigh','arp -a','arp -n','ping peer.lab','traceroute 10.40.0.9','nslookup peer.lab','dig peer.lab','ethtool eno1','lsblk','lspci','dmidecode','dmesg','journalctl','top','free -h','df -h','cat /etc/hostname','pwd']){
+  const out=sh(cmd);assert(out&&!/Unsupported|unavailable|Unknown check/.test(out),cmd+' '+out);
+ }
+ assert(sh('explain chmod').includes('owner'));assert(sh('dig unknown.lab').includes('NXDOMAIN'));
+ sh('mkdir notes');sh('chmod 700 notes');assert(sh('ls -l').includes('drwx------'));sh('cd notes');
+ assert.equal(sh('pwd'),'/home/tech/notes');sh('cd ..');sh('chmod 600 notes');assert(sh('cd notes').includes('Permission denied'));
+ assert(sh('cat /etc/missing').includes('No such file'));assert(sh('mkdir /etc/test').includes('denied'));
+ enter('B02 / U01–02');assert(!sh('ls').includes('notes'));
+ for(const [kind,cmd,needle] of [['gateway','traceroute 10.40.0.9','unreachable'],['resolver','dig peer.lab','no resolver'],['vlan','traceroute 10.40.0.9','* * *'],['boot','journalctl','unavailable']]){
+  const c=cases.find(x=>x.kind===kind);enter(c.server);begin(c.index);assert(sh(cmd).includes(needle),kind);click('abandon');
+ }
+ console.log('PASS shell coverage, permissions, path and host isolation, gateway, DNS, VLAN and boot faults');
+}
+`,ctx);
+vm.runInContext(`
+{
+ const go=id=>click('field:'+id);
+ click('learn');go('home');go('services');
+ for(const [key,expected] of [['trunk','169.254'],['lease','pool is empty'],['dns','Lookup timed out'],['route','No default route'],['pat','198.51.100.3'],['tcp','Reset received']]){
+  go('svc'+key);go('probe');assert(content.innerHTML.includes(expected),key);go('svc'+key);
+ }
+ go('probe');assert(content.innerHTML.includes('41002')&&content.innerHTML.includes('SYN-ACK'));
+ for(let i=0;i<15;i++){goLesson(i);assert(content.innerHTML.includes('On shift'))}
+ console.log('PASS service path fault injection, NAT and PAT mappings, all 15 applied lesson panels');
+}
+`,ctx);
