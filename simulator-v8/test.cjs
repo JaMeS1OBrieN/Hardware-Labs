@@ -137,6 +137,8 @@ function resolveCase(s){
  click('diag');click('probe:'+s.post);assert(work.proof,s.kind+' no verification '+output);
  click('tickets');click('reason:'+(firstCorrect.has(s.kind)?0:1));work.text='Evidence and final state checked for '+s.kind;click('finish');assert(!incident,s.kind);
  assert.equal(review.score,100,s.kind+JSON.stringify(review.penalties));assert(!powerOff);
+ assert.equal(review.initial.length,s.required.length);assert(content.innerHTML.includes('Review diagnostic readings'));
+ if(s.due==='dispatch')assert(content.innerHTML.includes('The underlying fault remains'));
 }
 for(let l of ['Learn','Practice','Assessment']){
  click('library');click('difficulty:'+l);
@@ -633,5 +635,82 @@ vm.runInContext(`
  act('start');act('verify');assert(s().done);click('close');assert.equal(hostState(),before);
  click('scenario:0');act('open');assert.notEqual(page,'bay');click('abandon');
  console.log('PASS VLAN permissions, no-swap escalation, independent paths, power indication, four plugs, supported rail travel and return, ticket isolation');
+}
+`,ctx);
+vm.runInContext(`
+{
+ const go=id=>click('call:'+id),read=k=>go('read-'+k);
+ const confirm=()=>['asset','window','esd'].forEach(k=>click('confirm:'+k));
+ const all=()=>['ping','name','remote'].forEach(read);
+ const solutions={cord:'cable',disabled:'link',vlan:'vlan',resolver:'dns',gateway:'route'};
+ const done=progress.results.length,original=JSON.stringify(cases);
+ click('library');assert(content.innerHTML.includes('Start network callout'));
+ go('start');const first=work.call.index;click('abandon');go('start');assert.notEqual(first,work.call.index);click('abandon');
+ let attempts=0;
+ for(let i=0;i<13;i++)for(let order=0;order<=(i>=7?1:0);order++){
+  callout.start(i);click('locate');assert.equal(level,'Assessment');assert.equal(page,'tickets');
+  const t=work.call,keys=t.pending.slice(),refer=keys.some(k=>!solutions[k]);
+  assert.equal(keys.length,i>=7?2:1);
+  assert(!content.innerHTML.includes('Suggested action'));
+  assert(!shellCommand('help').includes('explain COMMAND'));
+  click('rack');click('rackDo:unplug');assert.equal(patchLab.port(),18);click('tickets');
+  go('actions');confirm();go('inspect');
+  shellCommand('ip addr');read('switch');shellCommand('ip route');shellCommand('ip neigh');
+  all();
+  assert(Object.values(t.latest).some(r=>/loss|unreachable|no resolver/.test(r.value)));
+  if(keys.includes('gateway')){
+   assert(!shellCommand('ip route').includes('default'));
+   assert(shellCommand('traceroute 10.40.0.9').includes('unreachable'));
+  }
+  if(keys.includes('resolver')){
+   assert.equal(shellCommand('cat /etc/resolv.conf'),'');
+   assert(shellCommand('dig peer.lab').includes('no resolver'));
+  }
+  if(order)keys.reverse();
+  if(!refer)for(const k of keys){
+   go('actions');go('change-'+solutions[k]);
+   assert(!t.pending.includes(k));assert.equal(Object.keys(t.latest).length,0);
+   if(k==='vlan'){assert.equal(patchLab.port(),16);assert(!readout('switch').includes('spare'))}
+   if(t.pending.length){
+    all();
+    if(order)assert(!pingOK());else assert(pingOK());
+    assert(t.latest.remote.value.includes('unreachable')||!t.latest.name.value.startsWith('10.'));
+   }
+  }
+  if(!refer){
+   shellCommand('dig unknown.lab');shellCommand('traceroute 10.40.0.9');
+   assert(!t.latest.name&&!t.latest.remote);
+   assert(shellCommand('ping peer.lab').includes('4 received'));
+   assert(shellCommand('ping 10.40.0.9').includes('4 received'));
+   assert(shellCommand('cat /etc/resolv.conf').includes('10.20.0.53'));
+  }
+  go('handover');keys.forEach(k=>go('find-'+k));go('owner-'+(refer?'network':'close'));
+  work.text='Evidence in report <b>do not parse this</b>';go('send');
+  assert(!incident,'Callout '+i+' '+order);assert.equal(review.callout.score,100);
+  assert(review.callout.initial.length);assert.equal(review.callout.referred,refer);assert.equal(review.callout.readings.length,refer?2:3);
+  assert(content.innerHTML.includes('&lt;b&gt;'));assert(!content.innerHTML.includes('<b>do not parse'));
+  attempts++;click('library');
+ }
+ assert.equal(attempts,19);assert.equal(progress.results.length,done);assert.equal(JSON.stringify(cases),original);
+ click('progress');assert(content.innerHTML.includes('Network callouts'));go('past-0');go('retry');assert.equal(work.call.index,12);click('abandon');
+ // Correct first change, premature closure, stale proof, incorrect attribution, then recovery.
+ callout.start(12);click('locate');confirm();go('change-vlan');assert(!work.call.changes.length);assert.equal(currentScore(),100);
+ read('switch');read('addr');read('ping');read('route');read('remote');go('change-vlan');
+ assert.equal(patchLab.port(),16);assert(pingOK());assert(!work.call.latest.ping);
+ go('find-vlan');go('owner-close');work.text='Investigated assigned host via switch and OS';all();go('send');go('send');
+ assert(incident);assert.equal(currentScore(),88);go('change-route');go('owner-close');go('send');
+ assert(incident);assert.equal(currentScore(),88);read('remote');go('send');assert(incident);
+ read('ping');read('name');go('send');assert(incident);assert.equal(currentScore(),76);
+ go('find-gateway');go('send');assert.equal(review.callout.score,76);
+ callout.start(5);click('locate');confirm();read('link');read('switch');read('ping');
+ go('change-cable');go('change-cable');assert.equal(currentScore(),90);assert(!carrier());
+ click('powerToggle');assert(!powerOff);click('choose:dispatch');assert(!repaired);assert.equal(currentScore(),75);
+ go('owner-platform');go('find-switchDown');work.text='Port disabled by policy, peer unreachable';go('send');
+ assert(incident);assert.equal(currentScore(),65);go('owner-network');go('send');
+ assert.equal(review.callout.score,65);assert(review.callout.referred);
+ callout.start(7);click('locate');click('hall');go('read-link');assert(!evidence.size);click('locate');
+ go('change-cable');assert.equal(currentScore(),95);click('confirm:asset');click('confirm:window');go('change-cable');
+ assert.equal(currentScore(),85);click('abandon');assert(!work&&!incident);
+ console.log('PASS 13 network callouts, 19 clean paths, repair order, layered readings, CLI, scope, stale proof, escalation, scoring, review and retry');
 }
 `,ctx);
