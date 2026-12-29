@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.6 · 2U server workshop</title>
+<title>Hardware Labs 8.6.1 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -218,7 +218,7 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.6</small></div>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.6.1</small></div>
   <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button><button id="rackNav" data-action="rack" aria-pressed="false"><svg><use href="#i-views"/></svg>Rack</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
@@ -2260,7 +2260,7 @@ function readout(key){
  case 'post':return powerOff?'Standby • last test stored':k==='bios'?'STOP   image check':k==='cpuBoot'?'STOP   CPU 2 init':k==='boot'?'PASS   No boot target':capacity()<512?'WARN   memory inventory':'PASS   boot completed';
  case 'link':return net+'\nSpeed   '+(carrier()?'10 Gb/s':'—')+'   CRC errors 0';
  case 'addr':return nicPresent()?net+'\ninet '+ip+'/'+mask+'   brd '+(k==='mask'?'10.20.0.15':ip.slice(0,-2)+'255')+'\nAssigned 10.20.0.14/24':net;
- case 'arp':return !nicPresent()?'No data interface': '10.20.0.15 '+(pingOK()?'dev eno1 lladdr 02:00:00:20:00:15 REACHABLE':k==='address'||k==='mask'?'no neighbour entry':'dev eno1 INCOMPLETE');
+ case 'arp':return arpTable();
  case 'switch':if(!where())return patchLab.switchReading();return 'S1/'+(where()&&incident.kind==='vlan'&&repaired?16:18)+'   access VLAN '+(k==='vlan'?30:20)+'   '+(k==='switchDown'?'policy disabled':carrier()?'up':'no carrier')+'\nPeer S1/12   VLAN 20\nApproved spare S1/16   VLAN 20\n'+(k==='cord'?'Lead test • open pair':k==='duplicate'?'IP conflict • 10.20.0.14 seen at two MACs':'Lead test • pass');
  case 'ping':case 'remote':return (key==='ping'?'10.20.0.15':'10.40.0.9')+'   4 sent   '+(pingOK()&&!(key==='remote'&&k==='gateway')?'4 received • 0% loss':'0 received • 100% loss');
  case 'route':return !nicPresent()?'No data interface routes':(k==='gateway'?'':'default via '+ip.slice(0,-2)+'1 dev eno1\n')+ip.slice(0,-2)+'0/'+mask+' dev eno1 scope link';
@@ -2273,9 +2273,30 @@ function readout(key){
  }
 }
 let output='',historyText='',currentProbe='log';
+// A small, per-host IPv4 neighbour cache. The exercise starts after local
+// traffic. Local traffic resolves the peer, routed traffic resolves the gateway.
+function arpTable(format='ip neigh'){
+ if(!nicPresent())return 'No data interface';
+ const cache=journal().neighbours, k=fault(), rows=[];
+ if(cache.peer&&k!=='address'&&k!=='mask')
+  rows.push(['10.20.0.15','peer.lab',pingOK()?'02:00:00:20:00:15':'']);
+ if(cache.gateway&&k!=='gateway')
+  rows.push([k==='address'?'10.30.0.1':'10.20.0.1','gateway.lab',pingOK()?'02:00:00:20:00:01':'']);
+ if(!rows.length)return 'No neighbour entries on eno1';
+ const numeric=format.includes('n')&&format.startsWith('arp');
+ const bsd=/^arp -[an]*a/.test(format);
+ const output=rows.map(([ip,name,mac])=>{
+  if(format.startsWith('ip '))return ip+' dev eno1 '+(mac?'lladdr '+mac+' REACHABLE':'INCOMPLETE');
+  const named=!numeric&&mac&&k!=='resolver';
+  if(bsd)return (named?name:'?')+' ('+ip+') at '+(mac?mac+' [ether]':'<incomplete>')+' on eno1';
+  return (named?name:ip).padEnd(13)+(mac?'ether  '+mac+'  C':'       <incomplete>        ')+'  eno1';
+ });
+ if(!bsd&&format.startsWith('arp'))output.unshift('Address      HWtype HWaddress          Flags Iface');
+ return output.join('\n');
+}
 const records=new Map();
 function journal(){
- const fresh=()=>({boot:1,events:[],samples:[],cmds:[],screen:'',serial:0});
+ const fresh=()=>({boot:1,neighbours:{peer:true,gateway:false},events:[],samples:[],cmds:[],screen:'',serial:0});
  if(where())return work.journal??=fresh();
  if(!records.has(active))records.set(active,fresh());
  return records.get(active);
@@ -2303,7 +2324,7 @@ function bootTrace(){
 }
 function logTransition(text,start=false){
  const j=journal();
- if(start)j.boot++;
+ if(start){j.boot++;j.neighbours={peer:false,gateway:false}}
  output='';
  if(where())work.proof='';
  j.events.unshift('B'+j.boot+'  '+text+' • '+hostStatus());
@@ -2313,13 +2334,17 @@ function eventLog(){
  const j=journal();
  return [where()?'Opening alert • '+incident.alarm:'',...j.events,where()&&repaired?'Disposition • '+actionsList[incident.due]:''].filter(Boolean).join('\n')||'No recent alerts';
 }
-function sample(key,os=false){
+function sample(key,os=false,format){
  if(!Object.hasOwn(probes,key))return 'Unknown check.';
  if(key!=='switch'&&!bmcOnline())return 'No standby power. Restore power to use diagnostics.';
  if((os||linuxOnly.includes(key))&&!booted())return 'Linux unavailable. Check management and POST.';
  if(powerOff&&!['log','power','firm','post','switch'].includes(key))return 'Standby. Start the server for live measurements.';
- let value=readout(key);
  const j=journal();
+ if(nicPresent()){
+  if(key==='ping')j.neighbours.peer=true;
+  if(key==='remote'&&!failed('gateway'))j.neighbours.gateway=true;
+ }
+ const value=key==='arp'?arpTable(format):readout(key);
  const row={key,value,seq:++j.serial,boot:j.boot,source:os?'CLI':key==='switch'?'Switch':linuxOnly.includes(key)?'OS':'BMC'};
  j.samples.unshift(row);j.samples.length=Math.min(j.samples.length,48);
  if(where()){
@@ -2348,7 +2373,8 @@ const commandGroups=[
  ['Host and boot',{'hostname':'host','lscpu':'cpu','dmesg':'kernel','journalctl -k -b':'kernel','systemctl status worker':'process','journalctl -u worker':'workerLog'}],
  ['Load and storage',{'top':'usage','free -h':'free','df -h':'space','lsblk':'volumes','findmnt /data0':'mount0','ps aux':'usage'}],
  ['Hardware',{'sensors':'thermal','lspci':'pci','ipmitool sensor':'thermal','ipmitool sel list':'log','ipmitool dcmi power reading':'power','dmidecode -t memory':'memory'}],
- ['Network',{'ip addr':'addr','ip a':'addr','ip link':'link','ip neigh':'arp','ip route':'route','ping 10.20.0.15':'ping','ping 10.40.0.9':'remote','getent hosts peer.lab':'name','ethtool eno1':'link'}]
+ ['Network',{'ip addr':'addr','ip a':'addr','ip link':'link','ip route':'route','ping 10.20.0.15':'ping','ping 10.40.0.9':'remote','getent hosts peer.lab':'name','ethtool eno1':'link'}],
+ ['ARP and neighbours',{'arp':'arp','arp -a':'arp','arp -n':'arp','arp -an':'arp','ip neigh':'arp','ip neigh show':'arp','ip neigh flush dev eno1':'flushNeighbours'}]
 ];
 const commandMap=Object.assign({},...commandGroups.map(g=>g[1]));
 let recall=0,draft='';
@@ -2356,7 +2382,10 @@ function shellCommand(raw){
  const j=journal(),typed=raw.trim().replace(/\s+/g,' ').slice(0,120);
  if(!typed)return;
  recall=0;draft='';
- const cmd=typed.replace(/^ping -c 4 /,'ping ').replace(/^systemctl status worker\.service$/,'systemctl status worker');
+ const cmd=typed.replace(/^arp (?:-na|-a -n|-n -a)$/,'arp -an')
+  .replace(/^ip (?:n|neigh|neighbour|neighbor)(?: (?:show|list))?(?: dev eno1)?$/,s=>s==='ip neigh'?'ip neigh':'ip neigh show')
+  .replace(/^sudo ip neigh flush dev eno1$/,'ip neigh flush dev eno1')
+  .replace(/^ping -c 4 /,'ping ').replace(/^systemctl status worker\.service$/,'systemctl status worker');
  const key=Object.hasOwn(commandMap,cmd)?commandMap[cmd]:null;
  j.cmds.push(typed);if(j.cmds.length>40)j.cmds.shift();
  if(cmd==='clear'){historyText=j.screen='';return}
@@ -2370,7 +2399,14 @@ function shellCommand(raw){
  else if(key==='volumes')result='sda    100G   disk\n└─sda2 100G   part   /\n'+Array.from({length:4},(_,i)=>mirrorState(2*i)==='Unavailable'?'':'vd'+i+'   1.7T   disk   '+(failed('mount')&&!i?'':'/data'+i)).filter(Boolean).join('\n');
  else if(key==='mount0')result=failed('mount')||mirrorState(0)==='Unavailable'?'No mount at /data0':'/data0   /dev/vd0';
  else if(key==='workerLog')result='Boot '+j.boot+' • '+sample('process',true);
- else result=sample(key,true);
+ else if(key==='flushNeighbours'){
+  if(!nicPresent())result='No data interface';
+  else{
+   j.neighbours={peer:false,gateway:false};
+   result='Cleared simulated entries on eno1. Ping a destination to learn its next hop.';
+  }
+ }
+ else result=sample(key,true,cmd);
  historyText=j.screen=('$ '+typed+'   [boot '+j.boot+']\n'+result+'\n\n'+j.screen).slice(0,6400);
  return result;
 }
@@ -2393,8 +2429,8 @@ function diagnostics(){
  (where()&&work.proof?'<p class="ok">Verification saved · '+probes[incident.post]+'</p>':'');
  if(page==='term'){
   historyText=j.screen;
-  return tabs+info+'<form id="consoleForm"><input id="cmd" aria-label="Simulated Linux command" placeholder="Type help or a command" autocomplete="off" spellcheck="false" maxlength="120"><button class="primary">Run</button></form><pre class="console" aria-live="polite">'+safe(j.screen||'Use ↑ and ↓ to recall commands.\nResults are abbreviated. Nothing runs on your PC.')+'</pre>'+
-  (level==='Learn'&&booted()?'<p class="small">Try df -h for space, lsblk for disks and free -h for RAM. Compare a reading before and after a change in History.</p>':'')+
+  return tabs+info+'<form id="consoleForm"><input id="cmd" autocapitalize="off" autocorrect="off" aria-label="Simulated Linux command" placeholder="Type help or a command" autocomplete="off" spellcheck="false" maxlength="120"><button class="primary">Run</button></form><pre class="console" aria-live="polite">'+safe(j.screen||'Use ↑ and ↓ to recall commands.\nResults are abbreviated. Nothing runs on your PC.')+'</pre>'+
+  (level==='Learn'&&booted()?'<p class="small">Try arp -a for IP and MAC addresses. Ping 10.40.0.9 and check arp -n again. Look for the local gateway.</p>':'')+
   commandGroups.map(([name,group])=>'<h3>'+name+'</h3>'+Object.keys(group).map(cmd=>button('cmd:'+Object.keys(commandMap).indexOf(cmd),cmd,'','chip')).join('')).join('');
  }
  return tabs+info+'<div class="mini"><b>Management controller</b><span>'+(bmcOnline()?'Available':'Offline')+'</span></div>'+
@@ -3987,7 +4023,7 @@ function panel(top){
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.6','Controls & display',
+    showPanel('Hardware Labs   /   8.6.1','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
