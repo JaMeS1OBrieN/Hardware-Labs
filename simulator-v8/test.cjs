@@ -15,12 +15,14 @@ class El{
   emit(k,event={}){for(const f of this.events[k]||[])f(event)}
   setAttribute(k,v){this[k]=v}
   setPointerCapture(){}
+  prepend(){}
+  querySelectorAll(){return []}
   querySelector(){return this.badge??=new El('badge')}
   getBoundingClientRect(){return this.id==='joystick'?{width:100,height:100,left:10,top:570}:{left:0,top:56,width:this.clientWidth,height:this.clientHeight}}
 }
 const el=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],new El(m[1])]));
 const doc=new El('document'),win=new El('window');doc.getElementById=k=>{if(k==='reportText'||k==='cmd')return null;assert(el[k],k);return el[k]};
-doc.createElement=k=>new El(k);let frames=0;
+doc.body=new El('body');doc.createElement=k=>new El(k);let frames=0;
 let rackFrame;
 win.cancelAnimationFrame=()=>{rackFrame=null};
 const ctx=vm.createContext({renderRackFrame:()=>{const f=rackFrame;rackFrame=null;if(f)f()},winKey:code=>win.emit('keydown',{code}),localStorage:{getItem:()=>null,setItem:(key,v)=>JSON.parse(v)},document:doc,window:win,innerWidth:390,innerHeight:844,navigator:{maxTouchPoints:5},console,assert,matchMedia:q=>({matches:q.includes('coarse')}),requestAnimationFrame:f=>{if(f.name!=="tick"){rackFrame=f;return 1}},setTimeout:noop,clearTimeout:noop,stubEngine:(cam,state)=>{
@@ -41,6 +43,40 @@ const event=(x,y,n=1)=>({pointerId:n,clientX:x,clientY:y,pointerType:'touch',but
 const fire=(k,...args)=>canvas.emit('pointer'+k,event(...args));
 const tap=(x,y)=>{fire('down',x,y);fire('up',x,y)};
 const click=(s)=>document.emit('click',{target:{closest:()=>({dataset:{action:s}})}});
+assert.equal(scene,'hall');step();assert.equal(rackFaces.length,1600);
+{
+ const initial=active,open=()=>$('logicalView').emit('click'),back=()=>$('physicalView').emit('click');
+ const choose=node=>$('netCanvas').emit('click',{target:{closest:()=>({dataset:{node}})}});
+ const measure=()=>$('netProbe').emit('click');
+ open();assert.equal(scene,'server');assert.equal(active,initial);
+ assert(!$('logicalMap').hidden);assert.equal($('logicalView')['aria-pressed'],'true');
+ assert($('netPath').textContent.includes(initial));assert($('netPath').textContent.includes('A07 → S1/18'));
+ choose('peer');assert.equal(journal().serial,0,'opening topology must not record evidence');
+ measure();assert.match($('netRead').textContent,/4 received/);assert.equal(journal().samples[0].key,'ping');
+ back();assert.equal(scene,'hall');assert($('logicalMap').hidden);
+ click('rack');click('rackDo:unplug');open();assert.match($('netPath').textContent,/Loose lead/);
+ assert.equal($('netCarrier').textContent,'Link down');measure();assert.match($('netRead').textContent,/100% loss/);
+ back();assert(patchLab.visible());click('rackDo:at-s16');click('rackDo:plug');open();
+ assert($('netPath').textContent.includes('S1/16'));measure();assert.match($('netRead').textContent,/4 received/);
+ back();click('rackDo:free');click('rack');click('hall');
+ console.log('PASS logical network, hall and rack round trips, shared patch state and check history');
+}
+// Test the sightline for every unit from each service aisle.
+for(const face of rackFaces){
+ const [x,y,z]=face.p, side=Math.sign(x), rear=Math.abs(x)>1.8;
+ const eye=[rear?3*side:0,y,z];
+ assert.equal(shiftHit(camera(eye,face.p,1,70),0,0,rackFaces,false),face.id);
+}
+assert.equal(new Set(rackFaces.map(f=>f.id)).size,800);
+console.log('PASS all 800 servers from the cold and hot aisles');
+click('finder');assert.equal(page,'finder');assert.match(content.innerHTML,/visit:B20/);
+click('visit:B20');step();assert.equal(aisleIndex(),19);assert.equal(yaw,Math.PI/2);
+assert.match(pickHere(195,417),/^B20/);
+aimAtServer(pickHere(195,417));
+assert.equal($('faceOutline').points.split(' ').length,4);
+assert(!/NaN|Infinity/.test($('faceOutline').points));
+click('reset');step();assert.equal(aisleIndex(),0);click('server');
+console.log('PASS hall entry, map navigation, rack picking and return to server');
 assert(touchDevice);assert.equal(quality,'eco');step(50);assert.equal(cover,1);assert.equal(entry,1);
 assert.equal(Object.keys(parts).length,57);assert.deepEqual(Object.keys(parts).filter(k=>!catalog[k]),[]);
 assert(groupNames.length<=128);assert(ty+trow<=atlas.height);assert(hardware.length>15000);
@@ -193,6 +229,34 @@ click("hall");rail={id:"B03 / U19–20",t:.91};step();const moving=getScene("hig
 canvas.clientWidth=1280;canvas.clientHeight=740;
 click('reset');step(50);
 const origin=active;
+{
+ // The pull preview must never mutate inventory. Only release beyond the
+ // detent should reach the same service command used by the inspector.
+ const tool=$('pullTool');
+ const stroke=(distance,cancel=false)=>{
+   const a=parseFloat($('pullArrow').style.transform.slice(7));
+   const p=event(200+distance*Math.cos(a),200+distance*Math.sin(a));
+   tool.emit('pointerdown',event(200,200));tool.emit('pointermove',p);step();
+   assert(!removed.size);tool.emit(cancel?'pointercancel':'pointerup',p);step(26);
+ };
+ for(const id of ['drive0','psu0','ram3','fan1']){
+   const psu=id.startsWith('psu'),ram=id.startsWith('ram'),fan=id.startsWith('fan');
+   click('select:'+id);step();assert(tool.hidden);assert.equal(!$('plugTool').hidden,psu);
+   if(ram||fan){click('powerToggle');click('feeds')}
+   if(ram){click('latch:0');step(18);assert(tool.hidden);click('latch:1')}
+   else click(psu?'lead':'handle');
+   step(18);assert(!tool.hidden,id);assert(tool['aria-label'].includes(byName(id)));
+   stroke(-100);stroke(8);stroke(110,true);assert(!removed.size);
+   stroke(110);assert(removed.has(id));assert(tool.hidden);assert($('plugTool').hidden);
+   if(ram)click('align:1');else if(!psu)click(fan?'orient:rear':'orient:rails');
+   click('reseat');step(28);assert(!removed.size);assert(tool.hidden);
+   if(ram){click('latch:0');click('latch:1');click('checkSeat')}
+   else click(psu?'lead':'handle');
+   step(20);if(ram||fan){click('feeds');click('powerToggle')}
+   assert(!powerOff&&!lead&&!grip&&!clipBlock());
+ }
+ console.log('PASS projected lead and extraction controls, direction, cancellation and safe return for four part types');
+}
 for(let id of handleIds){
  const fan=id.startsWith('fan'),i=handleIds.indexOf(id),j=4*(handleStart+i);
  const rig=hardware.filter(o=>o.g===handleStart+i);

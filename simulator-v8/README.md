@@ -1,10 +1,20 @@
-# Hardware Labs 8.11
+# Hardware Labs 8.12
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
 ## Start
 
 Download **index.html** from this folder, then open the downloaded file in a desktop browser with WebGL 2 and hardware acceleration. No package installation, web server, account or network is required. The HTML contains its own JavaScript, styling and models.
+
+## Explore the hall and the network
+
+1. **Physical** opens in the cold aisle between rows A and B. Use WASD or the touch joystick to walk and drag to turn. Hover over a server to see its rack and unit range. Select it to open the chassis.
+2. **Hall map** shows your position and direction. Choose any of the 40 racks to face it directly. The amber mark identifies the rack for an open ticket. Moving to a rack leaves the active server unchanged until you choose a unit. **Server** opens the active unit directly.
+3. Choose **Logical** for the active server’s network. Follow its adapter through patch panel A07 and switch S1. Select the local peer, DNS server or remote host to highlight a path. Run a check to record its result in **Checks → History**. A highlighted path shows the intended route. Use the reading to establish reachability.
+4. Select the switch and choose **Locate in rack** to inspect the physical port. In free practice, unplug the switch end and return to **Logical**. Check the carrier and ping the peer again. Reconnect the lead and compare readings. **Physical** returns to the view you came from.
+5. Under **Server**, open **Parts** and select a drive, fan, power supply or memory module. Once the service controls allow removal, pull the arrow in its indicated direction and release at the prompt. A short drag cancels the extraction. The inspector buttons remain available. On a power supply, the plug control operates the individual lead.
+
+To start a beginner exercise, choose **Server → Start here** or open **Learn**. Open the sliders at the top right for graphics settings and the embedded classic lessons.
 
 ## Guided repair · Restore missing memory
 
@@ -138,7 +148,7 @@ This practice model uses abbreviated cables, automatic rail stops and a simulate
 
 ## Rack practice
 
-Choose **Rack** in the top navigation. From the hall this opens the last server you inspected. Hover to preview a route or select a socket or cable to pin it. The numbered controls provide a second way to pick a switch port. Each exercise represents a separate training bay associated with one server. Only the amber A07 lead is editable. Other routes provide context. The panel is passive. The link readout refers to the Ethernet path through it.
+Choose **Rack** in the tool strip. From the hall this opens the last server you inspected. Hover to preview a route or select a socket or cable to pin it. The numbered controls provide a second way to pick a switch port. Each exercise represents a separate training bay associated with one server. Only the amber A07 lead is editable. Other routes provide context. The panel is passive. The link readout refers to the Ethernet path through it.
 
 - Try **Isolate** and **X-ray** (X) together. The dashed run shows how the server connects to the back of panel A07. Click a route endpoint, then **Focus**. Drag to orbit, scroll or pinch to zoom, and drag while zoomed to pan. **Fit** restores the view. Esc returns to the server.
 - **VLAN fault** puts S1/18 in VLAN 30. Select **Ping peer**. The cable has carrier, yet the peer in VLAN 20 is unreachable. Choose **Unplug switch end**, select 16, connect A07, and ping again. An alternative VLAN 20 port can restore reachability but does not satisfy this exercise's approved destination.
@@ -204,6 +214,8 @@ In Linux enter `help`, use the arrow keys to recall commands, or choose a quick 
 Airflow, power, boot, data, heat, storage and network paths illustrate concepts. They are not CFD, circuit or packet simulations. Sensor colours use example readings. Small soldered devices are representative examples. The lid is a cutaway for study. Safety preparation, authorisation, cable handling and service motions are simplified. Follow your site's authorised procedure and the exact equipment manual when working on actual systems.
 
 ## Tests
+
+The workspace checks cover rack navigation, shared link state across both views, recording readings only after a check, and interrupted and completed pulls on the server model.
 
 The network callout tests exercise all 13 variants across 19 clean completion paths, plus unsupported changes, stale checks, repeat deductions, referral ownership, saved reviews and retries. The original tickets also check that the debrief retains the required observations and identifies unresolved escalations.
 
