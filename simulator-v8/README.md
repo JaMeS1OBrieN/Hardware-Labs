@@ -1,4 +1,4 @@
-# Hardware Labs 8.6.1
+# Hardware Labs 8.7
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
@@ -6,13 +6,46 @@ Explore a 3D server and investigate hardware and network incidents in a fictiona
 
 Download **index.html** from this folder, then open the downloaded file in a desktop browser with WebGL 2 and hardware acceleration. No package installation, web server, account or network is required. The HTML contains its own JavaScript, styling and models.
 
+## Your first lab
+
+Choose **Start here** on the server view. A fan, a memory module and a drive are your first three targets. Drag the server to rotate it. Select a part directly, use the matching choice in the panel, or choose **Show me on the model** and select the marker. A wrong choice tells you what you found and lets you retry.
+
+**Learn → Choose a beginner lab** lets you start anywhere. Each step asks for one decision. A hint or a mistake puts the topic back into the recall queue. Try **a fresh question** after finishing a lab. The question changes the situation, so you have to use the idea again.
+
+| Lab | What to notice | Try it independently |
+| --- | --- | --- |
+| Find your way around | Temporary working memory and saved data behave differently after power loss. | Find a different fan, memory stick and drive. |
+| Lose one power feed | One supply has to carry the whole load when the other fails. | In the Power experiment, try 980 W and drop one feed. |
+| Protect the last copy | An installed blank drive still needs a complete copy. | In RAID 1, compare a second failure at 50% and 100%. |
+| Investigate overheating | Compare inlet temperature, nearby equipment, fan speed and the two processors. | In Cooling, compare a stalled fan with poor cooler contact. |
+| Read an ARP table | A local peer and a routed destination use different local lookups. | Open Checks → Linux and repeat the ARP exercise below. |
+| Fix a missing connection | Physical link can be up while two ports belong to different VLANs. | Open Rack → VLAN fault, move the amber cable and retest. |
+
+The network labs accept typed commands and offer examples. Use **Follow the ARP request** or **Follow the packet** to inspect the path one hop at a time. The final ping leaves the command to you unless you ask for a hint.
+
+The six beginner labs have 23 steps and six follow-up questions. Guided examples use separate readings. Switching to Rack or Checks returns to your own practice state. **Refocus** resets the camera and **Explore** exits the lesson. Saved steps resume where browser storage is available. If you move or rename the HTML file, your browser may give it a different storage area.
+
+## Your first fault ticket
+
+After the guided network repair, choose **Try a network ticket**. In Learn mode you can also open a case directly under **Tickets**.
+
+1. Open the assigned server. Match its rack and unit with the ticket.
+2. Run the suggested check. Read the result and explain to yourself what it rules out before running the next one.
+3. Confirm the work authorisation and any required static controls. Use the evidence to decide whether to repair, monitor or escalate. Open **Explain the evidence and suggested action** if you need help.
+4. Recheck the outcome with a fresh measurement. Select the finding that supports your decision.
+5. Write a handover covering the symptom, what you found, what you did and the result. For example, “The peer stopped replying after a move. The access VLANs differed. Moved the lead to the approved spare. Four replies received on retest.”
+
+The guided prompts cover all 50 tickets in Learn mode. Practice and Assessment leave the choice of checks to you.
+
+## Explore further
+
 1. Choose **Learn** and try the memory lesson. Select a coloured technical term to see its definition. **Trace path** steps through an illustrated sequence on the model.
 2. Open **Checks → Thermal view** to see temperatures and fan speeds. Open **Linux** and enter `help`. The console recognises a limited command set and uses simulated readings. The output is abbreviated.
 3. Choose **Tickets → Learn → Cooling** and start a case. Open the assigned server. Read current measurements and history in **Checks**. Return to **Tickets** to match the asset and confirm authorisation and ESD controls.
 4. Use **Parts** for service or **Other actions & escalation** for software, facilities and network decisions. For internal work the exercise requires shutdown and feed isolation through **Power**. Reassemble and restore power after service. For a failed mirror member, complete both simulated copy stages in **RAID pairs**.
 5. Repeat a relevant measurement after the change. Choose the supporting finding, write a handover and review the result. For a handover to another team, document the remaining condition.
 
-## ARP practice in V8.6.1
+## ARP practice
 
 Open **Checks → Linux**. In the simulated terminal, run `arp -a` or `arp -n` to see the local peer. Try `ip neigh show` for the neighbour state. The cache starts with a local lookup. Each server and ticket has its own cache.
 
@@ -23,7 +56,7 @@ Open **Checks → Linux**. In the simulated terminal, run `arp -a` or `arp -n` t
 
 This simplified IPv4 model tracks lookups for the peer and gateway and updates their resolution status from lab conditions. It omits cache ageing and retry timers. Cache commands affect only the simulator.
 
-## Rack practice in V8.6
+## Rack practice
 
 Choose **Rack** in the top navigation. From the hall this opens the last server you inspected. Hover to preview a route or select a socket or cable to pin it. The numbered controls provide a second way to pick a switch port. Each exercise represents a separate training bay associated with one server. Only the amber A07 lead is editable. Other routes provide context. The panel is passive. The link readout refers to the Ethernet path through it.
 
@@ -90,6 +123,8 @@ Airflow, power, boot, data, heat, storage and network paths illustrate concepts.
 
 ## Tests
 
+The beginner suite covers the 23 checkpoints, all six follow-up questions, model picking, resume, wrong answers, isolated terminal readings, network path steps, and the guided evidence sequence for all 50 tickets.
+
 Run `node test.cjs` with Node.js 20 or newer. The dependency-free harness loads the bundled scripts, simulates controls, checks model data and runs each incident in each mode. It uses a synthetic DOM and a stub renderer. It cannot certify browser compatibility or frame rate.
 
 ## Technical reading
@@ -97,3 +132,12 @@ Run `node test.cjs` with Node.js 20 or newer. The dependency-free harness loads 
 - [Linux kernel reliability and ECC reporting](https://docs.kernel.org/next/admin-guide/ras.html)
 - [Cisco inter-VLAN routing](https://www.cisco.com/c/en/us/support/docs/lan-switching/inter-vlan-routing/41260-189.html)
 - [Dell electrical and ESD precautions](https://www.dell.com/support/kbdoc/en-ie/000137973/safety-precautions-when-working-with-electrical-equipment)
+
+
+## Teaching design references
+
+- [Cisco Networking Academy, Packet Tracer basic device configuration](https://www.netacad.com/authoring-resources/courses/ff9e491c-49be-4734-803e-a79e6e83dab1/ee32e637-fab0-598f-8e3c-c7f02376c89b/en-US/assets/12.4.5%20Packet%20Tracer%20-%20Basic%20Device%20Configuration_en-US_289bea1f-bdaa-4e7b-81ab-7d480889413f.pdf) informed the sequence of configuration and verification.
+- [PhET activity design](https://phet.colorado.edu/files/guides/PhetGuideActivityDoc_v8-final_en.pdf) informed the prediction and exploration steps.
+- [Education Endowment Foundation, independent learning](https://educationendowmentfoundation.org.uk/16-19/developing-independent-learners/metacognition-and-self-regulation) informed the progression from worked examples to fewer prompts.
+
+The scenarios, interface and feedback are written for this simulator.
