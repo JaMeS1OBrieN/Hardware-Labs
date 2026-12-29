@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.8 · 2U server workshop</title>
+<title>Hardware Labs 8.9 · 2U server workshop</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -263,7 +263,7 @@ textarea{width:100%;resize:vertical;font-family:var(--font)}
 </defs></svg>
 <div id="app">
 <header>
-  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.8</small></div>
+  <div class="brand"><svg viewBox="0 0 34 36" class="brandmark" aria-hidden="true"><path fill="#66edc6" d="M1 7 8 3v12l8-5v9L8 24v7l-7 4zm18-4 7-3v20l7-4v9l-14 8z"/></svg><strong>Hardware Labs</strong><small>V8.9</small></div>
   <nav aria-label="Workspace"><button id="server" data-action="server"><svg><use href="#i-server"/></svg>Server</button><button id="hall" data-action="hall"><svg><use href="#i-hall"/></svg>Hall</button><button id="rackNav" data-action="rack" aria-pressed="false"><svg><use href="#i-views"/></svg>Rack</button></nav>
   <div class="right"><button data-action="learn" id="learnNav" aria-label="Learning path"><svg><use href="#i-parts"/></svg><span>Learn</span></button><button data-action="diag" id="diagNav" aria-label="Diagnostic checks"><svg><use href="#i-show"/></svg><span>Checks</span></button><button id="job" data-action="tickets" aria-label="Fault tickets"><svg><use href="#i-work"/></svg><span>Tickets</span><i hidden></i></button><button id="gear" data-action="settings" aria-label="Settings and controls"><svg><use href="#i-menu"/></svg></button></div>
 </header>
@@ -1920,7 +1920,7 @@ function makeRenderer(canvas,low=false){
     }
     g.bindVertexArray(null);return ret;
   }
-  const hardwareBatch=batch(pack(hardware));
+  const hardwareBatch=batch(pack(hardware));let bayBatch;
   let ecoBatch=null;
   let hallBatch=null,alertId='',isolatedName='',soloBatch=null;
   function recycle(arr){
@@ -1937,7 +1937,8 @@ function makeRenderer(canvas,low=false){
     const hall=state.hall?1:0;
     let list=hardwareBatch;
     if(!hall&&!state.only&&quality==='eco'&&state.overview){ecoBatch??=batch(pack(hardware,false,null,true));list=ecoBatch}
-    if(hall){
+    if(state.bay){bayBatch??=batch(pack(rackService.objects));list=bayBatch}
+    else if(hall){
       let batchKey=state.alert+'|'+(state.rack||'');if(!hallBatch||batchKey!==alertId){
         recycle(hallBatch);alertId=batchKey;hallBatch=batch(pack(room,true,state.alert,false,state.rack));
       }
@@ -2282,7 +2283,8 @@ const failed=k=>fault()===k;
 function capacity(){return Object.keys(parts).filter(k=>k.startsWith('ram')&&!removed.has(k)&&!matches(k)&&!(failed('mismatch')&&incident.component===k)).length*32}
 function hasAC(i){return !isolated&&lead?.id!=='psu'+i&&!removed.has('psu'+i)&&!(failed('feed')&&incident.component==='psu'+i)}
 function livePSU(i){return hasAC(i)&&!matches('psu'+i)}
-function watts(i){return !livePSU(i)||powerOff?0:livePSU(1-i)?210:420}
+function shareWatts(on,input,other){return !on||!input?0:other?210:420}
+function watts(i){return shareWatts(!powerOff,livePSU(i),livePSU(1-i))}
 function temperatures(){
  const k=fault(),hot=k==='contact'?Number(incident.component.slice(-1)):-1;
  return [k==='room'?35:k==='block'?30:21,...[0,1].map(i=>powerOff?'—':hot===i?94:k==='rotor'?91-3*i:k==='room'?88-i:k==='block'?86+i:k==='busy'?71+i:54+i*2)];
@@ -3709,10 +3711,11 @@ const patchLab=(()=>{
  const port=()=>data().port;
  function vlan(n){
   if(!n)return 0;
+  if(n===18&&data().exercise==='access')return data().access;
   if(n===18&&(data().exercise==='move'||where()&&incident.kind==='vlan'))return 30;
   return n===14||n===21||n===23?30:20;
  }
- const wired=()=>!!port()&&!data().bad;
+ const wired=()=>!!port()&&!data().bad&&data().exercise!=='policy';
  const runs=()=>[...fixedRuns,[7,port(),active+' · eno1','#ffbc51']];
  const runFor=id=>runs().find(r=>id==='p'+r[0]||r[1]&&id==='s'+r[1]||id==='host'&&r[0]===7||id==='peer'&&r[0]===6);
  const info=id=>{
@@ -3725,9 +3728,9 @@ const patchLab=(()=>{
  };
  function switchReading(){
   const d=data(),p=d.port;
-  return (p?'S1/'+p+'   access VLAN '+vlan(p)+'   '+(carrier()?'up':'no carrier'):'A07   switch end disconnected')+
+  return (p?'S1/'+p+'   access VLAN '+vlan(p)+'   '+ (d.exercise==='policy'?'policy disabled':carrier()?'up':'no carrier'):'A07   switch end disconnected')+
    '\nPeer S1/12   VLAN 20\nS1/16   VLAN 20   '+(p===16?'connected':'approved spare')+
-   (d.bad?'\nLead test • open pair':'');
+   (d.bad?'\nLead test • open pair':d.exercise==='policy'?'\nWire map • 1–8 pass. Port disabled by policy.':' ');
  }
  let opened=false,focus='host',msg='',view;
  const visible=()=>opened;
@@ -3757,11 +3760,27 @@ const patchLab=(()=>{
    const res=sample('ping',true);
    if(!where()){
     d.result='Last ping · '+res;
-    d.verified=booted()&&pingOK()&&(d.exercise==='move'?d.port===16:d.exercise==='break'?d.port===18&&!d.bad:true);
+    if(d.exercise!=='policy')d.verified=booted()&&pingOK()&&(d.exercise==='move'?d.port===16:d.exercise==='break'?d.port===18&&!d.bad:true);
    }else msg=res;
    refresh();$('patchPanel').querySelector('.patchResult')?.scrollIntoView?.({block:'nearest'});return;
   }
   if(incident){msg='Patching is locked during tickets. Use the ticket’s authorised actions.';refresh();return}
+  if(['policy','access'].includes(id)){
+   labs.set(active,{...fresh(),exercise:id,access:30,checked:false});focus='s18';
+   return changed('New report. The host cannot reach its local peer.');
+  }
+  if(['policy','access'].includes(d.exercise)&&id!=='free'&&id!=='break'&&id!=='move'){
+   if(id==='inspect'){sample('switch');d.checked=true;msg='Record captured. Compare the peer VLAN and the port state.';refresh();return}
+   if(!d.checked){msg='Read the switch record before deciding.';refresh();return}
+   if(id==='refer'&&d.exercise==='policy'){
+    d.verified=true;msg='✓ Referred to networking. The wire map passed and policy disabled S1/18. Keep the port unchanged.';
+    refresh();return;
+   }
+   if(d.exercise==='access'&&['v20','v30'].includes(id)&&focus==='s18'){
+    d.access=id==='v20'?20:30;return changed('Access VLAN updated. Test the peer again.');
+   }
+   msg='Stop. The work order does not authorise a swap, a port move or changes to other ports.';refresh();return;
+  }
   if(['free','move','break'].includes(id)){
    labs.set(active,{...fresh(),exercise:id,bad:id==='break'});focus='host';
    return changed(id==='free'?'Original wiring restored.':'Practice fault loaded. Test the link and ping the peer.');
@@ -3789,6 +3808,10 @@ const patchLab=(()=>{
   else if(!d.port&&mine)action=b('replace','Replace loose lead','wide');
   else if(!d.port&&!i.r&&focus[0]==='s')action=b('plug','Connect A07 to S1/'+pad(i.p),'primary wide');
   else action='<p class="small">'+(d.port?'Only the amber lead is editable.':'Choose an empty switch port for A07.')+'</p>';
+  const order=!locked&&['policy','access'].includes(d.exercise);
+  if(order)action='<p>'+ (d.exercise==='policy'?'Investigate a loss of carrier. No port changes are authorised.':'Restore the assigned access VLAN on S1/18. No other changes are authorised.')+'</p>'+
+   b('inspect','Read switch record','wide')+(d.checked?'<pre class="console">'+safe(readout('switch'))+'</pre>':'')+
+   (d.exercise==='policy'?b('refer','Refer to networking','wide'):b('at-s18','S1/18')+b('v20','VLAN 20')+b('v30','VLAN 30'))+b('replace','Swap lead')+'<p class="small" role="status">'+safe(msg||d.result)+'</p>';
   const route=i.r?i.path.map((part,k)=>{
    const destination=[mine?'host':i.r[0]===6?'peer':'','p'+i.r[0],i.p?'s'+i.p:''][k];
    return destination?b('at-'+destination,safe(part)):'<span>'+safe(part)+'</span>';
@@ -3799,14 +3822,14 @@ const patchLab=(()=>{
   }).join('');
   const goal=d.exercise==='move'?'The peer is in VLAN 20. Move A07 to the approved spare S1/16 and verify with ping.':d.exercise==='break'?'Check the lead, fit a replacement, reconnect to S1/18 and verify with ping.':'Select a port or cable. Follow the amber path from eno1 through A07 to switch S1.';
   const hint=!booted()?'Return to Server and restore the host before testing.':!nicPresent()?'The network adapter is unavailable.':!d.port?'The switch end is loose. Choose an empty port below Switch S1.':d.bad?'Cable tester · open pair.':vlan(d.port)!==20?'The physical link is up. Different VLANs separate these local peers.':d.exercise!=='free'&&target!==d.port?'This exercise requires S1/'+target+'.':'';
-  $('patchPanel').innerHTML='<div class="patchOver">Port inspector</div><h2>'+safe(i.name)+'</h2><div class="patchMeta">RJ45 · '+i.meta+'</div>'+
+  $('patchPanel').innerHTML=(locked?'':button('bay:open','3D · Power and rails','','wide'))+'<div class="patchOver">Port inspector</div><h2>'+safe(i.name)+'</h2><div class="patchMeta">RJ45 · '+i.meta+'</div>'+
    '<div class="routeBox">'+route+'</div>'+
    action+'<div class="patchHeading"><b>Switch S1</b>'+b('at-host','Find eno1')+'</div><div class="patchGrid">'+grid+'</div>'+
    '<div class="patchLegend">Filled = occupied &nbsp; · &nbsp; Amber = A07</div>'+
    '<div class="patchLine"><b>eno1</b> <span class="'+(carrier()?'ok':'warn')+'">'+(carrier()?'10 Gb/s · link up':'Link down')+'</span><span>Peer · VLAN 20</span></div>'+
    '<div class="patchPair">'+b('test','Ping peer','primary')+button('term','Linux console')+'</div>'+
-   '<div aria-live="polite" class="patchResult">'+safe([msg,d.result,!locked?hint:'',!locked&&d.exercise!=='free'&&d.verified&&booted()&&pingOK()?'✓ Exercise verified':''].filter(Boolean).join('\n'))+'</div>'+
-   (locked?button('tickets','Return to ticket','','wide'):'<div class="patchOver">Practice</div><p>'+goal+'</p><div class="patchPair">'+b('move','VLAN fault',d.exercise==='move'?'on':'')+b('break','Broken lead',d.exercise==='break'?'on':'')+'</div>'+b('free','Restore original wiring','wide'));
+   '<div aria-live="polite" class="patchResult">'+safe([order?'':msg,d.result,!locked&&!order?hint:'',d.exercise==='policy'&&d.verified?'✓ Escalation logged':'',!locked&&d.exercise!=='free'&&d.verified&&booted()&&pingOK()?'✓ Exercise verified':''].filter(Boolean).join('\n'))+'</div>'+
+   (locked?button('tickets','Return to ticket','','wide'):'<div class="patchOver">Practice</div><p>'+(order?'Check S1/18 against peer S1/12.':goal)+'</p><div class="patchPair">'+b('move','VLAN fault',d.exercise==='move'?'on':'')+b('break','Broken lead',d.exercise==='break'?'on':'')+'</div>'+'<div class="patchPair">'+b('access','Access VLAN')+b('policy','Port policy')+'</div>'+b('free','Restore original wiring','wide'));
   if(top)$('patchPanel').scrollTop=0;
   view.draw(focus);
  }
@@ -4636,11 +4659,169 @@ const opsLab=(()=>{
  }
  function draw(top){
   const title={home:'Operations lab',services:'Service path',network:'Packet journey',cable:'Copper bench',quiz:'Network checks',job:'Field order'}[view];
-  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.8',title,
+  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.9',title,
    (view==='home'?button('learn','← Learning path'):b('home','← Operations lab'))+
    (view==='home'?home():view==='services'?services():view==='network'?network():view==='cable'?cable():exercise()),top);
  }
  return {act,draw,glossary};
+})();
+
+</script>
+<script>
+'use strict';
+// Dedicated, closed training chassis. Its local transforms never move a ticket asset.
+const rackService=(()=>{
+ const start=hardware.length;
+ // rearModule mirrors the jack locations across X in detail.js.
+ for(const [id,x,y,z,c] of [['fan0',133,34,-353,'#f1ae3b'],['fan1',-19,32,-351,'#568bec']]){
+  block(id,[x,y,z-8],[13,9,16],'bright',.7);
+  block(id,[x,y,z-16],[14,11,15],c,1);
+  block(id,[x,y-6,z-10],[5,1.3,17],'nylon',.45);
+  seq(5,i=>stem(id,[x,y,z-24-i*2],10-i*.65,1.5,c,Z));
+  hose(id,[[x,y,z-29],[x,y,-406],[x-12,y,-425],[x-52,y-8,-451]],5.8,c,6);
+ }
+ // Outer rail, captive carriage and punched rack uprights. A separate lift
+ // slides into position before the chassis is released.
+ both(s=>{
+  block('board',[s*234,40,0],[12,51,701],'titanium',1);
+  for(const h of [15,65])block('board',[s*229,h,0],[14,4,698],'bright',.7);
+  block('battery',[s*225,40,0],[4,33,685],'zinc',.8);
+  seq(12,j=>block('battery',[s*227.1,40,300-55*j],[.6,8,24],'nylon',.28));
+  for(const z of [-340,340]){
+   block('board',[s*248,35,z],[22,330,32],'carbon',1);
+   seq(20,j=>block('board',[s*248,-116+15*j,z+Math.sign(z)*16.2],[9,9,1],'void'));
+   for(const h of [18,62])screw('board',[s*248,h,z+Math.sign(z)*17],8,mul(Z,Math.sign(z)));
+  }
+  block('drive0',[s*192,-96,0],[37,152,76],'steelblue',3);
+  block('drive0',[s*192,-128,0],[43,70,82],'#176584',2);
+  block('drive0',[s*192,-166,0],[65,20,660],'carbon',3);
+  for(const z of [-274,274])stem('drive0',[s*192,-190,z],56,33,'rubber',X);
+ });
+ block('drive0',[0,-12,0],[448,19,714],'#226784',3);
+ for(let x of [-170,0,170])block('drive0',[x,-1.25,0],[52,2.4,686],'rubber',1);
+ seq(14,k=>block('drive0',[-204+k*31,-12,357.2],[16,12,1],'#ffbb48'));
+ block('mat',[0,-222,0],[8000,7,8000],'floor');
+ const rig=hardware.splice(start);
+ // Retain original mesh precision for the server. In this batch only, groups
+ // represent rigid assemblies rather than individual repair targets.
+ const objects=hardware.filter(o=>o.id!=='mat').map(o=>({...o,g:groupOf[['cord0','cord1','psu0','psu1','mgmt','nic'].includes(o.id)?o.id:'chassis']})).concat(rig);
+ const fresh=()=>({task:'move',on:true,source:[0,1],pdu:[true,true],connected:[true,true,true,true],
+   permit:false,tag:false,lift:false,out:false,returned:false,measured:false,done:false,predicted:false});
+ let s=fresh(),msg='',wide=false,asset='';
+ const pose=[0,0,0,0,0,0];
+ const live=i=>s.connected[i]&&s.pdu[s.source[i]];
+ const load=i=>shareWatts(s.on,live(i),live(1-i));
+ const independent=()=>live(0)&&live(1)&&s.source[0]!==s.source[1];
+ function reset(task){
+  s=fresh();s.task=task;pose.fill(0);wide=false;msg='';
+  if(task==='common')s.source[1]=0;
+  if(task==='loss')s.pdu[0]=false;
+ }
+ function animateBay(dt,instant=false){
+  const targets=[...s.connected.map(v=>Number(!v)),+s.lift,+s.out];
+  let changed=false;
+  targets.forEach((v,i)=>{
+   if(v===pose[i])return;
+   const step=dt*(i<4?3:1.15);
+   pose[i]=instant||Math.abs(v-pose[i])<=step?v:pose[i]+Math.sign(v-pose[i])*step;
+   changed=true;
+  });
+  return changed;
+ }
+ function sceneData(q){
+  const shift=new Float32Array(shiftCount*4);
+  const move=(id,z,status=0,x=0)=>shift.set([x,0,z,status],4*groupOf[id]);
+  const travel=724*pose[5];
+  move('board',-travel);move('battery',-travel*.5);
+  move('drive0',724-travel,pose[4]===0?-1:0,800*(1-pose[4]));
+  for(const [i,id] of ['cord0','cord1','fan0','fan1'].entries()){
+   const t=pose[i];move(id,-60*t,t===1?-1:0);
+  }
+  for(const i of [0,1])move('psu'+i,0,live(i)?0:2);
+  move('chassis',0,s.on?0:2);
+  move('nic',0,s.on&&s.connected[2]?0:2);
+  move('mgmt',0,(live(0)||live(1))&&s.connected[3]?0:2);
+  return {bay:true,quality:q,shift,chosen:-1,span:1200,centre:[0,0,0],shadowKey:'bay/'+pose.join('/')};
+ }
+ const cameraPose=()=>wide?{p:[0,0,362-724*pose[5]],s:[560,450,1500],a:[1.03,.49]}:{p:[0,32,-362],s:[531,146,194],a:[3.02,.18]};
+ const names=['PSU A','PSU B','NET 1','BMC'];
+ const b=(id,label,style='')=>button('bay:'+id,label,'',style);
+ function act(k){
+  if(incident)return toast('Finish the ticket before opening the separate service bay.');
+  if(k==='open'){
+   if(scene==='hall')enter(active);
+   if(asset!==active){asset=active;reset('move')}
+   setView('all');page='bay';syncUI();return;
+  }
+  if(page!=='bay')return;
+  const say=t=>{msg=t;syncUI(false)};
+  if(['move','loss','common'].includes(k)){reset(k);fit();return syncUI()}
+  if(k==='view'){wide=!wide;fit();return syncUI()}
+  if(s.done)return say('Exercise complete. Choose another work order.');
+  if(s.task!=='move'){
+   if(k==='trace'){s.measured=true;return say('Trace recorded. Compare both upstream sources with the supply outputs.')}
+   if(!s.measured)return say('Trace the two power paths before making a decision.');
+   if(k==='swap')return say('Stop. Neither internal output test has failed. Check the upstream paths.');
+   if(k==='escalate'&&s.task==='loss'){s.done=true;return say('Correct. Refer PDU A to facilities. B carries 420 W. Leave the working path connected.')}
+   if(k==='predict'&&s.task==='common'){s.predicted=true;return say('Correct. Losing A would remove both inputs. The lab has drained the host and authorised a cold reroute.')}
+   if(k==='survives')return say('Follow each cord to its source. Both supplies depend on A.');
+   if(!s.predicted)return say('Predict what happens if distribution unit A fails.');
+   if(k==='stop'&&s.on){s.on=false;return say('Host off. Move the B cord to the independent B outlet.')}
+   if(k==='route'&&!s.on){s.source[1]=1;return say('Separate paths restored. Start the server and verify both outputs.')}
+   if(k==='start'&&independent()){s.on=true;return say('Check each input and the load sharing.')}
+   if(k==='verify'&&s.on&&independent()){s.done=true;return say('Verified. A and B now carry 210 W each on separate upstream paths.')}
+   return say('Shut down, route B separately, then start and verify.');
+  }
+  if(k==='permit'){s.permit=true;return say('Work order matched. Workload drained and change window approved.')}
+  if(!s.permit)return say('Confirm the asset and work window before making a change.');
+  if(k==='tag'){s.tag=true;return say('Recorded NET 1 → A07, BMC → management, PSU A → A and PSU B → B.')}
+  if(k==='stop'){s.on=false;return say('Linux stopped. The BMC still has standby power while an input remains.')}
+  if(/^lead[0-3]$/.test(k)){
+   const i=+k.slice(-1);
+   if(s.on||!s.tag)return say('Label all four leads and shut down before unplugging this chassis.');
+   if(s.out||pose[5]>0)return say('Return the chassis fully to its rails before reconnecting.');
+   s.connected[i]=!s.connected[i];
+   if(wide&&s.returned){wide=false;fit()}
+   return say(names[i]+(s.connected[i]?' reconnected.':' disconnected.'));
+  }
+  if(k==='lift'){
+   if(s.out)return say('Return the chassis to the rack before moving the lift.');
+   if(s.on||s.connected.some(Boolean))return say('Disconnect both power cords, data and management first.');
+   s.lift=wide=true;fit();return say('Simulated lift aligned and secured. Wait for the platform to settle.');
+  }
+  if(k==='out'){
+   if(s.out)return say('Already extended. Reseat the chassis.');
+   if(s.on||s.connected.some(Boolean)||!s.lift||pose[4]<1||pose.slice(0,4).some(v=>v<1))return say('Stop. Clear every lead and secure the lift before releasing the rails.');
+   wide=s.out=true;s.returned=false;fit();return say('Chassis supported. Inspect the extended position, then guide it back.');
+  }
+  if(k==='in'&&s.out&&pose[5]===1){s.out=false;s.returned=true;return say('Wait for the rails to seat before restoring the labelled connections.')}
+  if(k==='start'&&s.returned&&!s.out&&!pose[5]&&s.connected.every(Boolean)&&pose.slice(0,4).every(v=>v===0)){
+   s.on=true;wide=false;fit();return say('Host restarted. Verify the data link, management and power paths.');
+  }
+  if(k==='verify'&&s.returned&&s.on&&s.connected.every(Boolean)&&independent()){
+   s.done=true;return say('Verified. POST passed, peer replied, management is reachable and both inputs share the load.');
+  }
+  say('Check the rail position, all four plugs and the startup sequence.');
+ }
+ function panel(){
+  const move=s.task==='move',loss=s.task==='loss';
+  const actionsForTask=move?
+   actions(b('permit',s.permit?'✓ Approved':'Match asset & drain'),b('tag',s.tag?'✓ Labelled':'Label leads'),b('stop','Shut down'))+
+   '<div class="grid">'+names.map((name,i)=>b('lead'+i,(s.connected[i]?'Unplug ':'Connect ')+name)).join('')+'</div>'+
+   actions(b('lift','Position lift'),b('out','Extend'),b('in','Reseat'))+actions(b('start','Start'),b('verify','Verify','primary')):
+   b('trace','Trace both power cords','wide')+
+   (loss?actions(b('swap','Swap PSU A'),b('escalate','Refer feed to facilities')):
+   (!s.predicted?actions(b('survives','B survives'),b('predict','Both lose power')):actions(b('stop','Shut down'),b('route','Route B to B'),b('start','Start'),b('verify','Verify'))));
+  return '<div class="small">Separate practice chassis · '+active+' · 420 W</div>'+
+   actions(b('move','Removal',move?'on':''),b('loss','Feed loss',loss?'on':''),b('common','Shared source',s.task==='common'?'on':''))+
+   '<p>'+(move?'Remove and return this 2U host. Label its four leads, shut down and clear every connection before moving it.':loss?'A redundancy alarm just fired. Is a replacement justified?':'Both power supplies are green. What happens if power distribution unit (PDU) A fails?')+'</p>'+
+   '<div class="event" role="status">'+safe(msg||(move?'Amber carries data. Blue reaches the BMC, the separate management controller.':'A power supply unit (PSU) converts incoming AC to DC. Trace the upstream feed before acting.'))+'</div>'+
+   [0,1].map(i=>'<div class="row"><b>'+names[i]+'</b><span>'+(!s.connected[i]?'Unplugged':(move||s.measured?'PDU '+('AB'[s.source[i]])+' · ':'')+(live(i)?'AC present':'No input'))+'</span><strong>'+load(i)+' W</strong></div>').join('')+
+   '<div class="small">'+(s.on?'Linux online':live(0)||live(1)?'Standby':'No standby power')+' · '+(s.connected[2]&&s.on?'Data up':'Data down')+' · '+(s.connected[3]&&(live(0)||live(1))?'BMC up':'BMC down')+'</div>'+
+   (s.done?'<h3>✓ Work order complete</h3>':actionsForTask)+b('view',wide?'Inspect rear plugs':'View rails and lift','wide')+
+   button('rack','Return to patching','','wide')+'<p class="small">Simulated lift, travel stops and automatic rail locks. Follow the site procedure for actual equipment. This bay keeps live tickets and sandbox wiring unchanged.</p>';
+ }
+ return {objects,act,panel,animateBay,sceneData,cameraPose,state:()=>s};
 })();
 
 </script>
@@ -4680,6 +4861,7 @@ function selectPart(id,solo=false){
   fit();syncUI();
 }
 function getPose(){
+  if(page==='bay')return rackService.cameraPose();
   const portrait=canvas.clientWidth<canvas.clientHeight*.92;
   if(mode==='part'&&selected){
     const b=only?soloBox[selected]:bounds[selected],c=catalog[selected];
@@ -4760,6 +4942,7 @@ function describe(top){
 }
 function panel(top){
   $('reference').hidden=page!=='reference';
+  if(page==='bay')return showPanel('Rack · practice','Power & rails',rackService.panel(),top);
   if(page==='field')return opsLab.draw(top);
   if(studyPanel(top))return;
 
@@ -4783,14 +4966,14 @@ function panel(top){
       actions(button('powerToggle',powerOff?'Start server':'Shut down','power',!isolated?'primary':''))+
       actions(button('feeds',isolated?'Restore both feeds':'Isolate both feeds','','',powerOff?'':'disabled'))+
       (selected?button('resume','Back to '+byName(selected),'','wide'):'')+
-      button('startup','Startup trace','','wide')+benchReturn()+powerBalance()+
+      button('bay:open','Rack · power and rails','','wide')+button('startup','Startup trace','','wide')+benchReturn()+powerBalance()+
       '<p>The open model is a cutaway. For this simulated internal repair, confirm the asset and maintenance window, shut down and isolate both feeds. The global feed control isolates both inputs. For individual PSU service, disconnect the selected supply’s lead in Parts. Restore both feeds and start the server after reassembly.</p>'+
       (lead?resumeLead():'')+(grip?resumeHandle():'')+
       (clipBlock()?'<div class="event">'+clipBlock()+'</div>'+[...new Set([...pendingSeat,...Object.keys(unlocked).filter(k=>unlocked[k])])].map(k=>button('select:'+k,byName(k)+' · Socket','','wide')).join(''):'')+
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.8','Controls & display',
+    showPanel('Hardware Labs   /   8.9','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -4806,7 +4989,7 @@ function syncUI(top=true){
   $('job').classList.toggle('on',page==='tickets');$('gear').classList.toggle('on',page==='settings');
   $('job').querySelector('i').hidden=!incident;
   $('location').textContent=hall?hallLabel():only?byName(only):active;
-  $('status').textContent=page==='guide'?'Practice model':page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':!booted()?'Boot stopped':incident&&incident.server===active&&!repaired?'Fault':'Online';
+  $('status').textContent=page==='bay'?'Practice bay':page==='guide'?'Practice model':page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':!booted()?'Boot stopped':incident&&incident.server===active&&!repaired?'Fault':'Online';
   $('status').classList.toggle('warn',!hall&&(powerOff||!!(incident&&incident.server===active&&!repaired)));
   $('joystick').hidden=!hall||!(touchDevice||innerWidth<=900);
   $('aim').hidden=!hall;$('zoom').hidden=hall;$('hover').hidden=true;
@@ -4843,11 +5026,13 @@ function walk(){
 function run(action){
   const [a,id]=action.split(':');
   if(page==='guide'&&!a.startsWith('guide')&&!['plus','minus','define'].includes(a))setView('all');
+  if(page==='bay'&&!['bay','plus','minus'].includes(a))fit();
   if(a==='rackDo')return patchLab.act(id);
   if(a==='rack')return patchLab.visible()?patchLab.close():patchLab.show();
   if(patchLab.visible()){patchLab.close();if(a==='server')return}
   $('message').hidden=true;
   if(rail){rail=null;dirty=true;$('hint').textContent='Click a server to open it'}
+  if(a==='bay')return rackService.act(id);
   if(a==='field'&&!(incident&&level==='Assessment')){playing=false;page='field';opsLab.act(id);syncUI(!/^(svc|probe|pin|std|undo|clear|test|next|back|[sdp][0-9]|vlan|wire|protocol)/.test(id));return}
   if(benchAction(a,id)||handleAction(a,id)||dimmAction(a,id)||trainAction(a,id))return;
   if(['settings','tickets','parts','views','power'].includes(a)){
@@ -4960,6 +5145,7 @@ function cancelPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pair=n
 canvas.addEventListener('pointerup',e=>{
   const p=pointers.get(e.pointerId);cancelPointer(e);
   if(!p||p.moved||p.button!==0||Math.hypot(e.clientX-p.sx,e.clientY-p.sy)>9)return;
+  if(page==='bay')return;
   if(page==='guide'){coach.pick(pickHere(e.clientX,e.clientY));return}
   if(only){page=page==='part'?'':'part';syncUI();return}
   if(page==='experiment'){toast('Drag to rotate. Use the experiment controls to change the readings.');return}
@@ -5041,6 +5227,7 @@ function tick(t){
     viewCam=camera(hallEye,add(hallEye,look),aspect,aspect<.85?87:70);
     $('location').textContent=hallLabel();
   }else{
+    if(page==='bay'&&rackService.animateBay(dt,matchMedia('(prefers-reduced-motion: reduce)').matches))fit(false);
     if(benchMoving()||handlesMoving()||movingClips()||entry<1||cover!==coverTarget||explosion!==(mode==='exploded'?1:0)||Object.keys(parts).some(k=>(offsets[k]||0)!==Number(removed.has(k)))){
       animate(dt);dirty=true;
     }
@@ -5060,7 +5247,7 @@ function tick(t){
     const position=add(target,[Math.sin(orbital)*Math.cos(elevation)*distance,Math.sin(elevation)*distance,Math.cos(orbital)*Math.cos(elevation)*distance]);
     viewCam=camera(position,target,aspect,field);
   }
-  const data=getScene(quality,distance);
+  const data=page==='bay'?rackService.sceneData(quality):getScene(quality,distance);
   if(only.startsWith('fan')){data.spin=spinPhase;data.shadowKey+='|'+spinPhase}
   if(page==='flow'&&scene==='server'){
     for(let i=0;i<clipStart;i++){
