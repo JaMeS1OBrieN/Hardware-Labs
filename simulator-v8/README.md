@@ -1,4 +1,4 @@
-# Hardware Labs 8.8
+# Hardware Labs 8.9
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
@@ -48,7 +48,7 @@ Try `chmod 600 notes` and repeat `cd notes`. A directory needs execute permissio
 
 The browser exercises are simulations. The new rack lifecycle orders are decision drills. They do not model lifting, disposal, rail fitting or optical handling as physical actions. Packet traces cover selected IPv4 paths and do not emulate a full switch operating system. Assessment is for self-study. Local scores are editable.
 
-**Roadmap.** Validate direct file opening and sustained performance on a Ryzen 5 5600X, Radeon RX 6650 XT and 16 GB RAM. Test touch devices and assistive technology. Next connect the independent network bench to live ticket state, add hands-on rail and media custody sequences, and validate learning outcomes with supervised novice trials.
+**Roadmap.** Validate direct file opening and sustained performance on a Ryzen 5 5600X, Radeon RX 6650 XT and 16 GB RAM. Test touch devices and assistive technology. Next connect the independent network bench to live ticket state, add media custody sequences, and validate learning outcomes with supervised novice trials.
 
 ## Your first lab
 
@@ -100,12 +100,24 @@ Open **Checks → Linux**. In the simulated terminal, run `arp -a` or `arp -n` t
 
 This simplified IPv4 model tracks lookups for the peer and gateway and updates their resolution status from lab conditions. It omits cache ageing and retry timers. Cache commands affect only the simulator.
 
+## 3D service bay
+
+Choose **Rack → 3D · Power and rails** or **Power → Rack · power and rails** outside a ticket. Practice uses a separate closed 2U model. Switch exercises to reset. The server inspection view and your current network patching remain unchanged.
+
+- **Removal** asks you to verify the asset, drain the workload, label the connections and shut down. Watch the management light as you unplug each power supply. Disconnect NET 1 and the management lead too. Position the lift and wait for it to settle. Extend, reseat, reconnect the four leads, start the server and verify it.
+- **Feed loss** asks you to distinguish an upstream power distribution unit (PDU) outage from a faulty power supply. Check the power on the surviving input before deciding who should take the ticket.
+- **Shared source** asks what happens if two healthy supplies share a PDU. Predict the result and restore independent paths through a simulated cold reroute.
+
+This practice model uses abbreviated cables, automatic rail stops and a simulated lift. The work order combines authorisation and draining. Real lifting, cable routing and isolation depend on equipment and site procedures.
+
 ## Rack practice
 
 Choose **Rack** in the top navigation. From the hall this opens the last server you inspected. Hover to preview a route or select a socket or cable to pin it. The numbered controls provide a second way to pick a switch port. Each exercise represents a separate training bay associated with one server. Only the amber A07 lead is editable. Other routes provide context. The panel is passive. The link readout refers to the Ethernet path through it.
 
 - Try **Isolate** and **X-ray** (X) together. The dashed run shows how the server connects to the back of panel A07. Click a route endpoint, then **Focus**. Drag to orbit, scroll or pinch to zoom, and drag while zoomed to pan. **Fit** restores the view. Esc returns to the server.
 - **VLAN fault** puts S1/18 in VLAN 30. Select **Ping peer**. The cable has carrier, yet the peer in VLAN 20 is unreachable. Choose **Unplug switch end**, select 16, connect A07, and ping again. An alternative VLAN 20 port can restore reachability but does not satisfy this exercise's approved destination.
+- **Access VLAN** lets you change only the authorised port. Read the record for S1/18, compare S1/12 and select a matching access VLAN. Verify with a new ping. Compare the link and neighbour table in Linux.
+- **Port policy** presents a failed link with a passing wire map. Read the port record, preserve the cable and escalate to networking. The link stays down after a correct referral.
 - **Broken lead** simulates an open pair. Unplug the switch end, replace the loose lead, reconnect at 18, then ping. Choosing **Restore original wiring** resets the selected practice bay.
 - Confirm the result in **Linux console** with `ethtool eno1`, `ip neigh` and `ping 10.20.0.15`. The NIC, switch record, simulated terminal and rack read the same link state. Keep the simulated host powered on and its NIC installed.
 - Wiring is kept per server for the session. Ticket topology is separate. During a ticket, use the ticket workflow to make authorised changes. The rack can display that ticket's original or repaired path.
