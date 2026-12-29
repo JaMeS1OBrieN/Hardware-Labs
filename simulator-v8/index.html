@@ -2052,7 +2052,7 @@ scenarios.splice(0,scenarios.length,...cases);
 // Each rack position owns a service state. Tickets are diagnostic exercises only.
 const fixed=new Set(['board','backplane','vrm','bmc','battery','socket','pipe','dimmSlot','header','coil','fet','cap','resistor','slot','chipset','loom','mgmt']);
 const byName=id=>parts[id]?.name||id;
-let scene='server',active=scenarios[0].server,selected='',only='',page='',mode='all',powerOff=false,isolated=false;
+let scene='hall',active=scenarios[0].server,selected='',only='',page='',mode='all',powerOff=false,isolated=false;
 let removed=new Set(),offsets={},cover=0,coverTarget=1,entry=0;
 const rackState=new Map();
 let rail=null;
