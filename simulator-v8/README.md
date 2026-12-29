@@ -1,10 +1,24 @@
-# Hardware Labs 8.10
+# Hardware Labs 8.11
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
 ## Start
 
 Download **index.html** from this folder, then open the downloaded file in a desktop browser with WebGL 2 and hardware acceleration. No package installation, web server, account or network is required. The HTML contains its own JavaScript, styling and models.
+
+## Guided repair · Restore missing memory
+
+Open **Tickets → Start DIMM repair**. This optional Learn exercise extends two of the original memory cases. It uses the same server and work order through seven stages. The exercise can assign either DIMM A6 or B3.
+
+1. Find the assigned rack and unit in the hall or use **Open assigned server**. Match the label to the order.
+2. Compare the event log with the inventory. The controller has taken one 32 GiB module out of service. A repeat module test supports the replacement decision.
+3. Confirm the work window and electrostatic discharge (ESD) controls. Drain the workload to the simulated standby host, shut down and isolate both feeds.
+4. Open the lid. The socket map follows the model from the front. Select the affected DIMM, open both clips and lift it out. Use **Part only** to inspect the gold V above the offset notch, then **In server** to align the notch with the key. Fit the replacement.
+5. Check both ends of the DIMM, confirm seating and return to **Tickets**. Close the lid, restore the feeds and start the host.
+6. Verify a passing power-on self-test (POST) and 512 GiB of usable memory on the same boot. A power cycle invalidates both readings.
+7. Choose the supported finding and write a handover. **Return to service and close** restores the simulated workload. The debrief includes the original readings, service record and final checks. **Retry** repeats that assignment.
+
+The workload transfer and return are simulated. The guided order uses the combined feed control and does not include physical disconnection or the separate rail practice bay. The gold alignment marks are a teaching aid on this model. Use the procedure for the specific server in real work. Leaving the server retains the open order for the current session. Reloading the file ends a live attempt.
 
 ## Independent network assessment
 
