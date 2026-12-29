@@ -420,5 +420,40 @@ console.log('PASS startup stops, CLI and BMC parity, wrong actions, boot-specifi
  repaired=true;assert.equal(patchLab.port(),16);assert(pingOK());click('server');restoreLab();
  console.log('PASS rack picking, hover, X-ray, focus, isolation, VLAN and cable repairs, blocked ports, CLI, per-host and ticket boundaries');
 }
+{
+ enter(cases[0].server);assert(booted()&&pingOK());
+ const host=active;
+ click('term');
+ assert(content.innerHTML.includes('arp -a')&&content.innerHTML.includes('ip neigh show'));
+ assert(shellCommand('help').includes('arp -n'));
+ const ip='10.20.0.15',mac='02:00:00:20:00:15';
+ shellCommand('ping '+ip);
+ for(const cmd of ['arp','arp -a','arp -n','arp -an','arp -na','arp -a -n','ip neigh','ip neigh show','ip neighbor show dev eno1','ip n']){
+  const result=shellCommand(cmd);
+  assert(result.includes(mac)&&result.includes('eno1'),cmd+" "+result);
+  assert.equal(journal().samples[0].value,result);assert.equal(journal().samples[0].key,'arp');
+ }
+ assert(shellCommand('arp -a').includes('peer.lab ('+ip+')'));
+ assert(shellCommand('arp -n').includes(ip));
+ assert(shellCommand('arp   -an').includes('? ('+ip+')'));
+ assert(shellCommand('arp bogus').includes('Unsupported'));
+ shellCommand('ip neigh flush dev eno1');
+ assert(shellCommand('arp -a').includes('No neighbour'));assert(sample('arp').includes('No neighbour'));
+ shellCommand('ping 10.40.0.9');
+ const gateway=shellCommand('arp -n');assert(gateway.includes('10.20.0.1 ')&&!gateway.includes('10.40.0.9')&&!gateway.includes(ip));
+ shellCommand('ping -c 4 '+ip);assert(shellCommand('ip neigh show').includes(mac));
+ click('rack');click('rackDo:move');click('term');shellCommand('ping '+ip);
+ assert(shellCommand('arp -a').includes('<incomplete>'));
+ assert(shellCommand('ip neigh').includes('INCOMPLETE'));
+ assert(!shellCommand('arp -n').includes(mac));
+ click('rack');click('rackDo:free');click('term');shellCommand('ping '+ip);
+ assert(shellCommand('arp -a').includes(mac));
+ shellCommand('ip neigh flush dev eno1');enter(cases[1].server);shellCommand('ping '+ip);
+ enter(host);assert(shellCommand('arp -a').includes('No neighbour'));
+ const ticket=cases.find(t=>t.kind==='vlan');enter(ticket.server);begin(ticket.index);
+ assert(shellCommand('arp -a').includes('<incomplete>'));assert(evidence.has('arp'));
+ assert(!work.proof);restoreLab();
+ console.log('PASS ARP aliases, cache flush, local vs routed lookup, history, VLAN, ticket evidence and host isolation');
+}
 `,ctx);
 console.log(frames,'simulated frames without exceptions');
