@@ -883,3 +883,152 @@ vm.runInContext(`
  console.log('PASS guided DIMM work order, drain and slot gates, reassembly, two verification orders, stale proof and sandbox recovery');
 }
 `,ctx);
+vm.runInContext(`
+{
+ // The same evidence has equal weight regardless of order or repeat sampling.
+ const scripts=[
+  ['drain',['feed','load'],'facilities'],
+  ['clear',['block','room'],'facilities'],
+  ['pause',['degraded','io'],'storage']
+ ];
+ const measure=(t,keys)=>keys.map(k=>assessment.read(t,k));
+ const score=(r,n)=>{
+  assert(r&&Array.isArray(r.points)&&r.points.length===6);
+  assert.equal(r.score,n,JSON.stringify(r.points));
+  assert.equal(r.score,r.points.slice(0,5).reduce((a,b)=>a+b,0)-r.points[5]);
+ };
+ const initial=()=>JSON.stringify([active,powerOff,isolated,[...removed],lead,grip,bench,journal(),patchLab.data(),progress.results,progress.callouts,cases]);
+ const original=initial();
+ for(const [i,[action,causes,owner]] of scripts.entries()){
+  const samples=[];
+  for(const v of [0,1]){
+   const fresh=()=>assessment.start(i,v),t=fresh(),keys=Object.keys(t.probes);
+   assert.equal(t.index,i);assert.equal(t.variant,v);
+   assert.equal(new Set(t.required).size,3);
+   assessment.apply(t,action);
+   assert.equal(t.revision,0);assert.equal(t.changes.length,0);
+   for(const fake of ['constructor','__proto__','toString']){
+    assert.equal(assessment.read(t,fake),'');assert.equal(assessment.apply(t,fake),'');
+   }
+   assert(!t.history.length&&!t.rejected.length);
+   const before=measure(t,keys);
+   assert(before.every(s=>typeof s==='string'&&s.length&&!s.includes('undefined')));
+   samples.push(before.join('|'));
+   measure(t,keys.slice().reverse());
+   assessment.apply(t,action);assert.equal(t.revision,1);
+   const after=measure(t,keys);
+   assert.notDeepEqual(before,after,'The authorised intervention must change a reading');
+   assert.equal(assessment.finish(t,[],owner),null);
+   assert.equal(assessment.finish(t,causes,'constructor'),null);
+   assert(!t.done);
+   const result=assessment.finish(t,causes.slice().reverse(),owner);
+   score(result,100);assert.deepEqual(result.points,[30,20,20,15,15,0]);
+   assert(t.done&&result.summary.length&&result.owner.length);
+   const immutable=JSON.stringify(t);
+   assessment.read(t,keys[0]);assessment.apply(t,'swap');assessment.finish(t,causes,owner);
+   assert.equal(JSON.stringify(t),immutable,'Completed evidence was mutated');
+   const stale=fresh();
+   measure(stale,stale.required);assessment.apply(stale,action);
+   const late=assessment.finish(stale,causes,owner);
+   score(late,85);assert(late.feedback.length);assert.equal(late.points[3],0);
+   const partial=fresh();
+   measure(partial,['log',partial.required[1],partial.required[1]]);
+   assessment.apply(partial,action);
+   assert.equal(partial.revision,0);
+   const early=assessment.finish(partial,[causes[0],causes[0]],owner);
+   score(early,35);assert.deepEqual(early.points,[10,0,10,0,15,0]);
+   const noisy=fresh();
+   measure(noisy,noisy.required);assessment.apply(noisy,action);
+   for(let j=0;j<21;j++)assessment.read(noisy,'log');
+   measure(noisy,noisy.required);
+   for(let j=0;j<125;j++)assessment.read(noisy,noisy.required[0]);
+   for(const rev of [0,1])for(const key of noisy.required)
+    assert(noisy.history.some(r=>r.revision===rev&&r.key===key),'Repeated checks removed critical handover evidence');
+   const distractor=Object.keys(noisy.findings).find(k=>!causes.includes(k));
+   const guess=assessment.finish(noisy,[causes[0],distractor],owner);
+   score(guess,80);assert.equal(guess.points[2],0);assert(guess.feedback.length);
+   const wrong=fresh();
+   measure(wrong,wrong.required);
+   for(let j=0;j<3;j++)assessment.apply(wrong,'swap');
+   assert.equal(wrong.revision,0);
+   assessment.apply(wrong,action);
+   measure(wrong,wrong.required.slice().reverse());
+   const recovered=assessment.finish(wrong,causes,owner);
+   score(recovered,90);assert.equal(recovered.points[5],10);
+   const misroute=fresh();
+   measure(misroute,keys);assessment.apply(misroute,action);measure(misroute,keys);
+   const other=Object.keys(misroute.owners).find(k=>k!==owner);
+   const sent=assessment.finish(misroute,causes,other);
+   score(sent,85);assert.equal(sent.points[4],0);assert(sent.feedback.length);
+  }
+  assert.notEqual(samples[0],samples[1],'Variant changed only the label');
+ }
+ assert.equal(initial(),original);
+ console.log('PASS six hardware variants, evidence order, stale proof, repeat penalties, owner partial credit and immutable debriefs');
+ const act=id=>click('assess:'+id);
+ const visible=id=>{
+  assert(!drawer.hidden&&content.innerHTML.includes('data-action="assess:'+id+'"'),'Missing assessment control '+id+' on '+page);
+  act(id);
+ };
+ const count=()=>progress.hardwareOrders?.length||0;
+ const prior=count();
+ click('library');visible('open');assert.equal(page,'assessment');
+ visible('start-0');const trial=assessmentUI.state();assert(trial&&assessmentUI.active());
+ act('probe-'+trial.required[0]);assert(trial.history.length);
+ winKey('Escape');assert.notEqual(page,'assessment');
+ for(const attempt of ['scenario:0','dimmJob','call:start','shift']){
+  click(attempt);assert(!incident&&!shiftRun,'Concurrent work started via '+attempt);
+ }
+ act('open');assert.equal(page,'assessment');assert.equal(assessmentUI.state(),trial);
+ assert(trial.history.length);act('abandon');assert(assessmentUI.active());
+ visible('stop');visible('abandon');assert(!assessmentUI.active());assert.equal(count(),prior);
+ for(const [i,[action,causes,owner]] of scripts.entries()){
+  act('open');visible('start-'+i);
+  const t=assessmentUI.state();
+  const readAll=()=>{act('inspect');for(const k of t.required)visible('probe-'+k)};
+  readAll();act('actions');visible('change-'+action);readAll();act('report');
+  assert(!content.innerHTML.includes('Score breakdown'));
+  act('submit');assert(assessmentUI.active());
+  for(const f of causes)visible('find-'+f);
+  visible('owner-'+owner);
+  const notes='<b>My findings</b> & final checks';
+  if(i===0)document.emit('input',{target:{id:'assessmentNotes',value:notes}});
+  visible('submit');assert(!assessmentUI.active());assert(content.innerHTML.includes('Score breakdown'));
+  assert.equal(progress.hardwareOrders[0].score,100);
+  assert(!content.innerHTML.includes('Unsupported actions'),'Correct findings must not be reported as rejected actions');
+  assert.equal(progress.hardwareOrders[0].readings.length,6);
+  if(i===0){
+   assert.equal(progress.hardwareOrders[0].notes,notes);
+   assert(content.innerHTML.includes('&lt;b&gt;')&&!content.innerHTML.includes('<b>My findings'));
+  }
+  const done=count();act('submit');assert.equal(count(),done);
+  act('menu');visible('past-0');visible('retry');
+  const retry=assessmentUI.state();assert.equal(retry.index,i);assert.notEqual(retry.variant,t.variant);
+  assert.equal(retry.history.length,0);visible('stop');visible('abandon');
+ }
+ assert.equal(count(),Math.min(20,prior+3));assert.equal(initial(),original);
+ act('open');visible('start-2');const incomplete=assessmentUI.state();
+ visible('report');visible('find-degraded');visible('owner-storage');visible('submit');
+ assert(progress.hardwareOrders[0].score<100);visible('menu');visible('revisit');
+ const revisit=assessmentUI.state();
+ assert.equal(revisit.index,incomplete.index);assert.notEqual(revisit.variant,incomplete.variant);
+ visible('stop');visible('abandon');
+ click('scenario:0');assert(incident);act('open');act('start-1');
+ assert(!assessmentUI.active()&&page!=='assessment');click('abandon');assert(!incident);
+ console.log('PASS hardware work order controls, delayed review, escaped reflection, retries, escape, confirmed abandon and ticket isolation');
+}
+`,ctx);
+
+vm.runInContext(`
+{for(let i=0;i<3;i++)for(let v=0;v<2;v++){
+ const t=assessment.start(i,v), id=['psu'+v,'board','drive'+(v?6:3)][i];
+ const flag=x=>orderView.data(t,'high',x).shift[groupOf[id]*4+3];
+ assert.equal(flag(0),i===1?-1:2);
+ assessment.read(t,['power','front','array'][i]);assert.equal(flag(0),[2,0,1][i]);
+ if(!i)assert.equal(orderView.data(t,'high',0).shift[groupOf['psu'+(1-v)]*4+3],0);
+ if(i===1)assert.equal(flag(1),-1);
+}
+click('hall');click('tickets');click('assess:open');click('assess:start-1');step(4);assert.equal(scene,'server');assert.equal(page,'assessment');click('assess:probe-front');step();assert.equal($('location').textContent,assessmentUI.state().asset);assert.equal(pickHere(100,100),'');click('assess:stop');click('assess:abandon');
+console.log('PASS linked hardware evidence and entry from hall');
+}
+`,ctx);
