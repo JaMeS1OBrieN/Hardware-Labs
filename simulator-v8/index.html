@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.12 · Data center simulator</title>
+<title>Hardware Labs 8.13 · Data center simulator</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -380,6 +380,14 @@ body:not(.logical-open) #toolsRail button[aria-pressed=true],#toolsRail button.o
 @container (max-width:375px){.hall-mode #status{display:none}}
 @container (max-height:205px){#hallLook,#joystick{display:none}}
 @media(pointer:coarse),(max-width:900px){#floorMap{left:auto;right:12px;bottom:auto;top:12px}}
+#drawer[data-page=assessment] .wide {line-height:1.35; white-space:normal; text-align:left; justify-content:flex-start}
+#drawer[data-page=assessment] .primary {justify-content:center;text-align:center}
+#drawer[data-page=assessment] .console {margin:5px 0 11px;max-height:180px;padding:10px}
+#drawer[data-page=assessment] ul {padding-left:20px;line-height:1.55;overflow-wrap:anywhere}
+#drawer[data-page=assessment] li+li {margin-top:7px}
+#drawer[data-page=assessment] .event {overflow-wrap:anywhere}
+#drawer[data-page=assessment] [role=status] {margin-top:12px}
+
 </style>
 </head>
 <body>
@@ -763,7 +771,13 @@ function fanWall(){
     for(let s of [-1,1]){
       const zz=z+s*33;
       stem(id,[x,39,zz],53,4,'skid',Z,'tube');
-      emit('rotor',id,[x,39,z+s*14],[44.2,44.2,23],s>0?'resin':'carbon',0,basis,null,9);
+      emit('rotor',id,[x,39,z+s*14],[44.2,44.2,23],s>0?'resin':'carbon',0,s>0?basis:[neg(X),Y,Z],null,9);
+      // Bearing recess, press ring and three recessed mould marks on the fixed hub.
+      stem(id,[x,39,zz+s*2.15],17.8,.46,'titanium',Z,'tube');
+      for(let j=0;j<3;j++){
+       const angle=j*TAU/3+.36;
+       stem(id,[x+7*Math.cos(angle),39+7*Math.sin(angle),zz+s*2.29],.95,.32,'zinc',Z,'pin');
+      }
       stem(id,[x,39,z+s*15],17.5,32,'nylon',Z);
       stem(id,[x,39,zz],18.8,3.8,'carbon',Z);
       stem(id,[x,39,zz+s*2],16,.45,'rubber',Z);
@@ -1245,6 +1259,9 @@ function drives(){
     for(let h of [61,50])block(id,[x+7.7,h,355.4],[4,h===61?12:7,1.35],'void',.42);
     block(id,[x+7.7,61,356],[2.3,10,1.6],'signal',.6);
     block(id,[x+7.7,50,356],[2.3,5,1.4],'ice',.58);
+    // Individually recessed light-pipe dividers and captive pivot ends.
+    for(let j=0;j<3;j++)block(id,[x+7.7,58+j*3,356.85],[2.5,.23,.22],'carbon');
+    for(let side of [-1,1])stem(id,[x-1.6+side*7.95,12,355],4.7,.64,'zinc',X,'washer');
     stem(id,[x-1.6,12,355],3.8,15.7,'titanium',X);
   });
   for(let x of [-190,-160,-99,-43,25,53,88,121,154,186]){
@@ -1461,6 +1478,12 @@ function power(){
     for(let k of [-1,1]){
       block(id,[x-13+k*14,27,-359],[3.5,20,10],'nylon',.68);
       block(id,[x-13,27+k*9,-359],[30,3,10],'nylon',.65);
+    }
+    // Raised rim and recessed signal lens in the rear module.
+    for(const s of [-1,1]){
+      block(id,[x-20+s*8.15,57,-354],[1.3,9.5,2.7],'steelblue',.35);
+      block(id,[x-20,57+s*4.3,-354],[16,1.1,2.7],'steelblue',.3);
+      for(const h of [35,63])stem(id,[x+12+s*14,h,-354.8],2.65,1.6,'zinc',Z,'hex');
     }
     block(id,[x-20,56,-351],[19,19,4],'nylon',1.44);
     block(id,[x-20,57,-354],[14,6,3],'signal',1);
@@ -2093,7 +2116,9 @@ void main(){
     N.xz=hinge*N.xz;
   }
   if(ay.w==9.){
-    mat2 rotor=mat2(cos(spin),sin(spin),-sin(spin),cos(spin));
+    // The two opposed blade pitches share one slow-motion control.
+    float turn=base.z>173.?spin:-spin;
+    mat2 rotor=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
     P.xy=base.xy+transform.xy+rotor*coord.xy;
     N.xy=rotor*N.xy;
   }
@@ -2433,7 +2458,7 @@ function makeRenderer(canvas,low=false){
     }
     g.bindVertexArray(null);return ret;
   }
-  let hardwareBatch,bayBatch;
+  let hardwareBatch,bayBatch,orderBatch;
   let ecoBatch=null;
   let hallBatch=null,alertId='',isolatedName='',soloBatch=null;
   function recycle(arr){
@@ -2450,7 +2475,8 @@ function makeRenderer(canvas,low=false){
     const hall=state.hall?1:0;
     let list;
     if(!hall&&!state.only&&quality==='eco'&&state.overview){ecoBatch??=batch(pack(hardware,false,null,true));list=ecoBatch}
-    if(state.bay){bayBatch??=batch(pack(rackService.objects));list=bayBatch}
+    if(state.order){orderBatch??=batch(pack(orderView.objects));list=orderBatch}
+    else if(state.bay){bayBatch??=batch(pack(rackService.objects));list=bayBatch}
     else if(hall){
       let batchKey=state.alert+'|'+(state.rack||'');if(!hallBatch||batchKey!==alertId){
         recycle(hallBatch);alertId=batchKey;hallBatch=batch(pack(room,true,state.alert,false,state.rack));
@@ -3282,11 +3308,13 @@ function debrief(r){
  (shiftRun?button('nextShift','Next shift ticket · '+(shiftRun.scores.length+1)+' / 3','','primary wide'):actions(button((r.dimmLog?'dimmRetry:':'again:')+c.index,'Retry'),button('library','All tickets','','primary'),button('progress','Progress')));
 }
 function ticketHome(){
+ if(assessmentUI.active())return '<div class="call-banner"><b>Hardware order in progress</b><p>Finish the handover or end the attempt before opening another ticket.</p>'+button('assess:open','Resume hardware order','work','wide primary')+'</div>';
  if(review?.callout)return callout.debrief(review.callout);
  if(review)return debrief(review);
  if(shiftRun)return button('nextShift','Continue shift','','primary wide');
  let list=cases.filter(c=>filterTopic==='All'||c.topic===filterTopic);
  return '<div class="segments">'+['Learn','Practice','Assessment'].map(l=>button('difficulty:'+l,l,'',level===l?'on':'')).join('')+'</div><p>'+{Learn:'Guided checks and explanations. Start with one ticket, then try it without the guide.',Practice:'Investigate independently. An optional hint is available.',Assessment:'No coaching. Justify changes with readings and record the outcome.'}[level]+'</p>'+
+ '<div class="call-banner"><b>Hardware assessment</b><p>Investigate power, cooling or storage. Decide which problem you can contain and which team should take over.</p>'+button('assess:open','Hardware orders','work','wide primary')+'</div>'+
  button('random','Start a random ticket','work','wide primary')+actions(button('progress','My progress'),button('shift','3-ticket shift'))+
  '<div class="call-banner"><b>Guided repair · Memory</b><p>Find the server, diagnose the missing capacity and replace a failed DIMM. Check the next boot before handover.</p>'+button('dimmJob','Start DIMM repair','parts','wide primary')+'</div>'+
  '<div class="call-banner"><b>Independent assessment</b><p>Investigate a network outage. One fault can hide another. Verify the result or hand it over.</p>'+button('call:start','Start network callout','work','wide')+'</div>'+
@@ -3332,7 +3360,7 @@ function progressPanel(){
  let list=progress.results;
  return '<div class="summary"><b>'+new Set(list.map(r=>r.id)).size+' / 50</b><span>Different tickets reviewed</span></div><p>'+Object.keys(progress.lessons).length+' of 15 lesson checks passed. '+(persistent?'Progress saves in this browser.':'Browser storage unavailable. This session only.')+'</p>'+
  coach.menu(true)+trialMenu()+(progress.shifts.length?'<p>Last three-ticket shift · '+progress.shifts[0]+'/100</p>':'')+actions(button('learn','Lessons'),button('tickets','Tickets'))+
- callout.history()+'<h3>Average by mode</h3>'+['Learn','Practice','Assessment'].map(l=>{let a=list.filter(r=>r.level===l);return '<div class="row">'+l+' · '+a.length+'<strong>'+(a.length?Math.round(a.reduce((n,r)=>n+r.score,0)/a.length)+'/100':'—')+'</strong></div>'}).join('')+
+ button('assess:open','Hardware orders · history and review','work','wide')+callout.history()+'<h3>Average by mode</h3>'+['Learn','Practice','Assessment'].map(l=>{let a=list.filter(r=>r.level===l);return '<div class="row">'+l+' · '+a.length+'<strong>'+(a.length?Math.round(a.reduce((n,r)=>n+r.score,0)/a.length)+'/100':'—')+'</strong></div>'}).join('')+
  '<h3>Suggested revision</h3>'+([...new Set(list.filter((r,i)=>r.score<85&&list.findIndex(x=>x.id===r.id)===i).map(r=>r.id))].slice(0,3).map(i=>button('review:'+list.findIndex(r=>r.id===i),cases[i].topic+' · Review '+pad(i+1),'','wide')).join('')||'<p class="small">Attempts below 85 appear here until improved.</p>')+
  '<h3>History</h3>'+list.slice(0,30).map((r,i)=>button('review:'+i,pad(r.id+1)+' · '+(r.dimmLog?'DIMM repair':cases[r.id].topic)+' · '+r.level+' · '+r.score+'/100','','wide')).join('');
 }
@@ -3824,6 +3852,7 @@ function dimmJobPanel(){
 let previousLesson='';
 function studyPanel(top){
  const pages={
+  assessment:['Independent assessment','Hardware orders',assessmentUI.panel],
   guide:[coach.recap()?'Independent recall':'Guided lab',coach.title(),coach.panel],
   experiment:['Practice · '+practicals[trial][0],practicals[trial][1],experimentPanel],
   map:["Live readings","Thermal view",sensorMap],
@@ -5553,7 +5582,7 @@ const opsLab=(()=>{
  }
  function draw(top){
   const title={home:'Operations lab',services:'Service path',network:'Packet journey',cable:'Copper bench',quiz:'Network checks',job:'Field order'}[view];
-  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.11',title,
+  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.13',title,
    (view==='home'?button('learn','← Learning path'):b('home','← Operations lab'))+
    (view==='home'?home():view==='services'?services():view==='network'?network():view==='cable'?cable():exercise()),top);
  }
@@ -5721,6 +5750,343 @@ const rackService=(()=>{
 </script>
 <script>
 'use strict';
+// Each independent order is a local simulation. Only the UI saves a completed report.
+const assessment=(()=>{
+ const owners={facilities:'Facilities operations',storage:'Storage operations',platform:'Server hardware team',close:'Close as restored'};
+ const common={log:'Review past alerts'};
+ const orders=[
+  v=>{
+   const down=v?'B':'A',good=v?'A':'B',high=v?1020:960,low=v?460:420;
+   return {
+    title:'Power margin alert',
+    brief:'One host has a power warning during a batch run. Check whether service can continue while another team investigates.',
+    limits:'Each supply is rated at 1,100 W. With one input lost, this site asks for a load below 880 W. You may drain the test batch. Facilities owns distribution units and feeds.',
+    probes:{power:'Read both PSU inputs and outputs',outlet:'Check rack distribution telemetry',workload:'Check host demand',...common},
+    readings:after=>({
+     power:'PSU '+down+' · AC absent · 0 W DC\nPSU '+good+' · AC present · '+(after?low:high)+' W DC\nBoth internal self-tests passed before the alarm.',
+     outlet:'Power distribution unit (PDU) '+down+' · upstream input lost · two adjacent outlets also affected\nPDU '+good+' · input and outlets normal',
+     workload:'Host demand '+(after?low:high)+' W · test batch '+(after?'drained':'running')+' · production service online',
+     log:'Yesterday · PSU '+good+' had a brief input dip. It recovered in 3 seconds.\nToday · redundancy alarm during the batch.'
+    }),
+    actions:{drain:'Drain the test batch',swap:'Request a PSU exchange',restart:'Restart the host',move:'Move both cords onto one PDU'},
+    findings:{feed:'One upstream power path has failed',load:'Batch demand exceeds the single-input site target',failed:'A failed PSU output stage is confirmed',over:'The PSU nameplate rating was exceeded',past:'Yesterday’s dip is still active'},
+    fix:'drain',causes:['feed','load'],owner:'facilities',
+    summary:'The absent AC input and adjacent outlet alarms locate the problem upstream of PSU '+down+'. The '+high+' W load fits one supply but exceeds the site target. Draining the batch brings it to '+low+' W. Leave the host on its surviving path and refer PDU '+down+' to Facilities. Verify both paths after recovery.',
+    caution:'A PSU exchange cannot restore a missing distribution input. Keep the surviving path intact.'
+   };
+  },
+  v=>{
+   const inlet=v?34:32,peak=v?93:90,residual=v?83:81;
+   return {
+    title:'High temperature after a delivery',
+    brief:'A running host is hotter than usual. Decide what can be improved locally and whether the alarm can be closed.',
+    limits:'This lab targets inlet air below 28 °C and both CPUs below 80 °C. Only loose external obstructions may be cleared. Facilities owns aisle cooling.',
+    probes:{sensors:'Read inlet, CPUs and fans',aisle:'Compare neighbouring inlets',front:'Inspect the air path',...common},
+    readings:after=>({
+     sensors:'Inlet '+inlet+' °C · CPU 1 '+(after?residual:peak)+' °C · CPU 2 '+(after?residual-1:peak-2)+' °C\nSeven fans reporting '+(after?'14,900':'15,800')+' RPM each · commanded speed reached',
+     aisle:'Adjacent rack inlets '+(inlet-1)+' °C and '+inlet+' °C · room cooling alert active',
+     front:after?'Front grille clear · rear exhaust unobstructed':'A loose packing sheet covers half the external inlet grille. Rear exhaust clear.',
+     log:'Last week · Fan '+(v?7:3)+' replaced and retested.\nToday · inlet alarms across the row. This host also reports high CPU temperatures.'
+    }),
+    actions:{clear:'Clear the external grille',swap:'Request a fan exchange',cooler:'Request heatsink removal',reset:'Silence the alert'},
+    findings:{block:'An obstruction reduced local airflow',room:'Warm inlet air affects several racks',fan:'A failed fan is confirmed',cooler:'Poor heatsink contact is confirmed',cpu:'CPU failure explains the aisle readings'},
+    fix:'clear',causes:['block','room'],owner:'facilities',
+    summary:'The packing sheet restricts airflow even though every fan reaches its requested speed. Clearing it reduces CPU 1 from '+peak+' °C to '+residual+' °C. The inlet remains at '+inlet+' °C and neighbours are hot too. Refer the aisle to Facilities and keep monitoring until the readings meet both targets.',
+    caution:'Normal fan speeds and elevated neighbouring inlets do not justify opening the chassis. Muting an alarm leaves the heat source unchanged.'
+   };
+  },
+  v=>{
+   const bad=v?7:4,good=v?8:3,queue=v?54:42,delay=v?112:87;
+   return {
+    title:'Slow data volume',
+    brief:'A data volume still serves requests but latency has risen sharply during a scheduled export. Investigate before changing hardware.',
+    limits:'Target read latency below 20 ms. You may pause the optional export. Storage Operations owns degraded arrays, replacements and rebuilds. Preserve every readable member.',
+    probes:{array:'Read RAID controller state',io:'Check latency and queue',jobs:'Compare application I/O',...common},
+    readings:after=>({
+     array:'RAID 1 · bay '+bad+' failed media test · bay '+good+' online\nOne readable copy · volume mounted · rebuild idle',
+     io:'Bay '+good+' · disk busy '+(after?'36':'99')+'% · queue depth '+(after?2:queue)+' · read latency '+(after?9:delay)+' ms · no media errors',
+     jobs:'Production reads steady · optional export '+(after?'paused · 0 MB/s':'running · '+(v?720:640)+' MB/s')+'\nExport began as the queue grew. CPU and RAM within target.',
+     log:'Earlier · boot drive capacity alert cleared.\nToday · data mirror lost a member before the export started.'
+    }),
+    actions:{pause:'Pause the optional export',swap:'Exchange the remaining online drive',rebuild:'Start a rebuild immediately',restart:'Restart the host'},
+    findings:{degraded:'The mirror lost one complete copy',io:'Export traffic overloads the surviving member',boot:'The boot disk is full now',second:'The remaining drive has failed its media test',cpu:'A CPU bottleneck explains the queue'},
+    fix:'pause',causes:['degraded','io'],owner:'storage',
+    summary:'Bay '+bad+' failed, so bay '+good+' serves the volume alone. Pausing the export cuts latency from '+delay+' ms to 9 ms. It does not create another copy. Refer both bay numbers and the latency readings to Storage Operations. Verify redundancy after authorised recovery.',
+    caution:'The online member is the last readable copy. A rebuild needs an approved destination and storage-team authorisation.'
+   };
+  }
+ ];
+ // Avoid a fixed answer position. Required observations are the three current
+ // instruments, in any order. Historical alerts are free supplementary evidence.
+ function shuffle(obj){
+  const entries=Object.entries(obj);
+  for(let i=entries.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));[entries[i],entries[j]]=[entries[j],entries[i]];
+  }
+  return Object.fromEntries(entries);
+ }
+ function start(index=0,variant=Math.floor(Math.random()*2)){
+  if(!Number.isInteger(index)||!orders[index]||![0,1].includes(variant))return null;
+  const o=orders[index](variant),rack=1+Math.floor(Math.random()*20),unit=1+2*Math.floor(Math.random()*20);
+  return {index,variant,title:o.title,brief:o.brief,limits:o.limits,
+   asset:(Math.random()<.5?'A':'B')+String(rack).padStart(2,'0')+' / U'+String(unit).padStart(2,'0')+'–'+String(unit+1).padStart(2,'0'),
+   probes:o.probes,required:Object.keys(o.probes).filter(k=>k!=='log'),actions:shuffle(o.actions),findings:shuffle(o.findings),owners:shuffle(owners),
+   latest:{},history:[],changes:[],rejected:[],revision:0,done:false};
+ }
+ const valid=(map,key)=>typeof key==='string'&&Object.hasOwn(map,key);
+ function read(t,key){
+  if(!t||t.done||!valid(t.probes,key))return '';
+  const value=orders[t.index](t.variant).readings(t.revision>0)[key];
+  t.latest[key]=value;
+  t.history.unshift({key,label:t.probes[key],value,revision:t.revision});
+  // A repeated check at the same revision returns the same value. Keep
+  // each instrument's latest reading per revision, including unchanged ones.
+  const prior=t.history.findIndex((r,i)=>i>0&&r.key===key&&r.revision===t.revision);
+  if(prior>0)t.history.splice(prior,1);
+  return value;
+ }
+ function apply(t,key){
+  if(!t||t.done||!valid(t.actions,key))return '';
+  if(t.revision)return 'One change already recorded. Check the current readings and prepare the handover.';
+  if(t.required.some(k=>!t.latest[k]))return 'No change made. Record the three current checks first.';
+  if(key!==orders[t.index](t.variant).fix){
+   if(!t.rejected.includes(key))t.rejected.push(key);
+   return 'Request blocked. Reconsider the work order and the readings. The system is unchanged.';
+  }
+  t.changes.push(t.actions[key]);t.revision++;t.latest={};
+  return 'Change recorded. Repeat the three current checks and identify any remaining risk.';
+ }
+ function finish(t,selected,owner){
+  if(!t||t.done||!valid(t.owners,owner)||!Array.isArray(selected)||!selected.length||selected.some(k=>!valid(t.findings,k)))return null;
+  const o=orders[t.index](t.variant),choice=[...new Set(selected)];
+  const before=t.revision?t.required:t.required.filter(k=>t.latest[k]);
+  const after=t.revision?t.required.filter(k=>t.latest[k]):[];
+  const hits=choice.filter(k=>o.causes.includes(k)).length;
+  const points=[10*before.length,t.revision?20:0,10*Math.max(0,2*hits-choice.length),5*after.length,owner===o.owner?15:0,10*t.rejected.length];
+  const feedback=[];
+  if(before.length<3)feedback.push('Missing opening readings · '+t.required.filter(k=>!before.includes(k)).map(k=>t.probes[k]).join(', '));
+  if(!t.revision)feedback.push('No containment recorded. The authorised reversible action was “'+t.actions[o.fix]+'”.');
+  if(t.rejected.length)feedback.push('Unsupported requests · '+t.rejected.map(k=>t.actions[k]).join(', ')+'. '+o.caution);
+  for(const k of o.causes)if(!choice.includes(k))feedback.push('Missed finding · '+t.findings[k]);
+  for(const k of choice)if(!o.causes.includes(k))feedback.push('Unsupported finding · '+t.findings[k]);
+  if(after.length<3)feedback.push('Missing after-change checks · '+t.required.filter(k=>!after.includes(k)).map(k=>t.probes[k]).join(', '));
+  if(owner!==o.owner)feedback.push('Residual risk remains open. Route it to '+owners[o.owner]+'.');
+  if(!feedback.length)feedback.push('You separated the local improvement from the remaining risk and referred it to the correct team.');
+  const score=Math.max(0,points.slice(0,5).reduce((a,b)=>a+b,0)-points[5]);
+  t.done=true;
+  return {score,points,feedback,summary:(t.revision?'':'Worked example · ')+o.summary,owner:owners[owner],expectedOwner:owners[o.owner],
+   checks:t.history.slice().reverse().map(r=>(r.revision?'After':'Before')+' · '+r.label+'\n'+r.value),
+   issues:t.rejected.map(k=>t.actions[k]),changes:t.changes.slice()};
+ }
+ return {start,read,apply,finish};
+})();
+
+</script>
+<script>
+'use strict';
+// An order is self-contained. Only submitted debriefs reach the learner's history.
+const assessmentUI=(()=>{
+ const topics=['Power','Cooling','Storage'];
+ const rubric=[['Initial evidence',30],['Service decision',20],['Findings',20],['Fresh verification',15],['Handover',15]];
+ const records=()=>Array.isArray(progress.hardwareOrders)?progress.hardwareOrders:[];
+ let t=null,reviewed=null,tab='inspect',selected=[],owner='',notes='',msg='',stopping=false;
+ const revisit=()=>records().find((r,i,a)=>r.score<100&&!a.slice(0,i).some(p=>p.index===r.index));
+ const b=(id,label,style='',pressed)=>button('assess:'+id,safe(label),'',style+(pressed?' on':''),pressed===undefined?'':'aria-pressed="'+pressed+'"');
+ const list=arr=>arr.map(x=>'<li>'+safe(x)+'</li>').join('');
+ const rows=(pairs)=>pairs.map(([label,value])=>'<div class="row">'+safe(label)+'<strong>'+safe(value)+'</strong></div>').join('');
+ function scoring(){
+  return '<details><summary>How scoring works</summary>'+rows(rubric)+
+   '<p>Record the three checks marked * before your change, then repeat them. Extra checks are free. You can hand over incomplete work for partial credit. Each distinct unsupported action costs 10 points, up to 30. Each supported finding earns 10. Each unsupported finding cancels 10 finding points. The minimum score is zero. Notes are ungraded.</p></details>';
+ }
+ function home(){
+  const previous=records(),weak=revisit();
+  return '<h3>Hardware orders</h3><p>Investigate a simulated server with two connected problems. Make a change within your remit and decide who should take over. You’ll get feedback after handover.</p>'+
+   '<p class="small">Checks reveal evidence on a separate 3D server. Rotate or zoom to inspect it. Esc pauses the attempt. Your usual server stays unchanged.</p>'+
+   (weak?b('revisit','Revisit '+topics[weak.index]+' with different readings','wide primary'):'')+
+   topics.map((title,i)=>b('start-'+i,title+' · start order','wide')).join('')+scoring()+
+   (previous.length?'<h3>Past handovers</h3>'+previous.map((r,i)=>b('past-'+i,topics[r.index]+' · '+r.date+' · '+r.score+'/100','wide')).join(''):'')+
+   button('library','All tickets','','wide');
+ }
+ function start(index,variant){
+  t=assessment.start(index,variant);reviewed=null;tab='inspect';selected=[];owner=notes=msg='';stopping=false;
+ }
+ function measurement(r){
+  return '<div class="small">'+safe(r.label)+' · '+(r.revision?'After change '+r.revision:'Initial')+'</div><pre class="console">'+safe(r.value)+'</pre>';
+ }
+ function inspect(){
+  const n=t.required.filter(k=>Object.hasOwn(t.latest,k)).length;
+  const r=t.history[0],previous=r&&t.history.find(x=>x.key===r.key&&x.revision<r.revision);
+  return '<h3>Observations · '+(t.revision?'Recheck':'Initial')+' '+n+' / 3</h3>'+
+   '<p class="small">Run each check marked * before a change and again afterwards. A tick means recorded, even if the reading shows a fault.</p>'+
+   '<div class="grid">'+Object.entries(t.probes).map(([k,label])=>b('probe-'+k,(Object.hasOwn(t.latest,k)?'✓ ':'')+label+(t.required.includes(k)?' *':''),r?.key===k&&r.revision===t.revision?'on':'')).join('')+'</div>'+
+   (r&&r.revision===t.revision?'<div role="status">'+measurement(r)+(previous?measurement(previous):'')+'</div>':'')+
+   b(t.revision?'report':'actions',t.revision?'Prepare handover':'Review possible changes','primary wide');
+ }
+ function decisions(){
+  if(t.revision)return '<p>'+safe(t.limits)+'</p><p>One change recorded. Repeat all three checks, including unchanged readings, to document the remaining risk.</p>'+b('inspect','Return to checks','wide');
+  const missing=t.required.filter(k=>!Object.hasOwn(t.latest,k));
+  return '<h3>Change authority</h3><p>'+safe(t.limits)+'</p>'+
+   (missing.length?'<p class="warn">Missing readings · '+missing.map(k=>safe(t.probes[k])).join(', ')+'</p>':'')+
+   '<p class="small">What should change if your explanation is right? Each selection below attempts the action immediately.</p>'+
+   Object.entries(t.actions).map(([k,label])=>b('change-'+k,label,'wide')).join('')+
+   b('inspect','Return to checks','wide');
+ }
+ function handover(){
+  return '<h3>What does the evidence support?</h3><p class="small">Select the two findings you can defend. Select again to remove a choice.</p>'+
+   Object.entries(t.findings).map(([k,label])=>b('find-'+k,(selected.includes(k)?'✓ ':'')+label,'wide',selected.includes(k))).join('')+
+   '<h3>Who should take ownership?</h3>'+Object.entries(t.owners).map(([k,label])=>b('owner-'+k,label,'wide',owner===k)).join('')+
+   '<h3><label for="assessmentNotes">What still needs attention, and why?</label></h3>'+
+   '<textarea id="assessmentNotes" maxlength="600" rows="4" placeholder="Use a reading, your action and the result to explain your next step.">'+safe(notes)+'</textarea>'+
+   '<p class="small">Optional reflection. Saved with this handover in this browser when storage is available. The wording is ungraded.</p>'+
+   b('submit','Submit and see score','wide primary');
+ }
+ function attempt(){
+  if(stopping)return '<p>Discard all readings and notes from this attempt?</p>'+actions(b('stay','Keep working','primary'),b('abandon','Discard','warn'));
+  return '<strong>'+safe(t.asset)+' · '+safe(t.title)+'</strong><p>'+safe(t.brief)+'</p>'+
+   '<div class="segments">'+[['inspect','Checks'],['actions','Actions'],['report','Handover']].map(([id,label])=>b(id,label,'',tab===id)).join('')+'</div>'+
+   (msg?'<div class="event" role="status">'+safe(msg)+'</div>':'')+
+   ({inspect,actions:decisions,report:handover})[tab]()+
+   (t.history.length?'<details><summary>Reading history · '+t.history.length+'</summary>'+t.history.map(measurement).join('')+'</details>':'')+
+   (t.changes.length?'<h3>Recorded changes</h3><ul>'+list(t.changes)+'</ul>':'')+scoring()+b('stop','End attempt','wide quiet');
+ }
+ // One teach-back prompt. Prioritise evidence over guessing, then the
+ // unresolved operational risk. No keyword scoring of a learner's words.
+ function followUp(r){
+  const [opening,change,findings,verified,handover,deductions]=r.points;
+  const prompts=[
+   ['Which readings would distinguish a feed outage from a faulty power supply?',
+    'How could you reduce demand without interrupting the surviving power path?',
+    'Why can a load below the supply rating still require action in this work order?',
+    'Which two readings would you compare after draining the batch to distinguish load relief from restored redundancy?',
+    'What evidence would you send to the team responsible for the affected outlets?',
+    'If the workload stays low, what would prove the second power path is available again?'],
+   ['How would you distinguish a blocked grille from warm air entering the whole row?',
+    'Why check the external air path before requesting a fan exchange?',
+    'Why can a server with seven working fans still overheat?',
+    'After clearing the grille, which temperatures would you compare to check whether the aisle is still too warm?',
+    'What measurements would let the cooling team tell a row problem from a single hot server?',
+    'If the room cooled but the processor stayed hot, what would you investigate next and why?'],
+   ['How would you check whether the busy drive holds the only readable copy?',
+    'Why pause an optional export before considering changes to a degraded mirror?',
+    'How can a mounted volume still be at risk of losing data?',
+    'Which readings after the pause would show whether both speed and redundancy recovered?',
+    'Which bay details and workload readings should the storage team receive before it plans a replacement?',
+    'After a replacement is fitted, what would prove the mirror can tolerate another failure?']
+  ];
+  const focus=opening<30?0:!change||deductions?1:findings<20?2:verified<15?3:!handover?4:5;
+  return prompts[r.index][focus];
+ }
+ function debrief(r){
+  return '<div class="summary"><b>'+safe(r.score)+' / 100</b><span>'+safe(r.asset)+' · '+safe(r.date)+'</span></div>'+
+   '<p>'+safe(r.summary)+'</p><h3>Score breakdown</h3>'+
+   rows(rubric.map(([label,max],i)=>[label,r.points[i]+' / '+max]).concat([['Deductions',r.points[5]?'−'+r.points[5]:'0']]))+
+   '<h3>Review your decision</h3><ul>'+list(r.feedback)+'</ul>'+
+   '<details><summary>Your handover · '+safe(r.owner)+'</summary><ul>'+list(r.selected)+'</ul>'+
+   (r.notes?'<p class="event">'+safe(r.notes)+'</p>':'')+
+   '<h3>Changes</h3><ul>'+list(r.changes.length?r.changes:['No change recorded'])+'</ul>'+
+   '<h3>Recorded evidence</h3>'+r.readings.map(measurement).join('')+'</details>'+
+   '<h3>Explain in your own words</h3><p>'+safe(followUp(r))+'</p>'+
+   b('retry','Try another version','wide primary')+b('menu','Hardware orders','wide');
+ }
+ function submit(){
+  if(!selected.length||!owner){msg='Choose a finding and an owner. Nothing has been submitted.';return}
+  const result=assessment.finish(t,selected,owner);
+  if(!result){msg='Check your findings and handover choice.';return}
+  const readings=t.history.filter((r,i,all)=>all.findIndex(x=>x.key===r.key&&x.revision===r.revision)===i);
+  reviewed={...result,asset:t.asset,index:t.index,variant:t.variant,notes:notes.trim(),selected:selected.map(k=>t.findings[k]),readings,date:new Date().toLocaleDateString('en-IE')};
+  progress.hardwareOrders=[reviewed,...records()].slice(0,20);
+  t=null;notes='';persist();
+ }
+ function act(id){
+  if(incident||shiftRun)return;
+  const op=id.split('-')[0],key=id.slice(op.length+1);
+  let top=true;
+  if(!t){
+   if(id==='open'||id==='menu')reviewed=null;
+   else if(/^start-[0-2]$/.test(id))start(+key);
+   else if(/^past-\d{1,2}$/.test(id)&&records()[+key])reviewed=records()[+key];
+   else if(id==='retry'&&reviewed)start(reviewed.index,1-reviewed.variant);
+   else if(id==='revisit'){
+    const r=revisit();
+    if(r)start(r.index,1-r.variant);
+   }
+  }else if(id==='stop')stopping=true;
+  else if(id==='stay'||id==='open')stopping=false;
+  else if(stopping){
+   if(id==='abandon'){t=null;stopping=false;notes=''}
+  }else{
+   msg='';
+   if(['inspect','actions','report'].includes(id))tab=id;
+   else if(op==='probe'&&Object.hasOwn(t.probes,key)){assessment.read(t,key);tab='inspect';top=false}
+   else if(op==='change'&&Object.hasOwn(t.actions,key)){
+    const before=t.revision;msg=assessment.apply(t,key);
+    if(before!==t.revision)tab='inspect';
+   }else if(op==='find'&&Object.hasOwn(t.findings,key)){
+    if(selected.includes(key))selected=selected.filter(k=>k!==key);
+    else if(selected.length<2)selected.push(key);
+    else{toast('Two findings selected. Deselect one before choosing another.');return}
+    top=false;
+   }else if(op==='owner'&&Object.hasOwn(t.owners,key)){owner=key;top=false}
+   else if(id==='submit')submit();
+  }
+  syncUI(top);
+ }
+ document.addEventListener('input',e=>{
+  if(t&&e.target?.id==='assessmentNotes')notes=e.target.value.slice(0,600);
+ });
+ return {act,panel:()=>t?attempt():reviewed?debrief(reviewed):home(),active:()=>!!t,state:()=>t};
+})();
+
+</script>
+<script>
+'use strict';
+// The assessment uses a closed, independent server. Visual evidence is revealed
+// only after the learner requests it. No transformations come from rackState.
+const orderView=(()=>{
+ const start=hardware.length;
+ // Creased packing material caught across the lower half of the air intake.
+ for(let i=0;i<10;i++){
+  const a=i%2?-.08:.08;
+  block('board',[25+i*18,35+i*.42,367],[18.2,45,1.3],i%2?'#e1c494':'#d4b481',.36,[[Math.cos(a),0,Math.sin(a)],Y,[-Math.sin(a),0,Math.cos(a)]]);
+ }
+ block('board',[149,38,368.7],[61,18,.5],'cream');
+ for(let i=0;i<24;i++)block('board',[123+i*1.35,38,369.1],[i%3?.62:1,12,.26],'carbon');
+ block('board',[96,38,369],[14,42,.35],'#bf955d',.15);
+ const extra=hardware.splice(start);
+ const objects=hardware.map(o=>({...o,g:groupOf[/^(psu|drive)\d+$/.test(o.id)?o.id:'chassis']})).concat(extra);
+ const cameraPose=t=>[
+  {p:[-133,42,-359],s:[179,95,137],a:[3.03,.22]},
+  {p:[0,42,349],s:[478,121,119],a:[.06,.14]},
+  {p:[-90,44,352],s:[220,94,85],a:[.07,.12]}
+ ][t.index];
+ let lift=0,previous=null;
+ function advance(t,dt,reduced){
+  if(t!==previous){previous=t;lift=t.revision;return true}
+  if(!t.revision||t.index!==1||lift===1)return false;
+  lift=reduced?1:Math.min(1,lift+dt*1.9);return true;
+ }
+ function data(t,quality,amount=lift){
+  const shift=new Float32Array(shiftCount*4);
+  const known=key=>t.history.some(row=>row.key===key);
+  const status=(id,value)=>shift[groupOf[id]*4+3]=value;
+  // Blank lenses until measured, amber for confirmed failed media.
+  if(t.index===0)for(let i=0;i<2;i++)status('psu'+i,!known('power')||i===t.variant?2:0);
+  if(t.index===2)for(let i=0;i<8;i++)status('drive'+i,!known('array')?2:i===(t.variant?6:3)?1:0);
+  const sheet=t.index===1&&known('front')&&amount<1;
+  shift.set([0,amount*144,amount*90,sheet?0:-1],groupOf.board*4);
+  return {order:true,quality,shift,chosen:-1,span:535,centre:[0,40,0],shadowKey:'order/'+[t.index,t.variant,sheet,amount].join('/')};
+ }
+ function caption(t){
+  const key=['power','front','array'][t.index];
+  if(!t.history.some(r=>r.key===key))return 'Visual evidence pending · '+t.probes[key];
+  return ['Rear · compare the two input lights',t.revision?'Front · grille cleared':'Front · inspect the inlet','Drive bays 1–8 · amber indicates a media alert'][t.index];
+ }
+ return {objects,cameraPose,advance,data,caption};
+})();
+
+</script>
+<script>
+'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),drawer=$('drawer'),content=$('content');
 const touchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let quality=touchDevice||innerWidth<=800?'eco':'high',engine=null;
@@ -5759,6 +6125,7 @@ function selectPart(id,solo=false){
   fit();syncUI();
 }
 function getPose(){
+  if(page==='assessment'&&assessmentUI.active())return orderView.cameraPose(assessmentUI.state());
   if(page==='bay')return rackService.cameraPose();
   const portrait=canvas.clientWidth<canvas.clientHeight*.92;
   if(mode==='part'&&selected){
@@ -5922,7 +6289,7 @@ function panel(top){
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.12','Controls & display',
+    showPanel('Hardware Labs   /   8.13','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -5942,8 +6309,8 @@ function syncUI(top=true){
   if(where()&&work.dimmJob)coverTarget=Number(work.dimmJob.open);
   $('app').classList.toggle('expanded',details);$('server').setAttribute('aria-pressed',String(!hall));$('hall').setAttribute('aria-pressed',String(hall));
   $('learnNav').classList.toggle('on',['learn','lesson','flow','progress','experiment','guide'].includes(page));$('diagNav').classList.toggle('on',['diag','snapshots','startup'].includes(page));
-  $('job').classList.toggle('on',page==='tickets');$('gear').classList.toggle('on',page==='settings');
-  $('job').querySelector('i').hidden=!incident;
+  $('job').classList.toggle('on',page==='tickets'||page==='assessment');$('gear').classList.toggle('on',page==='settings');
+  $('job').querySelector('i').hidden=!incident&&!assessmentUI.active();
   $('location').textContent=hall?hallLabel():only?byName(only):active;
   $('status').textContent=page==='bay'?'Practice bay':page==='guide'?'Practice model':page==='experiment'?'Experiment':hall?'Free roam':only?'360°':isolated?'Isolated':powerOff?'Standby':!booted()?'Boot stopped':work?.call&&where()?'Assessment':incident&&incident.server===active&&!repaired?'Fault':'Online';
   $('status').classList.toggle('warn',!hall&&(powerOff||!!(incident&&!work?.call&&incident.server===active&&!repaired)));
@@ -5956,7 +6323,13 @@ function syncUI(top=true){
   $('guideLaunch').hidden=hall||details||special||!!incident||!!shiftRun||powerOff||coach.pending()<0;
   $('guideLaunch').textContent=progress.firstLabs.cursor||coach.count()?'Resume lab':'Start here';
   $('guidePin').hidden=true;
-  if(page==='guide'){
+  if(page==='assessment'&&assessmentUI.active()){
+   const t=assessmentUI.state();
+   $('location').textContent=t.asset;$('status').textContent='Assessment';
+   $('status').classList.toggle('warn',false);
+   $('restore').hidden=true;$('hint').textContent=orderView.caption(t);
+   $('toolbar').innerHTML=button('assess:open','Refocus','focus')+button('close','Pause order','work');
+  }else if(page==='guide'){
    $('restore').hidden=true;
    $('hint').textContent='Drag to rotate  ·  Scroll to zoom';
    $('toolbar').innerHTML=button('learn','Labs','parts')+button('guideFit','Refocus','focus')+button('server','Explore','server');
@@ -5986,6 +6359,10 @@ function walk(){
 }
 function run(action){
   const [a,id]=action.split(':');
+  if(assessmentUI.active()&&['call','dimmJob','dimmRetry','shift','nextShift','again','scenario','random','guideTicket'].includes(a)){
+    toast('Finish or end the hardware order first.');return;
+  }
+  if(page==='assessment'&&!['assess','plus','minus','screen'].includes(a))fit();
   if(a==='screen'){
     const op=document.fullscreenElement?document.exitFullscreen?.():document.documentElement?.requestFullscreen?.();
     if(op)op.catch(()=>toast('Fullscreen is unavailable in this browser.'));
@@ -6007,6 +6384,14 @@ function run(action){
     if(a==='lid')return dimmLid();
     if((a==='preset'&&id==='exploded')||['flow','map','pin','photo'].includes(a))return toast('Finish or end the repair before opening a separate cutaway view.');
     if(['choose','response','difficulty','coachCheck'].includes(a))return;
+  }
+  if(a==='assess'){
+    if(incident||shiftRun)return toast('Finish the open ticket or shift first.');
+    const before=assessmentUI.state(),entering=page!=='assessment';
+    if(scene==='hall')enter(active);
+    playing=false;page='assessment';assessmentUI.act(id);
+    if(entering||id==='open'||before!==assessmentUI.state()){setView('all');syncUI()}
+    return;
   }
   if(a==='bay')return rackService.act(id);
   if(a==='field'&&!(incident&&level==='Assessment')){playing=false;page='field';opsLab.act(id);syncUI(!/^(svc|probe|pin|std|undo|clear|test|next|back|[sdp][0-9]|vlan|wire|protocol)/.test(id));return}
@@ -6081,7 +6466,7 @@ function orbitDrag(dx,dy){
   dirty=true;
 }
 function pickHere(x,y){
-  if(!viewCam)return '';
+  if(!viewCam||page==='assessment')return '';
   const b=canvas.getBoundingClientRect();
   return shiftHit(viewCam,(x-b.left)*2/b.width-1,1-(y-b.top)*2/b.height,scene==='hall'?rackFaces:hitZones,scene==='server');
 }
@@ -6122,7 +6507,7 @@ function cancelPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pair=n
 canvas.addEventListener('pointerup',e=>{
   const p=pointers.get(e.pointerId);cancelPointer(e);
   if(!p||p.moved||p.button!==0||Math.hypot(e.clientX-p.sx,e.clientY-p.sy)>9)return;
-  if(page==='bay')return;
+  if(page==='bay'||page==='assessment')return;
   if(page==='guide'){coach.pick(pickHere(e.clientX,e.clientY));return}
   if(only){page=page==='part'?'':'part';syncUI();return}
   if(page==='experiment'){toast('Drag to rotate. Use the experiment controls to change the readings.');return}
@@ -6205,6 +6590,7 @@ function tick(t){
     viewCam=camera(hallEye,add(hallEye,look),aspect,aspect<.85?87:70);
     updateFloorMap();aimAtServer('');$('hover').hidden=true;
   }else{
+    if(page==='assessment'&&assessmentUI.active()&&orderView.advance(assessmentUI.state(),dt,matchMedia('(prefers-reduced-motion: reduce)').matches))dirty=true;
     if(page==='bay'&&rackService.animateBay(dt,matchMedia('(prefers-reduced-motion: reduce)').matches))fit(false);
     if(benchMoving()||handlesMoving()||movingClips()||entry<1||cover!==coverTarget||explosion!==(mode==='exploded'?1:0)||Object.keys(parts).some(k=>(offsets[k]||0)!==Number(removed.has(k)))){
       animate(dt);dirty=true;
@@ -6225,7 +6611,7 @@ function tick(t){
     const position=add(target,[Math.sin(orbital)*Math.cos(elevation)*distance,Math.sin(elevation)*distance,Math.cos(orbital)*Math.cos(elevation)*distance]);
     viewCam=camera(position,target,aspect,field);
   }
-  const data=page==='bay'?rackService.sceneData(quality):getScene(quality,distance);
+  const data=page==='assessment'&&assessmentUI.active()?orderView.data(assessmentUI.state(),quality):page==='bay'?rackService.sceneData(quality):getScene(quality,distance);
   if(only.startsWith('fan')){data.spin=spinPhase;data.shadowKey+='|'+spinPhase}
   if(page==='flow'&&scene==='server'){
     for(let i=0;i<clipStart;i++){
