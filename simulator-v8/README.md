@@ -1,12 +1,24 @@
 # Hardware Labs
 
-**[Open the simulator](https://james1obrien.github.io/Hardware-Labs/simulator-v8/)** · **[Download V8.13 for offline use](https://github.com/JaMeS1OBrieN/Hardware-Labs/raw/refs/heads/v8-training/simulator-v8/index.html)** · [First lab](#your-first-lab) · [Controls](#controls)
+**[Open the simulator](https://james1obrien.github.io/Hardware-Labs/simulator-v8/)** · **[Download V8.14 for offline use](https://github.com/JaMeS1OBrieN/Hardware-Labs/raw/refs/heads/v8-training/simulator-v8/index.html)** · [First lab](#your-first-lab) · [Controls](#controls)
 
 Walk through a 40-rack data hall, open a dual-socket 2U server and investigate a fault. Follow a cable to its switch port, compare Linux output with hardware readings and decide whether to repair the server or call another team.
 
-> **Which version should I use?** GitHub Pages served V8.8 on 30 December 2026. Download the training build above for V8.13 and the features described below. For either edition, use a desktop browser with WebGL 2 and graphics acceleration.
+> **Which version should I use?** GitHub Pages served V8.8 on 30 December 2026. Download the training build above for V8.14 and the features described below. For either edition, use a desktop browser with WebGL 2 and graphics acceleration.
 
-## New in V8.13
+## New in V8.14
+
+**30 December 2026 · Investigate before you replace**
+
+Two hosts report the same storage alarm. Does the same drive need replacing on both? Try **Tickets → Assessment** and repeat a storage ticket.
+
+- **Assignments change.** A repeat assessment gets a different server. Failed drives, faulty or loose memory modules and stalled fans can move to different positions. Read the ticket and match the asset each time.
+- **Check the hardware.** In standard Assessment tickets, drive and power indicators wait for measurements. A loose memory clip is visible. Open **Views → Fan bank** to compare slowed rotor motion with the RPM readings. Reduced motion turns off automatic rotation.
+- **Trace the evidence.** Compare `lsblk` with `hlraid show`, a controller command invented for this lab. Linux sees logical disks. The controller identifies the two physical NVMe bays behind each mirror. Check `dmesg` for the memory slot involved in an ECC event and `sensors` for the neighbouring rack temperature.
+- **Separate network failures.** A DNS server can be configured and still be unreachable. Compare `cat /etc/resolv.conf`, `dig peer.lab` and a numeric ping while you resolve a two-fault callout.
+- **Verify the handover.** In standard Assessment tickets, repeat a relevant check after a rejected response. After the change, choose a finding and attach the reading that verifies the outcome. An opening measurement cannot verify a repair. The simulator checks the selected record and leaves the wording of your notes ungraded.
+
+## V8.13
 
 **30 December 2026 · Independent hardware assessment**
 
@@ -250,6 +262,8 @@ The browser exercises are simulations. The rack lifecycle orders are decision dr
 **Roadmap.** Validate direct file opening and sustained performance on a Ryzen 5 5600X, Radeon RX 6650 XT and 16 GB RAM. Test touch devices and assistive technology. Future work includes media custody sequences and supervised novice trials.
 
 ## Tests
+
+Two end-to-end simulated drive repairs select controls using visible ticket information. Additional checks cover hidden indicators, stale handover attachments, the loose clip, a stalled fan, disk mapping, ECC slot readings and both fault orders in all six paired network cases.
 
 The hardware assessment tests cover all six variants, blocked requests, repeated mistakes, stale readings, partial credit, escalation decisions and retry behaviour. They also check that the model shows the correct evidence after inspection.
 
