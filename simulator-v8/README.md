@@ -1,10 +1,20 @@
-# Hardware Labs 8.12
+# Hardware Labs 8.13
 
 Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
 
 ## Start
 
 Download **index.html** from this folder, then open the downloaded file in a desktop browser with WebGL 2 and hardware acceleration. No package installation, web server, account or network is required. The HTML contains its own JavaScript, styling and models.
+
+## Independent hardware assessment
+
+Choose **Tickets → Hardware orders**. Pick Power, Cooling or Storage. Each has two versions. Look for two connected problems on a separate server. Your normal server stays unchanged.
+
+1. Take the three starred readings. Rotate or zoom to inspect the hardware. Separate current measurements from past events.
+2. Choose one authorised action. Repeat the three checks. What improved and what risk remains?
+3. Select your findings and decide who takes over. Submit to see the reasoning and the before-and-after evidence. Answer the follow-up question in your own words. Try the other version to practise with different readings.
+
+Opening evidence earns 30 points, the service decision 20, findings 20, fresh checks 15 and the handover destination 15. Each distinct unsupported request costs 10 points once. Each unsupported finding cancels one correct finding. An incomplete submission can earn partial credit. Notes are ungraded. The last 20 reviews stay in local browser storage when available.
 
 ## Explore the hall and the network
 
