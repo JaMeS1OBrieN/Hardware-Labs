@@ -25,7 +25,9 @@ const doc=new El('document'),win=new El('window');doc.getElementById=k=>{if(k===
 doc.body=new El('body');doc.createElement=k=>new El(k);let frames=0;
 let rackFrame;
 win.cancelAnimationFrame=()=>{rackFrame=null};
-const ctx=vm.createContext({renderRackFrame:()=>{const f=rackFrame;rackFrame=null;if(f)f()},winKey:code=>win.emit('keydown',{code}),localStorage:{getItem:()=>null,setItem:(key,v)=>JSON.parse(v)},document:doc,window:win,innerWidth:390,innerHeight:844,navigator:{maxTouchPoints:5},console,assert,matchMedia:q=>({matches:q.includes('coarse')}),requestAnimationFrame:f=>{if(f.name!=="tick"){rackFrame=f;return 1}},setTimeout:noop,clearTimeout:noop,stubEngine:(cam,state)=>{
+const renderCapture={};
+const ctx=vm.createContext({renderCapture,renderRackFrame:()=>{const f=rackFrame;rackFrame=null;if(f)f()},winKey:code=>win.emit('keydown',{code}),localStorage:{getItem:()=>null,setItem:(key,v)=>JSON.parse(v)},document:doc,window:win,innerWidth:390,innerHeight:844,navigator:{maxTouchPoints:5},console,assert,matchMedia:q=>({matches:q.includes('coarse')}),requestAnimationFrame:f=>{if(f.name!=="tick"){rackFrame=f;return 1}},setTimeout:noop,clearTimeout:noop,stubEngine:(cam,state)=>{
+  renderCapture.spin=state.spin;renderCapture.stalledFan=state.stalledFan;
   assert(cam.view.every(Number.isFinite)&&cam.proj.every(Number.isFinite)&&state.shift.every(Number.isFinite));
   assert.equal(state.shift.length,488);frames++;
 }});
@@ -125,7 +127,10 @@ let pt=[0,1.65,0];for(let j=0;j<20;j++)navStep(pt,0,0,1,.05,false);assert(pt[0]<
 console.log('PASS touch walking and look together, cancellation, rack picking, keyboard and collision');
 click('diag');click('map');step();assert.equal(page,'map');click('reset');
 assert.equal(cases.length,50);assert.equal(modules.length,15);
-function openEnds(){click('latch:0');click('latch:1');step(14)}
+function openEnds(){
+ for(let n=0;n<2;n++)if(!(unlocked[selected]&(1<<n)))click('latch:'+n);
+ step(14);
+}
 function lockEnds(){step(23);click('latch:1');click('latch:0');step(14);click('checkSeat')}
 function raiseCage(){
  click('lever');step(16);assert(bench.lever);
@@ -145,7 +150,9 @@ function refitCooler(){
 }
 function resolveCase(s){
  click('locate');step(28);
- assert.equal(incident,s);
+ if(level==='Assessment'){
+   assert.equal(incident.index,s.index);assert.equal(incident.kind,s.kind);s=incident;
+ }else assert.equal(incident,s);
  assert.equal(active,s.server);assert(where());
  for(let k of s.required){click('diag');click('probe:'+k);assert(output&&evidence.has(k),s.kind+' '+k+' '+output)}
  click('tickets');for(let k of ['asset','window','esd'])click('confirm:'+k);
@@ -171,7 +178,8 @@ function resolveCase(s){
  }else{click('response');click('choose:'+s.due)}
  assert(repaired,s.kind);assert(!work.proof);
  click('diag');click('probe:'+s.post);assert(work.proof,s.kind+' no verification '+output);
- click('tickets');click('reason:'+(firstCorrect.has(s.kind)?0:1));work.text='Evidence and final state checked for '+s.kind;click('finish');assert(!incident,s.kind);
+ click('tickets');click('reason:'+(firstCorrect.has(s.kind)?0:1));if(level==='Assessment')click('attach:'+journal().samples[0].seq);
+ work.text='Evidence and final state checked for '+s.kind;click('finish');assert(!incident,s.kind);
  assert.equal(review.score,100,s.kind+JSON.stringify(review.penalties));assert(!powerOff);
  assert.equal(review.initial.length,s.required.length);assert(content.innerHTML.includes('Review diagnostic readings'));
  if(s.due==='dispatch')assert(content.innerHTML.includes('The underlying fault remains'));
@@ -183,16 +191,29 @@ for(let l of ['Learn','Practice','Assessment']){
 }
 click('shift');let topics=new Set();for(let i=0;i<3;i++){topics.add(incident.topic);resolveCase(incident);if(i!==2)click('nextShift')}
 assert.equal(topics.size,3);assert.equal(progress.shifts[0],100);click('library');
-click('scenario:6');click('locate');click('confirm:asset');click('confirm:window');click('select:ram0');click('remove');assert(!removed.size);assert(currentScore()<100);click('confirm:esd');click('remove');assert(!removed.size);
+click('scenario:6');click('locate');click('confirm:asset');click('confirm:window');click('select:'+(incident.component==='ram0'?'ram1':'ram0'));click('remove');assert(!removed.size);assert(currentScore()<100);click('confirm:esd');click('remove');assert(!removed.size);
 click('powerToggle');click('feeds');openEnds();click('remove');click('align:1');click('replace');lockEnds();assert(work.penalties.some(x=>x[0].includes('Wasted')));assert(!repaired);click('stop');click('abandon');
 for(let kind of ['feed','supply','media']){
  let c=cases.find(x=>x.kind===kind);click('scenario:'+c.index);click('locate');for(let k of ['asset','window','esd'])click('confirm:'+k);
- click('select:'+(kind==='media'?'drive2':'psu1'));click('remove');assert(!removed.size);assert.equal(currentScore(),75);click('stop');click('abandon');
+ click('probe:'+(kind==='media'?'disk':'power'));click('probe:log');
+ click('select:'+(kind==='media'?'drive'+(Number(incident.component.slice(5))^1):'psu1'));click('remove');assert(!removed.size);assert.equal(currentScore(),75);click('stop');click('abandon');
 }
 let v=cases.find(x=>x.kind==='vlan');click('scenario:'+v.index);click('locate');
 click('term');for(let cmd of Object.keys(commandMap)){shellCommand(cmd);assert(!historyText.includes('undefined'))}
 assert(!pingOK());click('probe:switch');click('confirm:asset');click('confirm:window');click('confirm:esd');click('choose:route');assert(!repaired);
-click('choose:vlan');assert(pingOK());click('finish');assert(incident);shellCommand('ping 10.20.0.15');assert(work.proof);click('abandon');
+for(const key of ['link','addr','arp','switch'])click('probe:'+key);
+click('choose:route');assert(!pingOK()&&!repaired);
+click('choose:vlan');assert(!repaired,'Rejected Assessment action needs new evidence');
+click('probe:usage');click('choose:vlan');assert(!repaired,'Unrelated evidence cannot unlock another response');
+click('probe:switch');click('choose:vlan');assert(pingOK());click('finish');assert(incident);shellCommand('ping 10.20.0.15');assert(work.proof);
+click('tickets');click('reason:0');click('finish');assert(!work.proof&&incident);
+click('reason:1');click('finish');assert(incident&&!work.proof);
+click('probe:switch');assert(!work.proof);click('probe:ping');assert(work.proof);
+const oldReference=journal().samples[0].seq;
+click('attach:'+oldReference);assert(work.attachment);
+click('probe:ping');assert(!work.attachment);click('attach:'+oldReference);assert(!work.attachment);
+click('abandon');
+console.log('PASS rejected Assessment response and finding require fresh, relevant readings');
 click('progress');click('library');click('difficulty:Learn');click('learn');
 for(let i=0;i<modules.length;i++){click('lesson:'+i);click('answer:1');assert(progress.missed[i]);click('lesson:'+i);click('answer:0');assert(progress.lessons[i])}
 for(let k of Object.keys(paths)){click('flow:'+k);click('play');step(55);assert.equal(pathStep,1);click('prev');assert.equal(pathStep,0);click('next');assert.equal(pathStep,1)}
@@ -1030,5 +1051,159 @@ vm.runInContext(`
 }
 click('hall');click('tickets');click('assess:open');click('assess:start-1');step(4);assert.equal(scene,'server');assert.equal(page,'assessment');click('assess:probe-front');step();assert.equal($('location').textContent,assessmentUI.state().asset);assert.equal(pickHere(100,100),'');click('assess:stop');click('assess:abandon');
 console.log('PASS linked hardware evidence and entry from hall');
+}
+`,ctx);
+
+// A learner's route through a standard Assessment. No answer lookup, no
+// direct reading of ticket internals. Choose the bay from displayed readings
+// and find the rationale by its text, regardless of the order of the buttons.
+vm.runInContext(String.raw`
+{
+ const panel=()=>content.innerHTML;
+ function push(action){
+  assert(!drawer.hidden&&panel().includes('data-action="'+action+'"'),'Missing '+action+' in '+panel().slice(0,320));
+  click(action);
+ }
+ function chooseLabel(label){
+  const hits=[...panel().matchAll(/<button data-action="([^"]+)"[^>]*>(.*?)<\/button>/g)].filter(m=>m[2]===label);
+  assert.equal(hits.length,1,'Expected a single button labelled '+label);push(hits[0][1]);
+ }
+ function readPanel(key){
+  push('probe:'+key);
+  return panel().match(/<pre class="console"[^>]*>([^<]+)<\/pre>/)[1];
+ }
+ function attempt(){
+  push('scenario:14');
+  const asset=panel().match(/Assigned to ([AB]\d+ \/ U\d+–\d+) · Assessment/)[1];
+  if(panel().includes('data-action="locate"'))push('locate');
+  step(40);assert.equal($('location').textContent,asset);
+  assert.doesNotMatch(panel(),/media self-test failed|Partner [1-8] readable|Fault detected/);
+  push('diag');
+  const disks=readPanel('disk'),bad=disks.match(/B([1-8]) Failed/g);
+  assert.equal(bad?.length,1);const bay=Number(bad[0][1]),partner=bay%2?bay+1:bay-1;
+  assert(disks.includes('B'+partner+' Online'));assert.match(disks,/Degraded/);
+  const event=readPanel('log');
+  assert(event.includes('Bay '+bay+' media self-test failed'));assert(event.includes('Partner '+partner+' readable'));
+  push('tickets');
+  for(const key of ['asset','window','esd'])push('confirm:'+key);
+  push('parts');chooseLabel('Bay '+bay);step(26);
+  push('handle');step(18);push('remove');step(26);push('orient:rails');push('replace');step(26);push('handle');step(18);
+  push('tickets');push('storage');push('rebuild');assert.match(panel(),/50%/);push('rebuild');push('diag');
+  const after=readPanel('disk');
+  assert.equal((after.match(/Mirrored/g)||[]).length,4);assert(after.includes('B'+bay+' Online'));
+  push('tickets');chooseLabel('The mirror needs a complete second copy');
+  document.emit('input',{target:{id:'reportText',value:asset+' · Replaced failed bay '+bay+' after confirming partner '+partner+' online. Verified B'+bay+' Online and all four pairs Mirrored.'}});
+  // Choose from the rendered entries, including an opening reading that
+  // has the right device but predates the replacement.
+  const refs=()=>[...panel().matchAll(/data-action="(attach:\d+)"[^>]*>Drive diagnostics · #(\d+)/g)];
+  const entries=refs().sort((a,b)=>+a[2]-b[2]);assert.equal(entries.length,2);
+  push('finish');assert.match(panel(),/Attach a reading/);
+  push(entries[0][1]);push('finish');assert.match(panel(),/Attach a reading/);
+  const proof=panel().match(/Final reading · Drive diagnostics<\/h3><pre[^>]*>[^<]+? · #(\d+)/);
+  assert(proof);
+  push(entries.find(r=>r[2]===proof[1])[1]);
+  push('finish');assert.match(panel(),/100 \/ 100/);assert(panel().includes(asset));push('library');
+  return {asset,bay};
+ }
+ click('library');push('difficulty:Assessment');
+ const template=JSON.stringify(cases[14]),one=attempt(),two=attempt();
+ assert.notEqual(one.asset,two.asset);assert.notEqual(one.bay,two.bay);
+ assert.equal(JSON.stringify(cases[14]),template);
+ console.log('PASS two standard Assessment repairs using visible controls and readings only, varying assignments, intact ticket template');
+}
+`,ctx);
+
+// Renderer boundary checks complement the learner route. Verify actual
+// per-group data supplied to the shader, independent of the panel text.
+vm.runInContext(`
+{
+ const beginFixture=kind=>{
+   click('library');click('difficulty:Assessment');click('scenario:'+cases.find(c=>c.kind===kind).index);
+   click('locate');step(36);assert.equal($('status').textContent,'Assessment');
+   return incident.component;
+ };
+ const frame=()=>getScene('high',distance).shift;
+ const marker=id=>frame()[groupOf[id]*4+3];
+ for(const [kind,key,prefix,count] of [['media','disk','drive',8],['supply','power','psu',2]]){
+  const part=beginFixture(kind),labels=Array.from({length:count},(_,i)=>prefix+i);
+  const blind=()=>assert(labels.every(id=>marker(id)===0),'Unmeasured '+kind+' must not change any lens');
+  blind();click('select:'+part);assert.doesNotMatch(content.innerHTML,/Fault detected| · Failed/);
+  if(kind==='media'){click('storage');assert.doesNotMatch(content.innerHTML,/ · Failed|Degraded/)}
+  click('diag');click('probe:usage');blind();
+  click('probe:'+key);assert.deepEqual(labels.filter(id=>marker(id)===1),[part]);
+  click('abandon');assert.equal(marker(part),0,'Fault marker persisted in sandbox');
+ }
+ beginFixture('riser');assert.equal(benchGoal(0),0);assert(Math.abs(frame()[4*groupOf.lever_riser])<.001);
+ click('probe:usage');step(18);assert.equal(benchGoal(0),0);
+ click('probe:pci');step(24);assert.equal(benchGoal(0),.22);assert(frame()[4*groupOf.lever_riser]<-.2);
+ click('abandon');
+ const dimm=beginFixture('loose'),n=+dimm.slice(3);
+ click('select:'+dimm);assert.doesNotMatch(content.innerHTML,/Fault detected/);
+ assert.equal(unlocked[dimm],2);assert.equal(latchPose[n*2+1],1);
+ assert.equal(latchPose.reduce((sum,v)=>sum+v,0),1);
+ assert(frame()[4*(clipStart+n*2+1)]>.6);
+ click('abandon');
+ const fan=beginFixture('rotor');
+ click('probe:thermal');assert(output.includes('Fan '+(1+Number(fan.slice(3)))+'   0 RPM'));
+ click('preset:fan');step(24);
+ assert.equal(renderCapture.stalledFan,groupOf[fan]);const phase=renderCapture.spin;
+ step(3);assert.notEqual(renderCapture.spin,phase,'Healthy fans stalled with failed neighbour');
+ click('abandon');click('preset:fan');step(24);assert.equal(renderCapture.stalledFan,-1);
+ click('reset');
+ console.log('PASS Assessment lens and lever gating, loose DIMM clip and stalled fan isolation');
+}
+`,ctx);
+
+// An attached fault must not mask a second fault just because their records
+// arrived in the opposite order.
+vm.runInContext(`
+{
+ const open=k=>{click('scenario:'+cases.find(c=>c.kind===k).index);click('locate')};
+ click('difficulty:Assessment');
+ open('media');click('difficulty:Learn');assert.equal(level,'Assessment');
+ assert(!/Degraded|Failed/.test(storagePanel()));
+ for(let i=0;i<8;i++){
+  const id='drive'+i;
+  assert(!/Online|Failed/.test(handlePanel(id)));
+  assert.equal(releaseBlock(id),'Record drive diagnostics before opening a carrier.');
+  assert(readings(id).some(([k,v])=>k==='Logical disk'&&v==='/dev/vd'+(i>>1)));
+ }
+ assert(!shellCommand('lsblk').includes('Failed'));assert(!evidence.has('disk'));
+ const report=shellCommand('hlraid show');
+ assert.equal(report,sample('disk'));assert(report.includes('Failed'));assert(/Degraded/.test(storagePanel()));
+ for(let i=0;i<4;i++){
+  assert(report.includes('/dev/vd'+i));assert(shellCommand('df -h').includes('/dev/vd'+i));
+  assert(storagePanel().includes('/dev/vd'+i));
+ }
+ click('abandon');
+ open('supply');assert(!powerBalance().includes('Redundancy lost'));
+ assert.equal(leadIssue('psu0'),leadIssue('psu1'));
+ shellCommand('ipmitool dcmi power reading');assert(powerBalance().includes('Redundancy lost'));click('abandon');
+ for(const k of ['bad','trend','corrected']){
+  open(k);const msg=shellCommand('dmesg');
+  assert(msg.includes(byName(incident.component)));assert(msg.includes(k==='bad'?'(UE)':'(CE)'));
+  assert.equal(msg,sample('kernel'));click('abandon');
+ }
+ for(const k of ['block','room']){
+  open(k);assert(shellCommand('sensors').includes('Nearby rack '+(k==='room'?34:22)+' °C'));click('abandon');
+ }
+ for(let i=7;i<=12;i++){
+  callout.start(i);click('locate');
+  const snapshot=()=>['link','addr','switch','arp','ping','route','remote','name'].map(k=>readout(k));
+  const before=snapshot();work.call.pending.reverse();assert.deepEqual(snapshot(),before);
+  assert(!pingOK());assert(!shellCommand('dig unknown.lab').includes('NXDOMAIN'));
+  if(i===11){
+    for(const k of ['asset','window','esd'])click('confirm:'+k);
+    assert(shellCommand('dig peer.lab').includes('no resolver'));
+    click('call:change-dns');
+    assert(shellCommand('dig peer.lab').includes('timed out'));assert(shellCommand('cat /etc/resolv.conf').includes('10.20.0.53'));
+    assert.equal(patchLab.vlan(patchLab.port()),30);
+    ['addr','switch','ping'].forEach(k=>sample(k));click('call:change-vlan');
+    assert.equal(patchLab.port(),16);assert.equal(patchLab.vlan(16),20);
+    assert(shellCommand('dig peer.lab').includes('NOERROR'));assert.equal(shellCommand('dig unknown.lab'),'NXDOMAIN');
+  }
+  click('abandon');
+ }
+ console.log('PASS cross-checks for hidden drive and power details, array mapping, ECC slot, neighbouring rack and all six reordered callout pairs');
 }
 `,ctx);
