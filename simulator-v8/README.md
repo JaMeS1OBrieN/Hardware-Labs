@@ -1,10 +1,36 @@
-# Hardware Labs 8.13
+# Hardware Labs
 
-Explore a 3D server and investigate hardware and network incidents in a fictional 40-rack data hall. The model uses a generic 2U dual-socket system. The application is an offline teaching simulation. It does not connect to servers or run commands on the host.
+**[Open the simulator](https://james1obrien.github.io/Hardware-Labs/simulator-v8/)** · **[Download V8.13 for offline use](https://github.com/JaMeS1OBrieN/Hardware-Labs/raw/refs/heads/v8-training/simulator-v8/index.html)** · [First lab](#your-first-lab) · [Controls](#controls)
+
+Walk through a 40-rack data hall, open a dual-socket 2U server and investigate a fault. Follow a cable to its switch port, compare Linux output with hardware readings and decide whether to repair the server or call another team.
+
+> **Which version should I use?** GitHub Pages served V8.8 on 30 December 2026. Download the training build above for V8.13 and the features described below. For either edition, use a desktop browser with WebGL 2 and graphics acceleration.
+
+## New in V8.13
+
+**30 December 2026 · Independent hardware assessment**
+
+A server cools down after you clear its intake. Is it safe to close the ticket? Check the neighbouring racks before you decide.
+
+- **Six hardware orders.** Investigate two versions each of power, cooling and storage incidents. Each order has two connected problems. A local fix can leave a risk for another team.
+- **Visible evidence.** Inspect the power supply lights, drive indicators and intake grille on a separate 3D server. Watch the obstruction move when you clear it. The model also has more detailed rear hardware and counter-rotating fan blades.
+- **Scored handovers.** Earn partial credit for gathering evidence, choosing an action, identifying causes, retesting and routing the remaining issue. The review explains lost marks and asks one of 18 follow-up questions.
+- **Targeted retries.** Revisit a missed topic with different readings. The simulator keeps the last 20 hardware reviews when browser storage is available.
+
+Choose **Tickets → Hardware orders** to begin. [Read the assessment guide](#independent-hardware-assessment).
 
 ## Start
 
-Download **index.html** from this folder, then open the downloaded file in a desktop browser with WebGL 2 and hardware acceleration. No package installation, web server, account or network is required. The HTML contains its own JavaScript, styling and models.
+Save `index.html` from the download link and open it in your browser. The file works offline without an account, installer or local server. Commands run inside the simulation and cannot change your computer.
+
+| Choose a task | Where to start | What you will practise |
+| --- | --- | --- |
+| Identify a component | [Server → Start here](#your-first-lab) | Find a fan, a memory module and a drive among 57 selectable parts and groups. |
+| Trace a connection | [Physical → Logical](#explore-the-hall-and-the-network) | Follow the server through the patch panel to the switch and test reachability. |
+| Repair a server | [Tickets → Start DIMM repair](#guided-memory-repair) | Match the asset, replace a memory module and verify the next boot. |
+| Investigate an outage | [Tickets → Start network callout](#independent-network-assessment) | Diagnose 13 network scenarios, including cases that require escalation without a swap. |
+| Interpret readings | [Checks → Linux](#linux-and-bmc-practice) | Compare the operating system with the management controller during startup. |
+| Work independently | [Tickets](#your-first-fault-ticket) | Apply the 15 lessons to 50 fault tickets in Learn, Practice or Assessment mode. |
 
 ## Independent hardware assessment
 
@@ -26,7 +52,7 @@ Opening evidence earns 30 points, the service decision 20, findings 20, fresh ch
 
 To start a beginner exercise, choose **Server → Start here** or open **Learn**. Open the sliders at the top right for graphics settings and the embedded classic lessons.
 
-## Guided repair · Restore missing memory
+## Guided memory repair
 
 Open **Tickets → Start DIMM repair**. This optional Learn exercise extends two of the original memory cases. It uses the same server and work order through seven stages. The exercise can assign either DIMM A6 or B3.
 
@@ -82,23 +108,9 @@ Use **Checks → Linux**. Try `help` or `explain ip route`. Command hints are su
 
 Try `chmod 600 notes` and repeat `cd notes`. A directory needs execute permission to traverse it. Restore 700. Files live only in the simulated host session. Names, packet timings, routes and command options are intentionally bounded. No shell, actual network or physical devices are accessed.
 
-## V8.8 release plan and acceptance
-
-| Phase | Acceptance check |
-| --- | --- |
-| 1. Preserve and isolate | Rebuild the supplied baseline, compare with the training branch, retain the original exercises and exclude private media from every public file including embedded labs. |
-| 2. Teach safe service | Each of 15 lessons has an on-shift example. All 50 tickets finish in each mode. Wrong assets, missing evidence and unsafe actions are blocked or penalised. |
-| 3. Investigate networks and Linux | Changing prefix, cable, VLAN, lease, resolver, route, translation and listener changes the appropriate trace. Shell checks reflect host faults and per-host permissions. |
-| 4. Practise independently | All 13 orders and 13 network questions support three modes. Assessment defers corrections. Errors trigger a review and shorter interval. |
-| 5. Verify distribution | Each HTML file embeds scripts, styling, model and classic exercises. No installation, CDN, account or server is required. Pass bundle regressions and offline browser smoke tests. Manually open each downloaded file on the target desktop and check navigation, saves, frame pacing and touch controls before classroom deployment. |
-
-The browser exercises are simulations. The new rack lifecycle orders are decision drills. They do not model lifting, disposal, rail fitting or optical handling as physical actions. Packet traces cover selected IPv4 paths and do not emulate a full switch operating system. Assessment is for self-study. Local scores are editable.
-
-**Roadmap.** Validate direct file opening and sustained performance on a Ryzen 5 5600X, Radeon RX 6650 XT and 16 GB RAM. Test touch devices and assistive technology. Future work includes media custody sequences and supervised novice trials.
-
 ## Your first lab
 
-Choose **Start here** on the server view. A fan, a memory module and a drive are your first three targets. Drag the server to rotate it. Select a part directly, use the matching choice in the panel, or choose **Show me on the model** and select the marker. A wrong choice tells you what you found and lets you retry.
+From the hall, choose **Server → Start here**. A fan, a memory module and a drive are your first three targets. Drag the server to rotate it. Select a part directly, use the matching choice in the panel, or choose **Show me on the model** and select the marker. A wrong choice tells you what you found and lets you retry.
 
 **Learn → Choose a beginner lab** lets you start anywhere. Each step asks for one decision. A hint or a mistake puts the topic back into the recall queue. Try **a fresh question** after finishing a lab. The question changes the situation, so you have to use the idea again.
 
@@ -223,7 +235,23 @@ In Linux enter `help`, use the arrow keys to recall commands, or choose a quick 
 
 Airflow, power, boot, data, heat, storage and network paths illustrate concepts. They are not CFD, circuit or packet simulations. Sensor colours use example readings. Small soldered devices are representative examples. The lid is a cutaway for study. Safety preparation, authorisation, cable handling and service motions are simplified. Follow your site's authorised procedure and the exact equipment manual when working on actual systems.
 
+## Release checklist
+
+| Phase | Acceptance check |
+| --- | --- |
+| 1. Preserve and isolate | Rebuild the supplied baseline, compare with the training branch, retain the original exercises and exclude private media from every public file including embedded labs. |
+| 2. Teach safe service | Each of 15 lessons has an on-shift example. All 50 tickets finish in each mode. Wrong assets, missing evidence and unsafe actions are blocked or penalised. |
+| 3. Investigate networks and Linux | Changing prefix, cable, VLAN, lease, resolver, route, translation and listener changes the appropriate trace. Shell checks reflect host faults and per-host permissions. |
+| 4. Practise independently | All 13 orders and 13 network questions support three modes. Assessment defers corrections. Errors trigger a review and shorter interval. |
+| 5. Verify distribution | Each HTML file embeds scripts, styling, model and classic exercises. No installation, CDN, account or server is required. Pass bundle regressions and offline browser smoke tests. Manually open each downloaded file on the target desktop and check navigation, saves, frame pacing and touch controls before classroom deployment. |
+
+The browser exercises are simulations. The rack lifecycle orders are decision drills. They do not model lifting, disposal, rail fitting or optical handling as physical actions. Packet traces cover selected IPv4 paths and do not emulate a full switch operating system. Assessment is for self-study. Local scores are editable.
+
+**Roadmap.** Validate direct file opening and sustained performance on a Ryzen 5 5600X, Radeon RX 6650 XT and 16 GB RAM. Test touch devices and assistive technology. Future work includes media custody sequences and supervised novice trials.
+
 ## Tests
+
+The hardware assessment tests cover all six variants, blocked requests, repeated mistakes, stale readings, partial credit, escalation decisions and retry behaviour. They also check that the model shows the correct evidence after inspection.
 
 The workspace checks cover rack navigation, shared link state across both views, recording readings only after a check, and interrupted and completed pulls on the server model.
 
