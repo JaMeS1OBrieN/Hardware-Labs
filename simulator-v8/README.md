@@ -1,12 +1,22 @@
 # Hardware Labs
 
-**[Open the simulator](https://james1obrien.github.io/Hardware-Labs/simulator-v8/)** · **[Download V8.15 for offline use](https://github.com/JaMeS1OBrieN/Hardware-Labs/raw/refs/heads/v8-training/simulator-v8/index.html)** · [First lab](#your-first-lab) · [Controls](#controls)
+**[Open the simulator](https://james1obrien.github.io/Hardware-Labs/simulator-v8/)** · **[Download V8.16 for offline use](https://github.com/JaMeS1OBrieN/Hardware-Labs/raw/refs/heads/v8-training/simulator-v8/index.html)** · [First lab](#your-first-lab) · [Controls](#controls)
 
 Walk through a 40-rack data hall, open a dual-socket 2U server and investigate a fault. Follow a cable to its switch port, compare Linux output with hardware readings and decide whether to repair the server or call another team.
 
-> **Which version should I use?** GitHub Pages served V8.8 on 30 December 2026. Download the training build above for V8.15 and the features described below. For either edition, use a desktop browser with WebGL 2 and graphics acceleration.
+> **Which version should I use?** GitHub Pages served V8.8 on 30 December 2026. Download the training build above for V8.16 and the features described below. For either edition, use a desktop browser with WebGL 2 and graphics acceleration.
 
-## New in V8.15
+## New in V8.16
+
+**31 December 2026 · Desktop release**
+
+Choose **Start here** in the hall to find a cooling fan, a memory stick and a drive. If you have already started a lab, choose **Resume lab**.
+
+- **Prove the repair.** Open **Learn → Operations lab → DHCP · Two hosts, one fault**. After the team fixes the fault, try a ping before requesting an address. What is missing? Retry DHCP on each affected host, check the assigned address and test the gateway from both machines. The case stays open until both tests pass. Experiments during recovery leave your three first-choice marks intact.
+- **Trace the route.** Compare `ping 10.20.0.1`, `ping 10.20.0.53`, `ip neigh` and `dig peer.lab` in Linux. Reaching the DNS server by IP does not prove that it can resolve a name. In the subnet mask ticket, check why traffic to .53 now uses the router while .15 is the broadcast address for 10.20.0.0/28. Switch to **Logical** to follow the path after checking the address.
+- **Inspect the drive.** Each of the eight carriers has runners, staggered contacts and a keyed connector that mates with the backplane. These are illustrative models. In a storage assessment, take a disk reading before interpreting the indicator. Amber signals wear or failure, a dark indicator can mean a lost path and blue marks a rebuild. Compare **Media** with `hlraid show` before signing off.
+
+## V8.15
 
 **31 December 2026 · Two hosts, one fault**
 
@@ -70,7 +80,7 @@ Opening evidence earns 30 points, the service decision 20, findings 20, fresh ch
 4. Select the switch and choose **Locate in rack** to inspect the physical port. In free practice, unplug the switch end and return to **Logical**. Check the carrier and ping the peer again. Reconnect the lead and compare readings. **Physical** returns to the view you came from.
 5. Under **Server**, open **Parts** and select a drive, fan, power supply or memory module. Once the service controls allow removal, pull the arrow in its indicated direction and release at the prompt. A short drag cancels the extraction. The inspector buttons remain available. On a power supply, the plug control operates the individual lead.
 
-To start a beginner exercise, choose **Server → Start here** or open **Learn**. Open the sliders at the top right for graphics settings and the embedded classic lessons.
+To start a beginner exercise, choose **Start here** in the desktop hall or open **Learn**. Open the sliders at the top right for graphics settings and the embedded classic lessons.
 
 ## Guided memory repair
 
@@ -130,7 +140,7 @@ Try `chmod 600 notes` and repeat `cd notes`. A directory needs execute permissio
 
 ## Your first lab
 
-From the hall, choose **Server → Start here**. A fan, a memory module and a drive are your first three targets. Drag the server to rotate it. Select a part directly, use the matching choice in the panel, or choose **Show me on the model** and select the marker. A wrong choice tells you what you found and lets you retry.
+From the desktop hall, choose **Start here**. A fan, a memory module and a drive are your first three targets. Drag the server to rotate it. Select a part directly, use the matching choice in the panel, or choose **Show me on the model** and select the marker. A wrong choice tells you what you found and lets you retry.
 
 **Learn → Choose a beginner lab** lets you start anywhere. Each step asks for one decision. A hint or a mistake puts the topic back into the recall queue. Try **a fresh question** after finishing a lab. The question changes the situation, so you have to use the idea again.
 
@@ -270,6 +280,8 @@ The browser exercises are simulations. The rack lifecycle orders are decision dr
 **Roadmap.** Validate direct file opening and sustained performance on a Ryzen 5 5600X, Radeon RX 6650 XT and 16 GB RAM. Test touch devices and assistive technology. Future work includes media custody sequences and supervised novice trials.
 
 ## Tests
+
+V8.16 regression coverage includes missed lease renewals, early pings, a skipped host, incorrect network evidence, blocked drive pulls and incomplete rebuilds. The Node tests inspect all eight carrier connectors and compare indicators with the measured drive state.
 
 Two end-to-end simulated drive repairs select controls using visible ticket information. Additional checks cover hidden indicators, stale handover attachments, the loose clip, a stalled fan, disk mapping, ECC slot readings and both fault orders in all six paired network cases.
 
