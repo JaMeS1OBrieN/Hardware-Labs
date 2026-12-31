@@ -676,6 +676,7 @@ vm.runInContext(`
   go('lcCause0');assert(has('Collect all three'));
   go('lcLog');go('lcPorts');go('lcPool');
   const f=has('Stopped')?0:has('· 0 free')?1:2;
+  const prior=progress.field?.['lease'+f];
   faults.add(f);go('lcCause'+((f+1)%3));assert(has('lcCause0'));
   go('lcCause'+f);assert(has('lcPredict0'));
   go('lcPredict'+Number(f===0));
@@ -684,8 +685,18 @@ vm.runInContext(`
    go('lcTick');assert(has('T2 · 7 h'));go('lcTick');assert(has('169.254.8.10'));
   }else assert(has('Renewed · 4 h')&&!has('lcTick'));
   go('lcFix');go('lcCheck0');assert(has('lcCheck1'));go('lcCheck1');
+  go('lcPingA');assert(has('No route to 10.20.0.1')&&!has('Verified ·'));
+  go('lcNext');assert(has('lcRenewA'));go('lcRenewA');
+  assert(has('DHCP ACK')&&!has('lcRenewA')&&has('Ping pending'));
+  go('lcPingA');go('lcPingA');assert(!has('Verified ·')&&has('lcPingB'));
+  if(!f){
+   go('lcPingB');assert(has('lcRenewB')&&has('169.254.8.10')&&!has('Verified ·'));
+   go('lcRenewB');assert(has('DHCP ACK')&&!has('Verified ·'));
+  }else assert(!has('lcRenewB'));
+  assert.equal(progress.field?.['lease'+f],prior);
+  go('lcPingB');assert.equal(progress.field['lease'+f].score,33);
   assert(has('Verified · 1/3')&&has('10.20.0.14')&&!has('169.254'));
-  go('lcNext');
+  go('home');assert(has('DHCP results · '+(i+1)+' of 3'));go('lcContinue');assert(has('lcPorts'));
  }
  assert.equal(faults.size,3);go('lcReset');assert(has('lcPorts'));go('home');
  console.log('PASS three DHCP lease cases, evidence, T1/T2, expiry, verification and scoring');
@@ -1227,5 +1238,82 @@ vm.runInContext(`
   click('abandon');
  }
  console.log('PASS cross-checks for hidden drive and power details, array mapping, ECC slot, neighbouring rack and all six reordered callout pairs');
+}
+`,ctx);
+
+// Release checks. These inspect simulated data and scene buffers, not pixels.
+vm.runInContext(`
+{
+ const open=k=>{click('scenario:'+cases.find(c=>c.kind===k).index);click('locate');step(36)};
+ const prep=()=>['asset','window','esd'].forEach(k=>click('confirm:'+k));
+ const flush=()=>shellCommand('ip neigh flush dev eno1');
+ const replies=ip=>assert(shellCommand('ping -c 4 '+ip).includes('4 received'),ip);
+ click('difficulty:Assessment');
+ open('gateway');prep();flush();replies('10.20.0.1');
+ assert.equal(journal().samples[0].key,'gatewayIP');
+ assert(shellCommand('ip neigh').includes('10.20.0.1 '));
+ assert(!evidence.has('ping')&&!evidence.has('remote'));
+ shellCommand('ip route');replies('10.20.0.15');click('choose:route');
+ assert(!repaired,'Gateway echo cannot stand in for remote evidence');
+ assert(shellCommand('ping 10.40.0.9').includes('unreachable'));click('choose:route');assert(repaired);
+ replies('10.20.0.1');assert(!work.proof);
+ assert(shellCommand('traceroute 10.40.0.9').includes('2  10.40.0.9'));assert(!work.proof);
+ replies('10.40.0.9');assert(work.proof);click('abandon');
+ open('resolver');prep();flush();replies('10.20.0.53');
+ assert.equal(journal().samples[0].key,'dnsIP');
+ assert(shellCommand('ip neigh').includes('10.20.0.53 '));flush();
+ assert(!shellCommand('ip neigh').includes('10.20.0.53 '));
+ assert(!evidence.has('name')&&!evidence.has('ping'));
+ replies('10.20.0.15');click('choose:dns');assert(!repaired);
+ assert(shellCommand('dig peer.lab').includes('no resolver'));click('choose:dns');assert(repaired);
+ replies('10.20.0.53');assert(!work.proof);shellCommand('dig peer.lab');assert(work.proof);click('abandon');
+ open('mask');flush();
+ const trace=shellCommand('traceroute 10.20.0.53');
+ assert(trace.includes('1  10.20.0.1')&&trace.includes('2  10.20.0.53'));
+ assert(shellCommand('ip neigh').includes('10.20.0.1 ')&&!evidence.has('dnsIP'));flush();
+ assert(shellCommand('ping 10.20.0.15').includes('Broadcast'));
+ replies('10.20.0.53');
+ const nextHop=shellCommand('ip neigh');
+ assert(nextHop.includes('10.20.0.1 ')&&!nextHop.includes('10.20.0.53 ')&&!nextHop.includes('10.20.0.15 '));
+ replies('10.20.0.1');replies('10.40.0.9');click('abandon');
+ open('vlan');
+ for(const ip of ['10.20.0.1','10.20.0.53','10.20.0.15','10.40.0.9'])
+   assert(shellCommand('ping '+ip).includes('100% loss'));
+ click('abandon');
+ callout.start(4);click('locate');
+ for(const ip of ['10.20.0.1','10.20.0.53'])shellCommand('ping '+ip);
+ const latest=work.call.latest;assert(!latest.name&&!latest.ping&&!latest.remote);click('abandon');
+ console.log('PASS direct probes, next-hop cache, VLAN loss and rejection of substitute evidence before and after repair');
+
+ const marker=i=>getScene('high',distance).shift[4*groupOf['drive'+i]+3];
+ const mediaLabel=i=>Object.fromEntries(readings('drive'+i)).Media;
+ for(let i=0;i<8;i++){
+   const pins=hardware.filter(o=>o.id==='drive'+i&&o.p[2]<239&&o.c[0]===223/255);
+   assert.equal(pins.filter(o=>o.p[1]<40).length,28);
+   assert.equal(pins.filter(o=>o.p[1]>42).length,44);
+   assert(pins.every(o=>Math.abs(o.p[1]-41)>1));
+   assert.equal(new Set(pins.map(o=>o.s[2])).size,2);
+ }
+ for(const [kind,bays,code] of [['wear',[1],1.25],['plane',[4,5,6,7],2],['path',[0,2],2],['controller',[0,1,2,3,4,5,6,7],2]]){
+   open(kind);
+   for(let i=0;i<8;i++){assert.equal(marker(i),0);assert.equal(mediaLabel(i),'Not measured')}
+   click('probe:disk');
+   for(let i=0;i<8;i++){
+     assert.equal(marker(i),bays.includes(i)?code:0,kind+' bay '+(i+1));
+     assert.equal(mediaLabel(i),health(i));
+   }
+   click('abandon');
+ }
+ open('media');prep();const id=incident.component,i=Number(id.slice(5));
+ assert.equal(marker(i),0);click('probe:disk');click('probe:log');assert.equal(marker(i),1);
+ click('select:drive'+(i^1));click('handle');assert(!grip);
+ click('select:'+id);click('handle');step(18);click('remove');step(26);assert.equal(marker(i),2);
+ click('orient:rails');click('replace');step(26);assert.equal(marker(i),2);
+ click('handle');step(17);assert.equal(marker(i),1.5);
+ click('rebuild');assert.equal(marker(i),1.5);assert.equal(mediaLabel(i),'Copy '+rebuild+'%');
+ shellCommand('hlraid show');assert(!work.proof);
+ click('rebuild');assert.equal(marker(i),0);assert.equal(mediaLabel(i),'Online');
+ shellCommand('hlraid show');assert(work.proof);click('abandon');
+ console.log('PASS all eight keyed connectors, hidden and measured drive states, wrong bay, latch, rebuilding and verification');
 }
 `,ctx);
