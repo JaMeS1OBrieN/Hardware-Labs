@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.15 · Data center simulator</title>
+<title>Hardware Labs 8.16 · Data center simulator</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -1233,19 +1233,33 @@ function drives(){
   seq(8,i=>{
     const x=-173+i*24,id='drive'+i;
     registration(id,[x,43,298],[22.3,69,132],[0,0,154],[.38,.36],[1.13,.37]);
-    block(bp,[x,47,232],[12,55,6],'nylon',.8);
+    // The receptacle stays on the backplane. Its narrow key fits between
+    // the two edge blades and remains visible with the carrier withdrawn.
+    for(let s of [-1,1])block(bp,[x+s*3.75,46,233.85],[4.4,52,7.2],'nylon',.42);
+    for(let y of [22,41,70])block(bp,[x,y,233.85],[3.3,1.5,7.2],'nylon',.23);
     block(bp,[x,47,227],[9,57,3],'carbon');
     for(let j=0;j<20;j++)block(bp,[x,23+j*2.35,225],[4,.8,1.4],'solder');
     block(id,[x,43,291],[15.4,67,100],'zinc',1.7);
     block(id,[x,43,290],[16.4,63,94],'alloy',.65);
     for(let s of [-1,1]){
       block(id,[x+9*s,43,288],[1.5,65,112],'steelblue',.6);
-      for(let y of [15,70])for(let z of [253,328])screw(id,[x+9.75*s,y,z],3.6,mul(X,s));
+      for(let y of [15,70]){
+        for(let z of [253,328])screw(id,[x+9.75*s,y,z],3.6,mul(X,s));
+        for(let z of [268,289,310])block(id,[x+9.74*s,y,z],[.28,4,12],'carbon',.12);
+      }
+      for(let y of [11.4,74.6])block(id,[x+9.88*s,y,289],[.95,1.3,96],'zinc',.42);
       mark(id,[x+9.9*s,42,289],75,43,sticker('NVMe   1.92 TB    /  0'+(i+1),'U.2  •  PCIe    x4','S/N   NV-1894-23'+(i+1),'#1c3745',276,128),s>0?sideR:sideL);
     }
-    block(id,[x,46,240],[11,52,5],'nylon',.53);
-    block(id,[x,46,236],[1.9,46,5.5],'card');
-    seq(36,j=>{for(let s of [-1,1])block(id,[x+s,26+j*1.1,235],[.25,.68,3.15],'brass')});
+    block(id,[x,46,239.8],[11,52,4.6],'nylon',.53);
+    // Stagger the contact tips to show the order of engagement. The
+    // simplified groups illustrate the keying, not an electrical pinout.
+    for(const [lo,hi,count] of [[24,39.4,14],[42.6,68,22]]){
+      block(id,[x,(lo+hi)/2,234.75],[1.9,hi-lo,6.5],'card',.16);
+      seq(count,j=>{
+        const length=j%5===0?5.42:4.54;
+        for(let s of [-1,1])block(id,[x+1.03*s,lo+(j+.5)*(hi-lo)/count,237.35-length/2],[.23,.68,length],'brass');
+      });
+    }
     block(id,[x,43,348],[22.6,67.5,12],'nylon',1.45);
     block(id,[x,44,354],[18.3,60,3],'carbon',.94);
     // Backing grille stays in the chassis-side fascia when the lever swings out.
@@ -2215,6 +2229,7 @@ void main(){
  if(mode==1){
    if(params.z==3.)a=vec3(.15,.96,.65);
    else if(params.z==4.)a=vec3(1.,.55,.09);
+   else if(params.z==1.5)a=vec3(.11,.54,1.);
    else if(params.z>1.5)a=vec3(.06,.08,.092);
    else if(params.z>.5)a=vec3(1.,.43,.04);
    col=vec4(a*1.23,1.);nm=vec4((mat3(view)*n)*.5+.5,1.);return;
@@ -2683,7 +2698,8 @@ function readings(id){
     else out.push(['Input and output','Not measured']);
   }
   if(id.startsWith('drive')){
-    const n=Number(id.slice(5));out.push(['Interface','NVMe  /  U.2'],['Capacity','1.92 TB'],['Mirror','Bay '+(n+1)+' + '+((n^1)+1)],['Logical disk',volumeName(n>>1)]);
+    const n=Number(id.slice(5));out.push(['Interface','NVMe  /  U.2'],['Capacity','1.92 TB'],['Mirror','Bay '+(n+1)+' + '+((n^1)+1)],['Logical disk',volumeName(n>>1)],
+      ['Media',!canShowReading('disk')?'Not measured':powerOff?'Offline':health(n)]);
   }
   if(id.startsWith('ram'))out.push(['Capacity','32 GiB'],['Type','ECC RDIMM'],['Slot',byName(id).slice(5)]);
   if(id.startsWith('cpu')||id.startsWith('sink'))out.push(['CPU temperature',outOfService?'Offline':temperatures()[1+Number(id.slice(-1))]+' °C']);
@@ -2823,6 +2839,14 @@ function getScene(quality,dist){
     }
     let id=groupNames[i],d=displacement(id);
     let status=powerOff||removed.has(id)?2:markedFault(id)?1:0;
+    if(id.startsWith('drive')&&!powerOff&&canShowReading('disk')){
+      const n=Number(id.slice(5));
+      // A missing path is not a failed drive. Keep the lamp dark unless
+      // the controller has identified a media fault on this exact carrier.
+      if(memberDown(n))status=markedFault(id)&&!removed.has(id)&&!pathOpen(n)?1:2;
+      else if(recoveryPending()&&incident.component===id)status=1.5;
+      else if(failed('wear')&&n===1)status=1.25;
+    }
     if(id.startsWith('psu')&&canShowReading('power')&&!hasAC(+id.slice(-1)))status=2;
     if(grip?.id===id&&grip.action)status=2;
     if(id==='nic'&&canShowReading('link')&&!carrier())status=2;
@@ -2921,14 +2945,26 @@ function memoryEvent(){
 }
 function nicPresent(){return !bench.lever&&!anyFailure('riser','missingNic')&&!removed.has('riser')&&!removed.has('nic')}
 function carrier(){return patchLab.wired()&&nicPresent()&&!powerOff&&!anyFailure('cord','disabled','switchDown')}
-function pingOK(){return carrier()&&patchLab.vlan(patchLab.port())===20&&!anyFailure('vlan','address','mask','duplicate')}
+// The assigned /24 contains the peer, gateway and resolver. With the wrong
+// /28, .15 is broadcast, .1 remains local and .53 needs the router. This
+// teaching router forwards traffic back to the full /24 when required.
+const echoTargets={ping:'10.20.0.15',gatewayIP:'10.20.0.1',dnsIP:'10.20.0.53',remote:'10.40.0.9'};
+Object.assign(probes,{gatewayIP:'Ping gateway',dnsIP:'Ping DNS server'});
+function viaRouter(key){
+ return key==='remote'||failed('address')||failed('mask')&&(key==='dnsIP'||key==='name');
+}
+function pingOK(key='ping'){
+ if(!carrier()||patchLab.vlan(patchLab.port())!==20||anyFailure('vlan','address','duplicate'))return false;
+ if(key==='ping'&&failed('mask'))return false;
+ return !viaRouter(key)||!failed('gateway');
+}
 function booted(){return bmcOnline()&&!powerOff&&!anyFailure('boot','bios','cpuBoot')}
 const recoveryPending=()=>where()&&incident.kind==='media'&&repaired&&rebuild<100;
 const awaitingLock=i=>grip?.id==='drive'+i&&!!grip.action;
 const memberDown=i=>pathOpen(i)||awaitingLock(i)||removed.has('drive'+i)||matches('drive'+i)||failed('controller')||removed.has('raid')||failed('plane')&&i>=4||failed('path')&&[0,2].includes(i);
 const health=i=>pathOpen(i)?'Path open':awaitingLock(i)?'Unlatched':memberDown(i)?removed.has('drive'+i)?'Empty':matches('drive'+i)?'Failed':'Offline':recoveryPending()&&incident.component==='drive'+i?'Copy '+rebuild+'%':failed('wear')&&i===1?'Wear alert':'Online';
 const mirrorState=j=>memberDown(j)&&memberDown(j+1)?'Unavailable':memberDown(j)||memberDown(j+1)?'Degraded':recoveryPending()&&Math.floor(Number(incident.component.slice(5))/2)===j/2?'Rebuilding '+rebuild+'%':'Mirrored';
-const linuxOnly='kernel usage free space process addr arp ping route remote name'.split(' ');
+const linuxOnly='kernel usage free space process addr arp ping gatewayIP dnsIP route remote name'.split(' ');
 function readout(key){
  const k=fault(), t=temperatures(), ip=failed('address')?'10.30.0.14':'10.20.0.14',mask=failed('mask')?28:24,hot=k==='worker',busy=['busy','limit'].includes(k);
  const net=nicPresent()?'eno1   '+(failed('disabled')?'DOWN (admin)':carrier()?'UP, LOWER_UP':'UP, NO-CARRIER'):'eno1   device absent';
@@ -2945,9 +2981,12 @@ function readout(key){
  case 'addr':return nicPresent()?net+'\ninet '+ip+'/'+mask+'   brd '+(failed('mask')?'10.20.0.15':ip.slice(0,-2)+'255')+'\nAssigned 10.20.0.14/24':net;
  case 'arp':return arpTable();
  case 'switch':if(!where())return patchLab.switchReading();return 'S1/'+patchLab.port()+'   access VLAN '+(failed('vlan')?30:20)+'   '+(failed('switchDown')?'policy disabled':carrier()?'up':'no carrier')+'\nPeer S1/12   VLAN 20\n'+(patchLab.port()===16?'S1/16   connected\n':'Approved spare S1/16   VLAN 20\n')+(failed('cord')?'Lead test • open pair':failed('duplicate')?'IP conflict • 10.20.0.14 seen at two MACs':'Lead test • pass');
- case 'ping':case 'remote':if(key==='remote'&&failed('gateway'))return '10.40.0.9   Network is unreachable';return (key==='ping'?'10.20.0.15':'10.40.0.9')+'   4 sent   '+(pingOK()?'4 received • 0% loss':'0 received • 100% loss');
+ case 'ping':case 'gatewayIP':case 'dnsIP':case 'remote':
+  if(!nicPresent()||viaRouter(key)&&failed('gateway'))return echoTargets[key]+'   Network is unreachable';
+  if(key==='ping'&&failed('mask'))return '10.20.0.15   Broadcast address • unicast ping not sent';
+  return echoTargets[key]+'   4 sent   '+(pingOK(key)?'4 received • 0% loss':'0 received • 100% loss');
  case 'route':return !nicPresent()?'No data interface routes':(failed('gateway')?'':'default via '+ip.slice(0,-2)+'1 dev eno1\n')+ip.slice(0,-2)+'0/'+mask+' dev eno1 scope link';
- case 'name':return failed('resolver')?'Temporary failure in name resolution • no resolver':pingOK()?'10.20.0.15   peer.lab':'Resolver unreachable • 10.20.0.53 configured, query timed out';
+ case 'name':return failed('resolver')?'Temporary failure in name resolution • no resolver':pingOK('name')?'10.20.0.15   peer.lab':'Resolver unreachable • 10.20.0.53 configured, query timed out';
  case 'usage':return 'CPU busy   '+(busy?'98%':'26%')+'   clock '+(k==='limit'?'1.2':'2.6')+' GHz\nPID    CPU%   COMMAND\n245    '+(busy?'96.2':'14.1')+'   '+(k==='busy'?'benchmark':'worker');
  case 'free':return '       total   used   available\nMem    '+capacity()+'Gi   '+(hot?capacity()-3:96)+'Gi   '+(hot?1:capacity()-105)+'Gi\nSwap   8Gi     '+(hot?7:0)+'Gi';
  case 'space':return 'Filesystem   Size   Use%   Mounted on\n/dev/sda2    100G   '+(k==='full'?'100':'38')+'%    /\n'+Array.from({length:4},(_,i)=>mirrorState(2*i)==='Unavailable'||i===0&&k==='mount'?'':volumeName(i)+'     1.7T   31%    /data'+i).filter(Boolean).join('\n');
@@ -2963,8 +3002,10 @@ function arpTable(format='ip neigh'){
  const cache=journal().neighbours, rows=[];
  if(cache.peer&&!anyFailure('address','mask'))
   rows.push(['10.20.0.15','peer.lab',pingOK()?'02:00:00:20:00:15':'']);
- if(cache.gateway&&!failed('gateway'))
-  rows.push([failed('address')?'10.30.0.1':'10.20.0.1','gateway.lab',pingOK()?'02:00:00:20:00:01':'']);
+ if(cache.gateway)
+  rows.push([failed('address')?'10.30.0.1':'10.20.0.1','gateway.lab',pingOK('gatewayIP')?'02:00:00:20:00:01':'']);
+ if(cache.dns&&!viaRouter('dnsIP'))
+  rows.push([echoTargets.dnsIP,'dns.lab',pingOK('dnsIP')?'02:00:00:20:00:53':'']);
  if(!rows.length)return 'No neighbour entries on eno1';
  const numeric=format.includes('n')&&format.startsWith('arp');
  const bsd=/^arp -[an]*a/.test(format);
@@ -3019,16 +3060,22 @@ function eventLog(){
  const j=journal();
  return [where()?'Opening alert • '+incident.alarm:'',...j.events,where()&&repaired?'Disposition • '+actionsList[incident.due]:''].filter(Boolean).join('\n')||'No recent alerts';
 }
+function learnNeighbour(j,key){
+ if(!nicPresent()||(!Object.hasOwn(echoTargets,key)&&(key!=='name'||failed('resolver'))))return;
+ if(viaRouter(key)){
+  if(!failed('gateway'))j.neighbours.gateway=true;
+ }else if(key==='gatewayIP')j.neighbours.gateway=true;
+ else if(key==='ping'){
+  if(!failed('mask'))j.neighbours.peer=true;
+ }else j.neighbours.dns=true;
+}
 function sample(key,os=false,format){
  if(!Object.hasOwn(probes,key))return 'Unknown check.';
  if(key!=='switch'&&!bmcOnline())return 'No standby power. Restore power to use diagnostics.';
  if((os||linuxOnly.includes(key))&&!booted())return 'Linux unavailable. Check management and POST.';
  if(powerOff&&!['log','power','firm','post','switch'].includes(key))return 'Standby. Start the server for live measurements.';
  const j=journal();
- if(nicPresent()){
-  if(key==='ping')j.neighbours.peer=true;
-  if(key==='remote'&&!failed('gateway'))j.neighbours.gateway=true;
- }
+ learnNeighbour(j,key);
  const value=key==='arp'?arpTable(format):readout(key);
  const row={key,value,seq:++j.serial,boot:j.boot,source:os?'CLI':key==='switch'?'Switch':linuxOnly.includes(key)?'OS':'BMC'};
  j.samples.unshift(row);j.samples.length=Math.min(j.samples.length,48);
@@ -3063,7 +3110,7 @@ const commandGroups=[
  ['Host and boot',{'hostname':'host','lscpu':'cpu','dmesg':'kernel','journalctl -k -b':'kernel','systemctl status worker':'process','journalctl -u worker':'workerLog'}],
  ['Load and storage',{'top':'usage','free -h':'free','df -h':'space','lsblk':'volumes','hlraid show':'disk','findmnt /data0':'mount0','ps aux':'usage'}],
  ['Hardware',{'sensors':'thermal','lspci':'pci','ipmitool sensor':'thermal','ipmitool sel list':'log','ipmitool dcmi power reading':'power','dmidecode -t memory':'memory'}],
- ['Network',{'ip addr':'addr','ip a':'addr','ip link':'link','ip route':'route','ping 10.20.0.15':'ping','ping 10.40.0.9':'remote','getent hosts peer.lab':'name','ethtool eno1':'link'}],
+ ['Network',{'ip addr':'addr','ip a':'addr','ip link':'link','ip route':'route',...Object.fromEntries(Object.entries(echoTargets).map(([k,ip])=>['ping '+ip,k])),'getent hosts peer.lab':'name','ethtool eno1':'link'}],
  ['ARP and neighbours',{'arp':'arp','arp -a':'arp','arp -n':'arp','arp -an':'arp','ip neigh':'arp','ip neigh show':'arp','ip neigh flush dev eno1':'flushNeighbours'}]
 ];
 const commandMap=Object.assign({},...commandGroups.map(g=>g[1]));
@@ -3127,7 +3174,7 @@ function diagnostics(){
  return tabs+info+'<div class="mini"><b>Management controller</b><span>'+(bmcOnline()?'Available':'Offline')+'</span></div>'+
  actions(button('startup','Startup trace'),button('map','Thermal view','show'))+
  (output?'<h3>'+probes[currentProbe]+' · last check</h3><pre class="console" aria-live="polite">'+safe(output)+'</pre>'+button('probe:'+currentProbe,'Refresh reading','reset','wide'):'<p>Check past events against current readings. The BMC can respond on standby even when Linux is down.</p>')+
- [['Hardware & boot','log post power thermal memory disk pci firm'],['Network','link switch addr arp ping route remote name'],['Operating system','usage free space process kernel']].map(([label,keys])=>'<h3>'+label+'</h3><div class="grid">'+keys.split(' ').map(k=>button('probe:'+k,(where()&&evidence.has(k)?'✓ ':'')+probes[k],'',output&&currentProbe===k?'on':'')).join('')+'</div>').join('')+
+ [['Hardware & boot','log post power thermal memory disk pci firm'],['Network','link switch addr arp ping route gatewayIP remote dnsIP name'],['Operating system','usage free space process kernel']].map(([label,keys])=>'<h3>'+label+'</h3><div class="grid">'+keys.split(' ').map(k=>button('probe:'+k,(where()&&evidence.has(k)?'✓ ':'')+probes[k],'',output&&currentProbe===k?'on':'')).join('')+'</div>').join('')+
  (incident?button('tickets','Review ticket','work','wide'):'');
 }
 function startupPanel(){
@@ -3161,6 +3208,8 @@ function commandTip(name){
  'ip link':'LOWER_UP means physical signal. A wrong VLAN can still block traffic.',
  'ip route':'The default route sends off-subnet traffic to a router.',
  'ip neigh':'Check local IP to hardware address mappings.',arp:'Look up local neighbours. -n skips names.',
+ 'ping 10.20.0.1':'Test the local router interface. Check ip route separately to see whether Linux uses it for remote traffic.',
+ 'ping 10.20.0.53':'Test the resolver by IP. To check whether the name service works, try dig peer.lab too.',
  ping:'Send four echo probes. Loss alone cannot identify a cable fault.',
  traceroute:'Find successive routers by limiting the number of hops. Stars mean no response.',
  dig:'Ask the name server for an IPv4 record.',nslookup:'Compare name lookup with ping by address.',
@@ -3187,12 +3236,15 @@ function fieldTool(cmd,j){
    if(target!=='peer.lab')return dns?'NXDOMAIN':target+': Name or service not known';
    if(dns)return op==='dig'?'status: NOERROR\n;; ANSWER SECTION:\npeer.lab. 60 IN A 10.20.0.15':'Server: 10.20.0.53\nName: peer.lab\nAddress: 10.20.0.15';
   }
-  const remote=target==='10.40.0.9';
-  if(!remote&&!['peer.lab','10.20.0.15'].includes(target))return 'Outside simulated topology';
-  if(remote&&failed('gateway')){if(op==='ping')sample('remote',true);return 'Network is unreachable'}
-  if(op==='ping')return sample(remote?'remote':'ping',true);
-  if(!work?.call)sample(remote?'remote':'ping',true);
-  return 'traceroute to '+target+'\n'+(pingOK()?(remote?'1  10.20.0.1  0.3 ms\n2  10.40.0.9  1.2 ms':'1  10.20.0.15  0.2 ms'):'1  * * *');
+  const key=target==='peer.lab'?'ping':Object.keys(echoTargets).find(k=>echoTargets[k]===target);
+  if(!key)return 'Outside simulated topology';
+  if(op==='ping')return sample(key,true);
+  // A trace resolves its next hop but is not proof of four echo replies.
+  learnNeighbour(j,key);
+  if(!nicPresent()||viaRouter(key)&&failed('gateway'))return 'Network is unreachable';
+  if(key==='ping'&&failed('mask'))return readout(key);
+  return 'traceroute to '+target+'\n'+(!pingOK(key)?'1  * * *':viaRouter(key)?
+   '1  10.20.0.1  0.3 ms\n2  '+echoTargets[key]+'  1.2 ms':'1  '+echoTargets[key]+'  0.2 ms');
  }
  if(op==='ethtool')return target?'Cannot get device settings: No such device':'Usage: ethtool eno1';
  if(!['pwd','ls','cat','cd','mkdir','chmod'].includes(op))return 'Unsupported in the simulator. Enter help.';
@@ -5664,7 +5716,7 @@ const opsLab=(()=>{
   if(view!=='lease'||!lease)return;
   const l=lease, n=Number(id.slice(-1));
   function retry(msg){l.note=msg;l.miss.add(l.stage)}
-  if(id==='lcNext'&&l.stage===4){startLease((l.fault+1)%3);return}
+  if(id==='lcNext'&&l.stage===5){startLease((l.fault+1)%3);return}
   if(id==='lcReset'){startLease(l.fault);return}
   if(l.stage===0){
    if(['lcPorts','lcLog','lcPool'].includes(id)){l.seen.add(id);l.note='';return}
@@ -5681,7 +5733,24 @@ const opsLab=(()=>{
    l.stage++;l.note=['The service team restarted DHCP.','The address team expanded the pool.','The network team moved port 18 to VLAN 20.'][l.fault];
   }else if(l.stage===3&&/^lcCheck[012]$/.test(id)){
    if(n!==1)return retry(n===0?'Both lights were green before the change. What proves an address was issued?':'B could already reach the gateway with a valid lease. Verify A too.');
-   l.stage++;l.note='';
+   l.stage=4;l.note='The team has made the change. Test each host before closing the case.';
+   l.leased=[false,l.time!==480];l.pinged=[false,false];
+  }else if(l.stage===4&&/^lc(Renew|Ping)[AB]$/.test(id)){
+   const i=Number(id.endsWith('B')),name=i?'B':'A';
+   if(id.startsWith('lcRenew')){
+    if(l.leased[i])return;
+    l.leased[i]=true;
+    l.note=name+' · DHCP ACK. The server confirmed 10.20.0.'+(14+i)+'/24 and gateway 10.20.0.1. Now test the route.';
+    return;
+   }
+   if(!l.leased[i]){
+    l.note=name+' · No route to 10.20.0.1. A link-local address only works on this link. Retry DHCP on '+name+' first.';
+    return;
+   }
+   l.pinged[i]=true;
+   l.note=name+' · 4 sent, 4 replies from 10.20.0.1. Check the other host.';
+   if(!l.pinged.every(Boolean))return;
+   l.stage=5;l.note='';
    const days=l.miss.size?1:3;
    progress.field??={};
    progress.field['lease'+l.fault]={days,due:Date.now()+days*86400000,score:Math.round((3-l.miss.size)*100/3),mode:1};
@@ -5690,10 +5759,16 @@ const opsLab=(()=>{
  }
  function leasePanel(){
   const {fault:f,time:t,seen,stage:s,note,miss}=lease;
-  const down=f===0,expired=t===480,done=s===4;
-  const host=(name,ip,ok)=>'<div><b>'+name+'</b><br>'+ip+'<br><span style="color:var(--'+(ok?'active':'amber')+')">'+(ok?'Gateway replies':'No route')+'</span></div>';
-  const map='<div class="leaseMap">'+host('A · Port 18',done?'10.20.0.14/24':'169.254.8.9/16',done)+host('B · Port 19',expired&&!done?'169.254.8.10/16':'10.20.0.15/24',!expired||done)+'<strong>TOR 01 &nbsp; / &nbsp; Both links up</strong></div>';
-  const clock='<h3>Lease B · '+t/60+' h elapsed</h3><div class="leaseTrack"><i style="width:'+100*t/480+'%"></i></div>';
+  const down=f===0,expired=t===480;
+  const host=i=>{
+   const valid=s>=4?lease.leased[i]:i&&!expired;
+   const reply=valid&&(s<4||lease.pinged[i]);
+   const ip=valid?'10.20.0.'+(14+i)+'/24':'169.254.8.'+(9+i)+'/16';
+   const status=!valid?'No route':reply?'Gateway replies':'Ping pending';
+   return '<div><b>'+(i?'B · Port 19':'A · Port 18')+'</b><br>'+ip+'<br><span style="color:var(--'+(reply?'active':'amber')+')">'+status+'</span></div>';
+  };
+  const map='<div class="leaseMap">'+host(0)+host(1)+'<strong>TOR 01 &nbsp; / &nbsp; Both links up</strong></div>';
+  const clock='<h3>Time since fault · '+t/60+' h</h3><div class="leaseTrack"><i style="width:'+100*t/480+'%"></i></div>';
   let body='';
   if(s===0){
    const read=(id,label,result)=>seen.has(id)?card(label,result):row(id,label);
@@ -5712,11 +5787,20 @@ const opsLab=(()=>{
     (down&&!expired?row('lcTick',t===240?'Advance to rebinding · 7 h':'Advance to expiry · 8 h'):row('lcFix','Request team fix · '+causes[f]));
   }else if(s===3){
    body='<h3>How will you verify recovery?</h3>'+row('lcCheck0','Inspect the link lights')+row('lcCheck1','Retry DHCP on affected hosts, check leases and ping the gateway from both')+row('lcCheck2','Ping the gateway from B only');
+  }else if(s===4){
+   body='<h3>Prove both hosts can reach 10.20.0.1</h3>'+['A','B'].map((name,i)=>
+    lease.pinged[i]?card(name+' · Gateway verified','4 sent, 4 replies from 10.20.0.1'):
+    actions(lease.leased[i]?'':b('lcRenew'+name,'Retry DHCP on '+name),b('lcPing'+name,'Ping from '+name))).join('');
   }else{
    body=card('Verified · '+(3-miss.size)+'/3 first choices',causes[f]+'. '+(expired?'A and B acquired new leases.':'A acquired a lease. B renewed its own.')+' Both received gateway 10.20.0.1 and both pings returned replies.')+
     '<p>A link light confirms a physical connection. An existing lease can keep a neighbour online even while new requests fail.</p>'+row('lcNext','Try another fault');
   }
-  return map+(note?'<p role="status">'+note+'</p>':'')+body+
+  const history=s>=3?'<details><summary>Review the diagnosis</summary><p>'+causes[f]+'. '+[
+   'The request reached the server interface, but the service was stopped. An existing lease hid the outage on B until expiry.',
+   'A needed a free address. B could renew its own address even when none were free.',
+   'Port 18 was on VLAN 30. A’s request could not reach the DHCP server on VLAN 20. B stayed on the correct VLAN.'
+  ][f]+'</p></details>':'';
+  return map+(note?'<p role="status">'+note+'</p>':'')+body+history+
    '<details><summary>How the clock works</summary><p>DHCP lends a host its network settings. This lab uses an eight-hour lease with renewal at 50% and rebinding at 87.5%. The clock skips retries. Both clients use IPv4 link-local fallback after failed discovery. Real client settings and timers vary.</p></details>'+b('lcReset','Restart this case');
  }
  function home(){
@@ -5724,13 +5808,16 @@ const opsLab=(()=>{
    const r=progress.field?.[k];
    return !r?'':(Date.now()>=r.due?' · Due':r.score<100?' · Review':' · ✓')+' '+r.score+'%';
   };
+  const checks=causes.map((cause,i)=>mark('lease'+i)?'<li>'+cause+mark('lease'+i)+'</li>':'').join('');
+  const scores=checks?'<details><summary>DHCP results · '+causes.filter((_,i)=>progress.field?.['lease'+i]).length+' of 3</summary><p>Scores track your first choices. Repeat missed cases after one day and clean runs after three.</p><ul>'+checks+'</ul></details>':'';
   return '<p>Start with the handbook. Explore the network, then take a work order. These exercises leave your 3D rack unchanged.</p>'+glossary()+
-   '<h3>01 / Workbench</h3>'+row('lease','DHCP · Two hosts, one fault')+row('network','Subnet calculator & packet journey')+row('services','DHCP to web service · fault lab')+row('cable','Terminate and test copper')+
+   '<h3>01 / Workbench</h3>'+row('lease','DHCP · Two hosts, one fault')+scores+(lease?.stage===5?row('lcContinue','Try the next DHCP fault'):'')+row('network','Subnet calculator & packet journey')+row('services','DHCP to web service · fault lab')+row('cable','Terminate and test copper')+
    '<h3>02 / Decision drills</h3>'+actions(...names.map((n,i)=>b('mode'+i,n,i===mode)))+
    '<p>'+['Worked explanations before each decision.','Hints on demand. A hint flags the step for review.','Submit one decision per step. Score and feedback appear at the end.'][mode]+'</p>'+
    row('quiz','Network checks'+mark('network'))+jobs.map((j,i)=>row('job'+i,pad(i+1)+' · '+j[0]+mark('job'+i))).join('');
  }
  function act(id){
+  if(id==='lcContinue'&&view==='home'&&lease?.stage===5){view='lease';return leaseAction('lcNext')}
   if(id==='lease'||id.startsWith('lc'))return leaseAction(id);
   const n=Number(id.match(/\d+$/)?.[0]);
   if(id==='probe'){probe();return}
@@ -5770,7 +5857,7 @@ const opsLab=(()=>{
  }
  function draw(top){
   const title={home:'Operations lab',lease:'DHCP lease clock',services:'Service path',network:'Packet journey',cable:'Copper bench',quiz:'Network checks',job:'Field order'}[view];
-  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.15',title,
+  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.16',title,
    (view==='home'?button('learn','← Learning path'):b('home','← Operations lab'))+
    (view==='home'?home():view==='lease'?leasePanel():view==='services'?services():view==='network'?network():view==='cable'?cable():exercise()),top);
  }
@@ -6480,7 +6567,7 @@ function panel(top){
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.15','Controls & display',
+    showPanel('Hardware Labs   /   8.16','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
@@ -6499,7 +6586,7 @@ function syncUI(top=true){
   aimAtServer('');
   if(where()&&work.dimmJob)coverTarget=Number(work.dimmJob.open);
   $('app').classList.toggle('expanded',details);$('server').setAttribute('aria-pressed',String(!hall));$('hall').setAttribute('aria-pressed',String(hall));
-  $('learnNav').classList.toggle('on',['learn','lesson','flow','progress','experiment','guide'].includes(page));$('diagNav').classList.toggle('on',['diag','snapshots','startup'].includes(page));
+  $('learnNav').classList.toggle('on',['learn','lesson','flow','progress','experiment','guide','field'].includes(page));$('diagNav').classList.toggle('on',['diag','snapshots','startup'].includes(page));
   $('job').classList.toggle('on',page==='tickets'||page==='assessment');$('gear').classList.toggle('on',page==='settings');
   $('job').querySelector('i').hidden=!incident&&!assessmentUI.active();
   $('location').textContent=hall?hallLabel():only?byName(only):active;
@@ -6511,7 +6598,7 @@ function syncUI(top=true){
   let special=!hall&&mode!=='all';
   $('restore').hidden=!special;
   $('hint').textContent=hall?'':special?'':touchDevice?'Tap a part  ·  Drag to orbit  ·  Pinch to zoom':'Click a part   /   Drag to orbit   /   Scroll to zoom';
-  $('guideLaunch').hidden=hall||details||special||!!incident||!!shiftRun||powerOff||coach.pending()<0;
+  $('guideLaunch').hidden=(hall&&(touchDevice||innerWidth<=900||!!rail))||details||special||!!incident||!!shiftRun||assessmentUI.active()||powerOff||coach.pending()<0;
   $('guideLaunch').textContent=progress.firstLabs.cursor||coach.count()?'Resume lab':'Start here';
   $('guidePin').hidden=true;
   if(page==='assessment'&&assessmentUI.active()){
@@ -6992,15 +7079,16 @@ body.logical-open #drawer:not([data-page=diag],[data-page=term],[data-page=snaps
   selectedNode=k;
   const [name,label,detail,,test]=nodes[k];
   for(const node of board.querySelectorAll('[data-node]'))node.setAttribute('aria-pressed',String(node.dataset.node===k));
+  const routedDNS=k==='dns'&&viaRouter('name')&&canShowReading('addr');
   for(const path of board.querySelectorAll('[data-edge]')){
    const end=path.dataset.edge;
-   const lit=carrier()&&(end==='sw'||end===k||end==='gateway'&&k==='remote');
+   const lit=carrier()&&(end==='sw'||end===k||end==='gateway'&&(k==='remote'||routedDNS));
    path.classList.toggle('lit',lit);
    if(lit)path.parentNode.append(path);
    path.classList.toggle('down',end==='sw'&&!carrier());
   }
   $('netTitle').textContent=name+' · '+label;
-  $('netDetail').textContent=detail;
+  $('netDetail').textContent=detail+(routedDNS?' · Resolver outside the host subnet. Check the default route.':'');
   $('netLocate').textContent=k==='host'?'Inspect NIC':k==='sw'||k==='peer'?'Locate in rack':'Linux console';
   $('netProbe').textContent=test;
   $('netRead').classList.toggle('empty',true);
@@ -7013,8 +7101,8 @@ body.logical-open #drawer:not([data-page=diag],[data-page=term],[data-page=snaps
   $('netRead').textContent=output;
   if(page==='diag'||page==='snapshots')syncUI(false);
   $('netRead').scrollIntoView?.({block:'nearest'});
-  if(['ping','remote','name'].includes(currentProbe)&&booted()&&pingOK()&&
-   !(currentProbe==='remote'&&failed('gateway'))&&!(currentProbe==='name'&&failed('resolver'))){
+  if(['ping','remote','name'].includes(currentProbe)&&booted()&&pingOK(currentProbe)&&
+   !(currentProbe==='name'&&failed('resolver'))){
    for(const svg of board.querySelectorAll('.netLines')){
     svg.classList.remove('sent');
     svg.getBoundingClientRect();
