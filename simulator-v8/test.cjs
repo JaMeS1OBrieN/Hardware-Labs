@@ -669,6 +669,28 @@ vm.runInContext(`
 `,ctx);
 vm.runInContext(`
 {
+ const go=id=>click('field:'+id), has=str=>content.innerHTML.includes(str);
+ click('learn');go('home');assert(has('field:lease'));go('lease');
+ const faults=new Set();
+ for(let i=0;i<3;i++){
+  go('lcCause0');assert(has('Collect all three'));
+  go('lcLog');go('lcPorts');go('lcPool');
+  const f=has('Stopped')?0:has('· 0 free')?1:2;
+  faults.add(f);go('lcCause'+((f+1)%3));assert(has('lcCause0'));
+  go('lcCause'+f);assert(has('lcPredict0'));
+  go('lcPredict'+Number(f===0));
+  if(!f){
+   assert(has('T1 · 4 h'));go('lcFix');assert(has('lcTick'));
+   go('lcTick');assert(has('T2 · 7 h'));go('lcTick');assert(has('169.254.8.10'));
+  }else assert(has('Renewed · 4 h')&&!has('lcTick'));
+  go('lcFix');go('lcCheck0');assert(has('lcCheck1'));go('lcCheck1');
+  assert(has('Verified · 1/3')&&has('10.20.0.14')&&!has('169.254'));
+  go('lcNext');
+ }
+ assert.equal(faults.size,3);go('lcReset');assert(has('lcPorts'));go('home');
+ console.log('PASS three DHCP lease cases, evidence, T1/T2, expiry, verification and scoring');
+}
+{
  const go=id=>click('field:'+id);
  click('learn');go('home');go('services');
  for(const [key,expected] of [['trunk','169.254'],['lease','pool is empty'],['dns','Lookup timed out'],['route','No default route'],['pat','198.51.100.3'],['tcp','Reset received']]){

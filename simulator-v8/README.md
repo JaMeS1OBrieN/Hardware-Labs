@@ -1,12 +1,20 @@
 # Hardware Labs
 
-**[Open the simulator](https://james1obrien.github.io/Hardware-Labs/simulator-v8/)** · **[Download V8.14 for offline use](https://github.com/JaMeS1OBrieN/Hardware-Labs/raw/refs/heads/v8-training/simulator-v8/index.html)** · [First lab](#your-first-lab) · [Controls](#controls)
+**[Open the simulator](https://james1obrien.github.io/Hardware-Labs/simulator-v8/)** · **[Download V8.15 for offline use](https://github.com/JaMeS1OBrieN/Hardware-Labs/raw/refs/heads/v8-training/simulator-v8/index.html)** · [First lab](#your-first-lab) · [Controls](#controls)
 
 Walk through a 40-rack data hall, open a dual-socket 2U server and investigate a fault. Follow a cable to its switch port, compare Linux output with hardware readings and decide whether to repair the server or call another team.
 
-> **Which version should I use?** GitHub Pages served V8.8 on 30 December 2026. Download the training build above for V8.14 and the features described below. For either edition, use a desktop browser with WebGL 2 and graphics acceleration.
+> **Which version should I use?** GitHub Pages served V8.8 on 30 December 2026. Download the training build above for V8.15 and the features described below. For either edition, use a desktop browser with WebGL 2 and graphics acceleration.
 
-## New in V8.14
+## New in V8.15
+
+**31 December 2026 · Two hosts, one fault**
+
+Open **Learn → Operations lab → DHCP · Two hosts, one fault**. Both link lights are green. One server has a 169.254 address while the other can still reach its gateway.
+
+Inspect the switch ports, trace the request and check the DHCP monitor. Predict what happens at renewal, then verify the team’s fix. The clock skips retries so you can follow an eight-hour lease in a few clicks. Select **Try another fault** to cycle through all three cases. Each case scores your first diagnosis, renewal prediction and verification choice. This exercise runs separately from the 3D rack.
+
+## V8.14
 
 **30 December 2026 · Investigate before you replace**
 

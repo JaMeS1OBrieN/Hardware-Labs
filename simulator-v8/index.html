@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121a">
-<title>Hardware Labs 8.14 · Data center simulator</title>
+<title>Hardware Labs 8.15 · Data center simulator</title>
 <style>
 :root{color-scheme:dark;--shell:#0c141d;--panel:#101c26;--ink:#f0f5fa;--muted:#a9bac8;--line:#2c3c4a;--sub:#192936;--active:#64ebc4;--amber:#ffbc71;--font:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--shell);font:14px/1.48 var(--font);color:var(--ink);overscroll-behavior:none;overflow:hidden}body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -388,6 +388,12 @@ body:not(.logical-open) #toolsRail button[aria-pressed=true],#toolsRail button.o
 #drawer[data-page=assessment] .event {overflow-wrap:anywhere}
 #drawer[data-page=assessment] [role=status] {margin-top:12px}
 
+.leaseMap{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0;font:12px/1.7 var(--mono);text-align:center}
+.leaseMap>*{background:#152633;border:1px solid #385366;border-radius:7px;padding:8px;position:relative}
+.leaseMap div:after{content:'';position:absolute;left:50%;top:100%;height:11px;border-left:2px solid var(--active)}
+.leaseMap strong{grid-column:1/-1;color:var(--active);letter-spacing:1px}
+.leaseTrack{background:var(--line);border-radius:4px;overflow:hidden}
+.leaseTrack i{display:block;height:6px;background:var(--active)}
 </style>
 </head>
 <body>
@@ -1481,7 +1487,7 @@ function power(){
     }
     // Raised rim and recessed signal lens in the rear module.
     for(const s of [-1,1]){
-      block(id,[x-20+s*8.15,57,-354],[1.3,9.5,2.7],'steelblue',.35);
+      block(id,[x-20+s*8.14,57,-354],[1.3,9.5,2.7],'steelblue',.35);
       block(id,[x-20,57+s*4.3,-354],[16,1.1,2.7],'steelblue',.3);
       for(const h of [35,63])stem(id,[x+12+s*14,h,-354.8],2.65,1.6,'zinc',Z,'hex');
     }
@@ -5647,18 +5653,85 @@ const opsLab=(()=>{
    Object.entries({trunk:['Trunk allows VLAN 20','Trunk blocks VLAN 20'],lease:['Lease available','Pool exhausted'],dns:['Resolver online','Resolver offline'],route:['Default route installed','Default route missing'],pat:['Shared address · PAT','One-to-one NAT'],tcp:['Web listener up','Web listener stopped']}).map(([k,v])=>row('svc'+k,v[svc[k]?0:1])).join('')+
    row('probe','Renew and test')+report;
  }
+ // Two simulated clients on separate access ports. Times are minutes since ACK.
+ let lease;
+ const causes=['DHCP service offline','No free addresses','Wrong access VLAN on port 18'];
+ function startLease(fault){
+  lease={fault,time:0,seen:new Set(),stage:0,miss:new Set(),note:''};
+ }
+ function leaseAction(id){
+  if(id==='lease'){view='lease';if(!lease)startLease(Math.floor(Math.random()*3));return}
+  if(view!=='lease'||!lease)return;
+  const l=lease, n=Number(id.slice(-1));
+  function retry(msg){l.note=msg;l.miss.add(l.stage)}
+  if(id==='lcNext'&&l.stage===4){startLease((l.fault+1)%3);return}
+  if(id==='lcReset'){startLease(l.fault);return}
+  if(l.stage===0){
+   if(['lcPorts','lcLog','lcPool'].includes(id)){l.seen.add(id);l.note='';return}
+   if(!/^lcCause[012]$/.test(id))return;
+   if(l.seen.size<3){l.note='Collect all three readings before choosing a cause.';return}
+   if(n!==l.fault)return retry(['The service monitor shows whether the server is running.','Check how many addresses are still available.','Compare the access VLAN with the rack plan.'][n]);
+   l.stage++;l.note='Diagnosis confirmed. B has an eight-hour lease. Predict its next move.';
+  }else if(l.stage===1&&/^lcPredict[01]$/.test(id)){
+   if(n!==Number(l.fault===0))return retry(l.fault===0?'The only DHCP server is offline. Who could acknowledge a renewal?':'B is on VLAN 20 and already owns its address. Does renewal need a spare address?');
+   l.stage++;l.time=240;l.note='';
+  }else if(l.stage===2&&id==='lcTick'&&l.fault===0&&l.time<480){
+   l.time=l.time===240?420:480;
+  }else if(l.stage===2&&id==='lcFix'&&(l.fault!==0||l.time===480)){
+   l.stage++;l.note=['The service team restarted DHCP.','The address team expanded the pool.','The network team moved port 18 to VLAN 20.'][l.fault];
+  }else if(l.stage===3&&/^lcCheck[012]$/.test(id)){
+   if(n!==1)return retry(n===0?'Both lights were green before the change. What proves an address was issued?':'B could already reach the gateway with a valid lease. Verify A too.');
+   l.stage++;l.note='';
+   const days=l.miss.size?1:3;
+   progress.field??={};
+   progress.field['lease'+l.fault]={days,due:Date.now()+days*86400000,score:Math.round((3-l.miss.size)*100/3),mode:1};
+   persist();
+  }
+ }
+ function leasePanel(){
+  const {fault:f,time:t,seen,stage:s,note,miss}=lease;
+  const down=f===0,expired=t===480,done=s===4;
+  const host=(name,ip,ok)=>'<div><b>'+name+'</b><br>'+ip+'<br><span style="color:var(--'+(ok?'active':'amber')+')">'+(ok?'Gateway replies':'No route')+'</span></div>';
+  const map='<div class="leaseMap">'+host('A · Port 18',done?'10.20.0.14/24':'169.254.8.9/16',done)+host('B · Port 19',expired&&!done?'169.254.8.10/16':'10.20.0.15/24',!expired||done)+'<strong>TOR 01 &nbsp; / &nbsp; Both links up</strong></div>';
+  const clock='<h3>Lease B · '+t/60+' h elapsed</h3><div class="leaseTrack"><i style="width:'+100*t/480+'%"></i></div>';
+  let body='';
+  if(s===0){
+   const read=(id,label,result)=>seen.has(id)?card(label,result):row(id,label);
+   body='<p>A just booted. B received a lease moments before the fault. Both belong on VLAN 20. Find out why only A is offline.</p>'+
+    read('lcPorts','Inspect switch ports','18 · VLAN '+(f===2?30:20)+'  /  19 · VLAN 20. VLAN 30 has no DHCP relay or server.')+
+    read('lcLog','Trace A’s DHCP request','Discover sent. '+(f===2?'No request at the VLAN 20 server.':'Request seen at the server interface.')+' No offer. A uses link-local fallback.')+
+    read('lcPool','Check DHCP monitor','Only server · '+(down?'Stopped':'Running')+' · '+(f===1?0:12)+' free addresses in VLAN 20.')+
+    (seen.size===3?'<h3>Which fault fits all three readings?</h3>'+causes.map((c,i)=>row('lcCause'+i,c)).join(''):'');
+  }else if(s===1){
+   body='<h3>At hour 4, B requests renewal. What happens?</h3>'+row('lcPredict0','B receives an acknowledgement and renews')+row('lcPredict1','No reply. B keeps its current lease for now');
+  }else if(s===2){
+   body=clock+card(down?expired?'Expired · 8 h':t===420?'T2 · 7 h':'T1 · 4 h':'Renewed · 4 h',
+    !down?'The server acknowledged B’s existing address. Its eight-hour timer restarts. A still cannot obtain a lease.':
+    expired?'B must stop using its leased address. In this simulation both clients fall back to link-local addresses.':
+    t===420?'B broadcasts a request to any DHCP server. No reply. One hour remains.':'B requests renewal directly from its server. No reply. Four hours remain on the lease.')+
+    (down&&!expired?row('lcTick',t===240?'Advance to rebinding · 7 h':'Advance to expiry · 8 h'):row('lcFix','Request team fix · '+causes[f]));
+  }else if(s===3){
+   body='<h3>How will you verify recovery?</h3>'+row('lcCheck0','Inspect the link lights')+row('lcCheck1','Retry DHCP on affected hosts, check leases and ping the gateway from both')+row('lcCheck2','Ping the gateway from B only');
+  }else{
+   body=card('Verified · '+(3-miss.size)+'/3 first choices',causes[f]+'. '+(expired?'A and B acquired new leases.':'A acquired a lease. B renewed its own.')+' Both received gateway 10.20.0.1 and both pings returned replies.')+
+    '<p>A link light confirms a physical connection. An existing lease can keep a neighbour online even while new requests fail.</p>'+row('lcNext','Try another fault');
+  }
+  return map+(note?'<p role="status">'+note+'</p>':'')+body+
+   '<details><summary>How the clock works</summary><p>DHCP lends a host its network settings. This lab uses an eight-hour lease with renewal at 50% and rebinding at 87.5%. The clock skips retries. Both clients use IPv4 link-local fallback after failed discovery. Real client settings and timers vary.</p></details>'+b('lcReset','Restart this case');
+ }
  function home(){
   const mark=k=>{
    const r=progress.field?.[k];
    return !r?'':(Date.now()>=r.due?' · Due':r.score<100?' · Review':' · ✓')+' '+r.score+'%';
   };
   return '<p>Start with the handbook. Explore the network, then take a work order. These exercises leave your 3D rack unchanged.</p>'+glossary()+
-   '<h3>01 / Workbench</h3>'+row('network','Subnet calculator & packet journey')+row('services','DHCP to web service · fault lab')+row('cable','Terminate and test copper')+
+   '<h3>01 / Workbench</h3>'+row('lease','DHCP · Two hosts, one fault')+row('network','Subnet calculator & packet journey')+row('services','DHCP to web service · fault lab')+row('cable','Terminate and test copper')+
    '<h3>02 / Decision drills</h3>'+actions(...names.map((n,i)=>b('mode'+i,n,i===mode)))+
    '<p>'+['Worked explanations before each decision.','Hints on demand. A hint flags the step for review.','Submit one decision per step. Score and feedback appear at the end.'][mode]+'</p>'+
    row('quiz','Network checks'+mark('network'))+jobs.map((j,i)=>row('job'+i,pad(i+1)+' · '+j[0]+mark('job'+i))).join('');
  }
  function act(id){
+  if(id==='lease'||id.startsWith('lc'))return leaseAction(id);
   const n=Number(id.match(/\d+$/)?.[0]);
   if(id==='probe'){probe();return}
   if(id.startsWith('svc')){const k=id.slice(3);svc[k]=!svc[k];report='';return}
@@ -5696,10 +5769,10 @@ const opsLab=(()=>{
   if(step===count())finish();
  }
  function draw(top){
-  const title={home:'Operations lab',services:'Service path',network:'Packet journey',cable:'Copper bench',quiz:'Network checks',job:'Field order'}[view];
-  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.14',title,
+  const title={home:'Operations lab',lease:'DHCP lease clock',services:'Service path',network:'Packet journey',cable:'Copper bench',quiz:'Network checks',job:'Field order'}[view];
+  showPanel(view==='job'||view==='quiz'?names[mode]+' / '+Math.min(step+1,count())+' of '+count():'Training / 8.15',title,
    (view==='home'?button('learn','← Learning path'):b('home','← Operations lab'))+
-   (view==='home'?home():view==='services'?services():view==='network'?network():view==='cable'?cable():exercise()),top);
+   (view==='home'?home():view==='lease'?leasePanel():view==='services'?services():view==='network'?network():view==='cable'?cable():exercise()),top);
  }
  return {act,draw,glossary};
 })();
@@ -6407,7 +6480,7 @@ function panel(top){
       (removed.size?'<h3>On the bench</h3>'+[...removed].map(id=>button('select:'+id,byName(id),'','wide')).join(''):'')+
       (incident?button('tickets','View ticket','work','wide'):'')+'<p class="small">Training simulation only. Follow the authorised procedure for the actual server model at work.</p>',top);
   }else if(page==='settings'){
-    showPanel('Hardware Labs   /   8.14','Controls & display',
+    showPanel('Hardware Labs   /   8.15','Controls & display',
       '<h3>Graphics</h3>'+actions(...['eco','high','ultra'].map(q=>button('quality:'+q,q==='eco'?'Mobile':q==='high'?'High':'Ultra','',quality===q?'on':'')))+
       '<p class="small">Mobile reduces the pixel count and the smallest details in wide views. Zoom in or choose Part only for full geometry.</p>'+
       '<h3>Server</h3><p>Drag to rotate. Pinch or scroll to zoom. Move two fingers together or hold Shift while dragging to pan. Tap a part or choose it from Parts. Choose Part only to look underneath.</p>'+
